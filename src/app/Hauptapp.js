@@ -113,6 +113,7 @@ export default function Hauptapp({ anmeldung, startlinks, weiterImKochbuch, onSt
     ['kochbuch', nav.kochbuchSichtbar && currentView === 'recipes' && !filter.activePrivateListId && daten.recipesLoaded],
     ['festtafel', nav.bereichSichtbar && currentView === 'menus' && daten.menusLoaded],
     ['atelier', nav.bereichSichtbar && currentView === 'tagesmenu' && atelier.einfuehrung === null],
+    ['chefkoch', nav.bereichSichtbar && currentView === 'kueche' && !nav.isKuechePersonalDataOpen],
   ].find(([, offen]) => offen)?.[0] ?? null;
   const einfuehrung = useSeitenEinfuehrung({ currentUser, aendereNutzer, testmodus: atelier.testmodus, seite: offeneSeite });
 

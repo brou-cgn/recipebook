@@ -488,7 +488,7 @@ const EINFUEHRUNG_FRISCH = ['rezept-shakshuka', 'rezept-spargel', 'rezept-aglio-
 const EINFUEHRUNG_ITALIENISCH = 'rezept-aglio-olio';
 // Alle Seiten mit einer Einführung (src/components/einfuehrung/seiten.js). Die App beginnt auf der Startseite: Liefe dort
 // die Einführung der Küche, käme kein Bildschirm an ihr vorbei zu seiner eigenen Seite.
-const EINFUEHRUNG_SEITEN = ['kueche', 'kochbuch', 'festtafel', 'atelier'];
+const EINFUEHRUNG_SEITEN = ['kueche', 'kochbuch', 'festtafel', 'atelier', 'chefkoch'];
 /** Testmodus an, und nur die Einführung dieser einen Seite steht noch aus */
 async function nurEinfuehrungVon(seite) {
   await setDoc('appSettings/onboarding', { testmodeActive: true });
@@ -556,6 +556,14 @@ const SEITEN_EINFUEHRUNGEN = {
       const uid = await accountUid();
       for (const id of ['rezept-aglio-olio', 'rezept-thai-curry']) await deleteDoc(`recipeSwipeFlags/${uid}_inspiration_${id}`);
     },
+  },
+  chefkoch: {
+    oeffne: (page) => openMenuItem(page, 'Chefkoch & mehr'),
+    schritte: ['zeitleiste', 'zu', 'profil'],
+    weiter: [
+      (page) => page.locator('[data-einfuehrung="chefkoch-kochbuch"]').click(),
+      (page) => page.locator('[data-einfuehrung="chefkoch-kochbuch"]').click(),
+    ],
   },
 };
 async function mitEinfuehrungDer(page, seite, schritt, run) {

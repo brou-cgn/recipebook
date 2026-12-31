@@ -3,10 +3,12 @@
 Tracker nach `CLAUDE.md`. Hier steht, was entschieden, was erledigt und was offen ist.
 Zu Beginn jeder Arbeit daran zuerst lesen, nicht auf alte Chats verlassen. Stand: 31.12.2026 (Der Eigentümer hat
 am 31.12.2026 entschieden, dass das Onboarding in der App läuft: Es startet beim ersten Öffnen einer Seite, und der
-Anwender klickt sich selbst durch, `regeln.md`, R5. Die Hervorhebung ist gewählt, R4. Die Einführungen des Kochbuchs,
-der Küche, des Kochateliers und der Festtafel sind gebaut, ihre Sätze sind in den Einstellungen einrichtbar, R6; als
-Nächstes folgt Chefkoch, Abschnitt „Einführung in der App“. Daneben stehen Technik und Skill für aufgenommene Filme, es gibt zwei, Kochbuch
-und Kochmodus, beide nicht abgenommen; ob sie weiterlaufen, ist offen, Frage 9).
+Anwender klickt sich selbst durch, `regeln.md`, R5. Die Hervorhebung ist gewählt, R4. Die Einführungen aller fünf
+Seiten der unteren Leiste sind gebaut (Küche, Kochbuch, Festtafel, Kochatelier, Chefkoch & mehr), ihre Sätze sind in
+den Einstellungen einrichtbar, R6. Genannt hat der Eigentümer nur die Schritte des Kochbuchs; die übrigen sind
+Vorschläge, die er im Testmodus abnimmt, Abschnitt „Einführung in der App“ und Fragen 12 und 13. Daneben stehen
+Technik und Skill für aufgenommene Filme, es gibt zwei, Kochbuch und Kochmodus, beide nicht abgenommen; ob sie
+weiterlaufen, ist offen, Frage 9).
 
 **Ziel:** Mitglieder lernen die App kennen, je Seite eine kurze Einführung (`regeln.md`, R3 und R5): in der App
 selbst, beim ersten Öffnen der Seite, zum Selbst-Durchklicken. Aufgenommene Filme derselben Seiten entstehen per
@@ -67,7 +69,9 @@ ein Handgriff etwas in den Testdaten, räumt `danach` es weg; das Kochbuch geht 
 Weg, weil es Testdaten umstellt). Was ein Schritt angeben kann, steht am Kopf von `SeitenEinfuehrung.js`. Ist die
 Stelle ein Karussell, lässt sie sich wischen, obwohl die Seite sonst feststeht: Die Scroll-Sperre der Dialoge nimmt
 die hervorgehobene Stelle aus (`src/hooks/useModalScrollLock.js`). Die Karte mit dem Satz steht über oder unter der
-Stelle; füllt die Stelle den Bildschirm (die Karte im Kochatelier), steht sie unten in ihr.
+Stelle; füllt die Stelle den Bildschirm (die Karte im Kochatelier), steht sie unten in ihr. Mit `bis` reicht der
+Rahmen bis zu einem zweiten Element, das der Handgriff davor geöffnet hat (die Zeitleiste unter „Mein Kochbuch“),
+aber nie hinter die untere Leiste; bedienen lässt sich weiter nur die Stelle selbst.
 
 **Sätze einrichten (R6, gebaut am 31.12.2026):** Einstellungen › Allgemein › Onboarding, „Sätze der Einführungen“
 (`src/components/einstellungen/EinfuehrungTexte.js`), je Seite, Schritt und Sprache ein Feld; leer heißt Vorgabe.
@@ -83,7 +87,7 @@ Sprache und ein geleerter Schritt verschwinden aus dem Speicher, der Testmodus b
 | Küche (Startseite) | Vorschlag von Claude: im ersten Karussell, in dem mehr Kacheln stehen, als nebeneinander passen, nach links wischen; dann die untere Leiste, ein Tipp auf einen Bereich führt dorthin und beendet die Einführung | gebaut am 31.12.2026, nicht abgenommen |
 | Kochatelier | Vorschlag von Claude: die oberste Karte des Stapels wischen (die Stimme ist echt); „Meine Auswahl“ öffnen und mit demselben Knopf wieder schließen (nur mit der Funktion „Testmodus Tagesmenü“); den Filter öffnen, das beendet die Einführung. „Zum Tagesmenü“ bleibt außen vor. Die bisherige Einführung hinter demselben Testmodus (Willkommen, Kategorien, Wisch-Training) ist unverändert | gebaut am 31.12.2026, nicht abgenommen |
 | Festtafel | Vorschlag von Claude: der Favoriten-Knopf (nur die Favoriten zeigen), derselbe Knopf noch einmal (wieder alle), dann ein Menü antippen; das öffnet es und beendet die Einführung. Auf der leeren Festtafel ein einziger Schritt: der Knopf für ein neues Menü, der Tipp öffnet das Formular | gebaut am 31.12.2026, nicht abgenommen |
-| Chefkoch & mehr | noch kein Vorschlag | offen |
+| Chefkoch & mehr | Vorschlag von Claude: „Mein Kochbuch“ antippen (die Zeitleiste öffnet sich, der Rahmen reicht dann bis zu ihrem ersten Eintrag), noch einmal antippen (sie schließt sich), dann das eigene Profil antippen; das öffnet die persönlichen Daten und beendet die Einführung | gebaut am 31.12.2026, nicht abgenommen |
 
 **Geprüft am Kochbuch** (31.12.2026, Chromium im Handyformat mit Berührung, gegen die Emulatoren): der ganze
 Durchgang mit und ohne neue Rezepte; ein Tipp neben die Stelle, auf das Menü oder (im Wisch-Schritt) auf die Kachel
@@ -113,6 +117,14 @@ Festtafel: ein Schritt, der Tipp öffnet „Neues Menü erstellen“. „Zurück
 reagiert mit und ohne Einführung gleich. Am Bild: `festtafel-einfuehrung-favoriten`, `-alle`, `-menue`, hell und
 dunkel.
 
+**Geprüft an „Chefkoch & mehr“** (31.12.2026, ebenso): In Schritt 1 bewirken Tipps auf das Profil, das Menü oben
+rechts und die untere Leiste nichts; der Tipp auf „Mein Kochbuch“ öffnet die Zeitleiste, der Rahmen reicht bis zu
+ihrem ersten Eintrag, und ein Tipp auf diesen Eintrag öffnet kein Rezept; der zweite Tipp schließt sie; der Tipp auf
+das Profil öffnet die persönlichen Daten, und die Seite gilt als gesehen; nach „Zurück“ kommt keine Einführung
+mehr, und die Kacheln lassen sich wieder bedienen. Ohne eigene Rezepte und Menüs (so sieht es ein neues Mitglied):
+dieselben drei Schritte, im Rahmen steht der Hinweis „Keine Rezepte vorhanden“. Am Bild:
+`chefkoch-einfuehrung-zeitleiste`, `-zu`, `-profil`, hell und dunkel.
+
 **Nicht geprüft, weil hier kein iPhone läuft:** Safari (der Weichzeichner, die Berührungen, das Wischen im
 Karussell und der Karte des Ateliers), die Bildschirmtastatur im Suchfenster (die Karte soll über der Pille stehen),
 das Auswahlfenster der Listen, das dem Handy gehört, und der untere Rand auf Geräten mit Balken (der Rahmen um die
@@ -137,6 +149,15 @@ Karte des Ateliers soll über der unteren Leiste enden). Das prüft der Eigentü
   führte von der Seite weg, und das tut schon der Tipp auf ein Menü. Wer keine Menüs sieht und keins anlegen darf,
   bekommt die Einführung erst, wenn es ein Menü gibt. Die Sätze nennen kein Symbol („Tippe hier“), weil sich die
   Symbole der Knöpfe einrichten lassen.
+- Chefkoch & mehr: Erklärt werden „Mein Kochbuch“ und das Profil. Küchenstars, Netzwerk, Mise en Place,
+  Weinbegleitung und die Verwaltung kommen nicht vor: Jede dieser Kacheln führt von der Seite weg, und nur der
+  letzte Schritt kann das. Die andere Lesart wäre, mit „Meine Mise en Place“ zu enden (dort liegen die Listen aus
+  der Einführung des Kochbuchs) statt mit dem Profil. Ein neues Mitglied hat noch keine eigenen Rezepte: Seine
+  Zeitleiste ist leer. Ist sie offen, stehen ihre Reiter und der erste Eintrag im Rahmen, bedienen lässt sich dort
+  aber nur „Mein Kochbuch“.
+- „Überspringen“ steht auf jeder Karte. Ein Tipp knapp daneben löst es auch aus (im Versuch 9 px darunter): Der
+  Browser zieht einen Finger-Tipp auf den nächsten Knopf. Wer danebentippt, kann eine Einführung also ungewollt
+  beenden; sie gilt dann als gesehen.
 - Sobald die Einführungen über den Testmodus hinaus freigegeben werden, sehen sie auch alle bestehenden Mitglieder
   einmal je Seite. Dafür gibt es noch keinen Schalter; er wäre eine eigene Entscheidung.
 

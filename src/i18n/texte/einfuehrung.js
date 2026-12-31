@@ -1,6 +1,6 @@
 /**
  * Texte der Einführung einer Seite (src/components/einfuehrung/SeitenEinfuehrung.js): der Rahmen aller Einführungen und je Seite ein Satz
- * je Schritt (kueche.js, kochbuch.js, festtafel.js, atelier.js). Aufbau und Regeln: src/i18n/texte.js.
+ * je Schritt (kueche.js, kochbuch.js, festtafel.js, atelier.js, chefkoch.js). Aufbau und Regeln: src/i18n/texte.js.
  *
  * Ein Satz sagt, was zu tun ist und was dann geschieht, in höchstens zwei Zeilen. `{name}` ist die Beschriftung der hervorgehobenen Stelle,
  * wie die Seite sie gerade zeigt („Neue Rezepte“, „Italienische Küche“).
@@ -35,6 +35,10 @@ export default {
     atelierAuswahl: 'Tippe auf „{name}“: Dort steht, was du gewischt hast.',
     atelierZurueck: 'Tippe noch einmal auf „{name}“, und die Auswahl schließt sich wieder.',
     atelierFilter: 'Tippe auf den Filter: Dort wechselst du die Liste und wählst Speisekategorien.',
+    // Chefkoch & mehr (chefkoch.js)
+    chefkochZeitleiste: 'Tippe auf „{name}“: Die Zeitleiste zeigt deine Rezepte und Menüs.',
+    chefkochZu: 'Das ist deine Zeitleiste. Tippe noch einmal auf „{name}“, und sie schließt sich wieder.',
+    chefkochProfil: 'Tippe auf dein Profil: Dort stehen deine persönlichen Daten und Einstellungen.',
   },
   en: {
     name: 'Introduction',
@@ -55,6 +59,9 @@ export default {
     atelierAuswahl: 'Tap “{name}” to see what you have swiped.',
     atelierZurueck: 'Tap “{name}” again to close your selection.',
     atelierFilter: 'Tap the filter: there you switch lists and pick dish categories.',
+    chefkochZeitleiste: 'Tap “{name}”: the timeline shows your recipes and menus.',
+    chefkochZu: 'This is your timeline. Tap “{name}” again to close it.',
+    chefkochProfil: 'Tap your profile: that is where your personal details and settings are.',
   },
   fr: {
     name: 'Introduction',
@@ -75,5 +82,8 @@ export default {
     atelierAuswahl: `Touche «${NBSP}{name}${NBSP}» pour voir ce que tu as balayé.`,
     atelierZurueck: `Touche encore «${NBSP}{name}${NBSP}» pour refermer ta sélection.`,
     atelierFilter: `Touche le filtre${NBSP}: tu y changes de liste et choisis des catégories de plats.`,
+    chefkochZeitleiste: `Touche «${NBSP}{name}${NBSP}»${NBSP}: la chronologie montre tes recettes et tes menus.`,
+    chefkochZu: `Voici ta chronologie. Touche encore «${NBSP}{name}${NBSP}» pour la refermer.`,
+    chefkochProfil: `Touche ton profil${NBSP}: tu y trouves tes données personnelles et tes réglages.`,
   },
 };

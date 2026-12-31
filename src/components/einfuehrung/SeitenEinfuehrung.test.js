@@ -124,6 +124,50 @@ test('die Karte mit dem Satz steht, wo Platz ist; füllt die Stelle den Bildschi
   hoehe.mockRestore();
 });
 
+test('mit `bis` reicht der Rahmen bis zu einem zweiten Element, bedienen lässt sich nur die Stelle selbst', () => {
+  const MASSE = {
+    pille: { left: 100, top: 200, right: 180, bottom: 240 },
+    kachel: { left: 60, top: 260, right: 300, bottom: 400 },
+  };
+  const messen = jest.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function miss() {
+    return MASSE[this.id] || { left: 0, top: 0, right: 0, bottom: 0 };
+  });
+  oeffne([{ ...TIPPEN, bis: () => document.getElementById('kachel') }]);
+  // Von der Pille oben links bis zur Kachel unten rechts, je 8 Rand
+  expect(['--x', '--y', '--w', '--h'].map((name) => wurzel().style.getPropertyValue(name))).toEqual(['52px', '192px', '256px', '216px']);
+
+  fireEvent.click(document.getElementById('kachel'));
+  expect(geklickt).not.toHaveBeenCalled();
+  fireEvent.click(screen.getByRole('button', { name: 'Neue Rezepte' }));
+  expect(geklickt).toHaveBeenCalledWith('pille');
+  messen.mockRestore();
+});
+
+test('das zweite Element zieht den Rahmen nicht hinter die untere Leiste der App', () => {
+  const MASSE = {
+    pille: { left: 100, top: 200, right: 180, bottom: 240 },
+    kachel: { left: 60, top: 260, right: 300, bottom: 400 },
+    leiste: { left: 0, top: 380, right: 1024, bottom: 768 },
+  };
+  const leiste = document.createElement('nav');
+  leiste.id = 'leiste';
+  leiste.setAttribute('data-scrollbalken-leiste', 'unten');
+  document.body.appendChild(leiste);
+  const messen = jest.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function miss() {
+    return MASSE[this.id] || { left: 0, top: 0, right: 0, bottom: 0 };
+  });
+  // jsdom kennt keine Maße: Die Leiste steht da
+  const da = jest.spyOn(Element.prototype, 'getClientRects').mockImplementation(function rechtecke() {
+    return this.id === 'leiste' ? [{}] : [];
+  });
+  oeffne([{ ...TIPPEN, bis: () => document.getElementById('kachel') }]);
+  // Bis 8 über der Leiste (372), darum wieder 8 Rand: 380 − 192
+  expect(wurzel().style.getPropertyValue('--h')).toBe('188px');
+  messen.mockRestore();
+  da.mockRestore();
+  leiste.remove();
+});
+
 test('bedienen lässt sich nur die hervorgehobene Stelle', () => {
   oeffne([TIPPEN, WISCHEN]);
   fireEvent.click(screen.getByRole('button', { name: 'Rezept öffnen' }));

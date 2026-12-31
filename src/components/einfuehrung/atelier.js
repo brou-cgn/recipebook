@@ -85,4 +85,5 @@ const SCHRITTE = [
   },
 ];
 
-export default { bereich: 'atelier', schritte: SCHRITTE };
+// `bereich`: Name der Seite in i18n/texte/bereiche.js, die lange Form wie im Menü
+export default { bereich: 'kochatelier', schritte: SCHRITTE };

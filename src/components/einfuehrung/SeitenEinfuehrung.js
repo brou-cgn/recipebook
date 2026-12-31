@@ -26,16 +26,29 @@ const LEISTEN = { oben: '[data-scrollbalken-leiste="oben"]', unten: '[data-scrol
 
 const wenigerBewegung = () => Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches);
 
-/** Das Rechteck um eine Stelle, mit Rand und nie über den Bildschirm hinaus */
-function rechteckUm(ziel, rand) {
-  const r = ziel.getBoundingClientRect();
-  const x = Math.max(0, r.left - rand);
-  const y = Math.max(0, r.top - rand);
+/** Wo eine feste Leiste der App endet (`kante` 'bottom' der oberen, 'top' der unteren); steht sie nicht da, gilt `sonst` */
+function kanteDerLeiste(leiste, kante, sonst, ziel) {
+  const el = document.querySelector(leiste);
+  return el && !el.contains(ziel) && el.getClientRects().length ? el.getBoundingClientRect()[kante] : sonst;
+}
+
+/** Das Rechteck um eine Stelle (mit `bis` auch um alles bis zu einem zweiten Element), mit Rand und nie über den Bildschirm hinaus */
+function rechteckUm(ziel, rand, bis) {
+  const a = ziel.getBoundingClientRect();
+  let b = a;
+  if (bis?.isConnected) {
+    const r = bis.getBoundingClientRect();
+    // Das zweite Element zieht den Rahmen nicht hinter die untere Leiste: Sie stünde sonst scharf mitten im Rahmen
+    const unten = Math.max(a.bottom, Math.min(r.bottom, kanteDerLeiste(LEISTEN.unten, 'top', window.innerHeight, ziel) - rand));
+    b = { left: r.left, top: r.top, right: r.right, bottom: unten };
+  }
+  const x = Math.max(0, Math.min(a.left, b.left) - rand);
+  const y = Math.max(0, Math.min(a.top, b.top) - rand);
   return {
     x,
     y,
-    w: Math.max(0, Math.min(window.innerWidth, r.right + rand) - x),
-    h: Math.max(0, Math.min(window.innerHeight, r.bottom + rand) - y),
+    w: Math.max(0, Math.min(window.innerWidth, Math.max(a.right, b.right) + rand) - x),
+    h: Math.max(0, Math.min(window.innerHeight, Math.max(a.bottom, b.bottom) + rand) - y),
   };
 }
 
@@ -59,11 +72,8 @@ const mische = (von, nach, anteil) => ({
 function holeInsBild(ziel) {
   if (window.getComputedStyle(ziel).position === 'fixed') return;
   const r = ziel.getBoundingClientRect();
-  const grenze = (leiste, kante, sonst) => {
-    const el = document.querySelector(leiste);
-    return el && !el.contains(ziel) && el.getClientRects().length ? el.getBoundingClientRect()[kante] : sonst;
-  };
-  const senkrechtDrin = r.top >= grenze(LEISTEN.oben, 'bottom', 0) && r.bottom <= grenze(LEISTEN.unten, 'top', window.innerHeight);
+  const senkrechtDrin = r.top >= kanteDerLeiste(LEISTEN.oben, 'bottom', 0, ziel)
+    && r.bottom <= kanteDerLeiste(LEISTEN.unten, 'top', window.innerHeight, ziel);
   const waagerechtDrin = r.left >= 0 && r.right <= window.innerWidth;
   if (senkrechtDrin && waagerechtDrin) return;
   ziel.scrollIntoView?.({
@@ -102,6 +112,8 @@ function gehtEtwasVor(schritt, ziel) {
  * - `geste`: 'tippen' (Standard) oder 'wischen'. Beim Wischen zeigt ein Punkt die Bewegung, und ein Tipp löst nichts aus.
  *   `richtung` des Punkts: 'rechts' (Standard), 'links' oder 'hoch'.
  * - `bedienbar(ziel)`: das Element, das die Berührung bekommt, wenn es nicht das hervorgehobene ist (ein Symbol unter einer Auswahl).
+ * - `bis(ziel)`: ein zweites Element, bis zu dem der Rahmen reicht, oder null. Es zeigt, was der Handgriff davor geöffnet hat (die
+ *   Zeitleiste unter ihrer Kachel); bedienen lässt sich weiter nur die Stelle selbst.
  * - `fenster`: Selektor eines Dialogs der App, in dem die Stelle liegt. Jedes andere offene Fenster geht vor: Solange es offen ist,
  *   tritt die Einführung zurück.
  * - `rand`, `rund`: Abstand des Rahmens und ob er ein Kreis ist.
@@ -214,7 +226,7 @@ export default function SeitenEinfuehrung({ schritte: anfangs, eigeneTexte, onEn
     };
 
     const verfolge = (schritt, jetzt) => {
-      const stelle = rechteckUm(l.ziel, schritt.rand ?? RAND);
+      const stelle = rechteckUm(l.ziel, schritt.rand ?? RAND, schritt.bis?.(l.ziel));
       let r = stelle;
       if (von) {
         const anteil = (jetzt - wandertAb) / WANDERN_MS;

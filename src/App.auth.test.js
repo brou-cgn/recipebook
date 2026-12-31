@@ -1512,6 +1512,20 @@ describe('App authentication view handling', () => {
       expect(einfuehrung).toHaveAttribute('data-menues', '1');
     });
 
+    test('die von „Chefkoch & mehr“ zeigt die Kacheln: Stehen die persönlichen Daten da, wartet sie', async () => {
+      await starte({ startseite: true, profil: { einfuehrungenGesehen: ['kueche'] } });
+      fireEvent.click(within(screen.getByRole('navigation', { name: 'Hauptnavigation' })).getByRole('button', { name: 'Chefkoch' }));
+      expect(await screen.findByTestId('kueche-view')).toBeInTheDocument();
+      expect(await screen.findByTestId('einfuehrung')).toHaveAttribute('data-seite', 'chefkoch');
+
+      fireEvent.click(screen.getByRole('button', { name: 'open-personal-data' }));
+      expect(screen.queryByTestId('einfuehrung')).not.toBeInTheDocument();
+      expect(mockMerkeEinfuehrungGesehen).not.toHaveBeenCalled();
+
+      fireEvent.click(screen.getByRole('button', { name: 'close-personal-data' }));
+      expect(await screen.findByTestId('einfuehrung')).toHaveAttribute('data-seite', 'chefkoch');
+    });
+
     test('die des Kochateliers wartet, bis dessen eigene Einführung davor durch ist (Swipe-Training)', async () => {
       await starte({ startseite: true, profil: { einfuehrungenGesehen: ['kueche'] } });
       fireEvent.click(within(screen.getByRole('navigation', { name: 'Hauptnavigation' })).getByRole('button', { name: 'Atelier' }));
