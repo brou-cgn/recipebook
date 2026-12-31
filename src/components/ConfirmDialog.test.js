@@ -32,4 +32,29 @@ describe('ConfirmDialog', () => {
     expect(onCancel).toHaveBeenCalledTimes(1);
     expect(darunter).not.toHaveBeenCalled();
   });
+
+  it('bietet eine zweite Antwort an, wenn es zwei Wege gibt', () => {
+    const onConfirm = jest.fn();
+    const onAlternative = jest.fn();
+    render(
+      <ConfirmDialog
+        title="Version oder neues Rezept?"
+        message="Wie speichern?"
+        confirmLabel="Neue Version"
+        alternativeLabel="Neues Rezept"
+        onConfirm={onConfirm}
+        onAlternative={onAlternative}
+        onCancel={jest.fn()}
+      />,
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: 'Neues Rezept' }));
+    expect(onAlternative).toHaveBeenCalledTimes(1);
+    expect(onConfirm).not.toHaveBeenCalled();
+  });
+
+  it('zeigt ohne zweite Antwort nur Abbrechen und Bestätigen', () => {
+    render(<ConfirmDialog title="Liste löschen" message="Wirklich löschen?" onConfirm={jest.fn()} onCancel={jest.fn()} />);
+    expect(screen.getAllByRole('button')).toHaveLength(2);
+  });
 });

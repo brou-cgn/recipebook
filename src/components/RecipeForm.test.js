@@ -595,6 +595,8 @@ describe('RecipeForm - Notizen (Tech-Check P39)', () => {
       onSave={onSave} onCancel={jest.fn()} currentUser={currentUser} />);
 
     fireEvent.submit(document.querySelector('.recipe-form'));
+    // Am eigenen Rezept fragt das Formular erst, ob Version oder neues Rezept
+    fireEvent.click(await screen.findByRole('button', { name: 'Neue Version' }));
 
     await waitFor(() => expect(onSave).toHaveBeenCalled());
     expect(onSave.mock.calls[0][0].notizen).toBe('Variante mit Orangensaft.');
@@ -1325,7 +1327,11 @@ describe('RecipeForm - Kategoriebild nicht im Rezept speichern (Tech-Check P34, 
 
   test('neue Version eines Rezepts mit gespeichertem Kategoriebild: ohne Kategoriebild', async () => {
     zeigen({ recipe: mitKategoriebild, isCreatingVersion: true });
-    const gespeichert = await speichern();
+    fireEvent.submit(document.querySelector('.recipe-form'));
+    // Am eigenen Rezept fragt das Formular erst, ob Version oder neues Rezept
+    fireEvent.click(await screen.findByRole('button', { name: 'Neue Version' }));
+    await waitFor(() => expect(mockOnSave).toHaveBeenCalledTimes(1));
+    const gespeichert = mockOnSave.mock.calls[0][0];
     expect(gespeichert).toEqual(expect.objectContaining({ image: '', images: [] }));
     expect(gespeichert.versionCreatedFrom).toBe('Apfelkuchen');
   });
@@ -4851,5 +4857,82 @@ describe('RecipeForm - geleerte Felder beim Bearbeiten', () => {
     await waitFor(() => expect(mockOnSave).toHaveBeenCalled());
 
     expect(mockOnSave.mock.calls[0][0]).not.toHaveProperty('sourceUrl');
+  });
+});
+
+describe('RecipeForm - eigene Version: Version oder neues Rezept', () => {
+  const ich = { id: 'user-1', vorname: 'Regular', nachname: 'User', role: 'edit' };
+  const eigenes = {
+    id: 'r1',
+    title: 'Affenjäger',
+    portionen: 1,
+    ingredients: ['30 ml Kräuterlikör'],
+    steps: ['Shaken.'],
+    speisekategorie: ['Dessert'],
+    authorId: 'user-1',
+  };
+  const zeige = (props = {}) => {
+    const onSave = jest.fn(() => Promise.resolve());
+    render(<RecipeForm recipe={eigenes} isCreatingVersion onSave={onSave} onCancel={jest.fn()} currentUser={ich} {...props} />);
+    return onSave;
+  };
+  const speichern = () => fireEvent.click(screen.getAllByRole('button', { name: 'Rezept aktualisieren' })[0]);
+  const frage = () => screen.queryByRole('alertdialog', { name: 'Version oder neues Rezept?' });
+
+  beforeEach(() => {
+    window.scrollTo = jest.fn();
+  });
+
+  test('am eigenen Rezept fragt das Speichern nach und nennt das Rezept', async () => {
+    const onSave = zeige();
+    speichern();
+    expect(await screen.findByRole('alertdialog', { name: 'Version oder neues Rezept?' })).toBeInTheDocument();
+    expect(screen.getByText(/bleibt es mit „Affenjäger“ verbunden/)).toBeInTheDocument();
+    expect(onSave).not.toHaveBeenCalled();
+  });
+
+  test('„Neue Version“ speichert eine Version des Rezepts', async () => {
+    const onSave = zeige();
+    speichern();
+    fireEvent.click(await screen.findByRole('button', { name: 'Neue Version' }));
+    await waitFor(() => expect(onSave).toHaveBeenCalledTimes(1));
+    expect(onSave.mock.calls[0][0]).toMatchObject({ parentRecipeId: 'r1', versionCreatedFrom: 'Affenjäger' });
+    expect(onSave.mock.calls[0][0]).not.toHaveProperty('id');
+    expect(frage()).not.toBeInTheDocument();
+  });
+
+  test('„Neues Rezept“ speichert ein Rezept für sich', async () => {
+    const onSave = zeige();
+    speichern();
+    fireEvent.click(await screen.findByRole('button', { name: 'Neues Rezept' }));
+    await waitFor(() => expect(onSave).toHaveBeenCalledTimes(1));
+    expect(onSave.mock.calls[0][0]).toMatchObject({ parentRecipeId: null, versionCreatedFrom: null, title: 'Affenjäger' });
+    expect(onSave.mock.calls[0][0]).not.toHaveProperty('id');
+  });
+
+  test('„Abbrechen“ speichert nichts und lässt das Formular offen', async () => {
+    const onSave = zeige();
+    speichern();
+    await screen.findByRole('alertdialog', { name: 'Version oder neues Rezept?' });
+    fireEvent.click(screen.getByRole('button', { name: 'Abbrechen' }));
+    expect(frage()).not.toBeInTheDocument();
+    expect(onSave).not.toHaveBeenCalled();
+    expect(screen.getByLabelText(/^Rezepttitel/)).toHaveValue('Affenjäger');
+  });
+
+  test('fehlt noch etwas, steht erst die Meldung am Feld, gefragt wird nicht', async () => {
+    const onSave = zeige({ recipe: { ...eigenes, steps: [] } });
+    speichern();
+    await waitFor(() => expect(screen.getAllByRole('button', { name: 'Rezept aktualisieren' }).length).toBeGreaterThan(0));
+    expect(frage()).not.toBeInTheDocument();
+    expect(onSave).not.toHaveBeenCalled();
+  });
+
+  test('an einem fremden Rezept wird ohne Rückfrage eine Version gespeichert', async () => {
+    const onSave = zeige({ recipe: { ...eigenes, authorId: 'user-2' } });
+    speichern();
+    await waitFor(() => expect(onSave).toHaveBeenCalledTimes(1));
+    expect(frage()).not.toBeInTheDocument();
+    expect(onSave.mock.calls[0][0]).toMatchObject({ parentRecipeId: 'r1', versionCreatedFrom: 'Affenjäger', authorId: 'user-1' });
   });
 });

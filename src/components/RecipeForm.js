@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useNutritionReference } from '../contexts/NutritionReferenceContext';
-import { useTexte } from '../contexts/SpracheContext';
+import { useRezeptTitel, useTexte } from '../contexts/SpracheContext';
 import useEingabenVonVorhin from '../hooks/useEingabenVonVorhin';
 import useFormularWerte from '../hooks/useFormularWerte';
 import usePflichtfelder from '../hooks/usePflichtfelder';
@@ -25,7 +25,9 @@ import KiBearbeitung from './rezeptformular/KiBearbeitung';
 import TitelUndBilder from './rezeptformular/TitelUndBilder';
 import Werkzeugleiste from './rezeptformular/Werkzeugleiste';
 import ZeilenListe from './rezeptformular/ZeilenListe';
-import { hatText, kategorienDerListe, rezeptAus, stand, vorausgewaehlteListe, werteAus } from './rezeptformular/formularWerte';
+import {
+  darfEigenstaendig, hatText, kategorienDerListe, rezeptAus, stand, vorausgewaehlteListe, werteAus,
+} from './rezeptformular/formularWerte';
 import useFotos from './rezeptformular/useFotos';
 import useKiBearbeitung from './rezeptformular/useKiBearbeitung';
 import useUmformulieren from './rezeptformular/useUmformulieren';
@@ -63,6 +65,7 @@ export default function RecipeForm({
   eingaben,
 }) {
   const t = useTexte(rezeptformularTexte);
+  const zeigeTitel = useRezeptTitel();
   const { rows: referenzen } = useNutritionReference();
   const userId = currentUser?.id;
 
@@ -132,15 +135,25 @@ export default function RecipeForm({
   const reicheEin = () => formular.current?.requestSubmit();
   const [speichert, setSpeichert] = useState(false);
   const [wartet, setWartet] = useState(false); // auf Fotos, die noch hochladen
-  const speichere = async ({ ohneFotos = false } = {}) => {
+  // Am eigenen Rezept: als Version speichern oder als Rezept für sich? Gefragt wird erst, wenn sonst nichts mehr fehlt
+  const mitWahl = isCreatingVersion && darfEigenstaendig(recipe, currentUser);
+  const [wahl, setWahl] = useState(null);
+  const speichere = async ({ ohneFotos = false, art } = {}) => {
     if (speichert || !pflicht.pruefe()) return;
     if (fotos.laden && !ohneFotos) {
       setWartet(true);
       return;
     }
+    if (mitWahl && !art) {
+      setWahl({ ohneFotos });
+      return;
+    }
+    setWahl(null);
     setSpeichert(true);
     try {
-      const rezept = rezeptAus(werte, { recipe, neueVersion: isCreatingVersion, currentUser, referenzen, listeId });
+      const rezept = rezeptAus(werte, {
+        recipe, neueVersion: isCreatingVersion, eigenstaendig: art === 'rezept', currentUser, referenzen, listeId,
+      });
       undo.commitAll();
       // Auch wenn das Speichern erst später ankommt (offline), bleiben die Fotos
       fotos.uebergib();
@@ -273,6 +286,18 @@ export default function RecipeForm({
             speichere({ ohneFotos: true });
           }}
           onCancel={() => setWartet(false)}
+        />
+      )}
+      {wahl && (
+        <ConfirmDialog
+          title={t('versionOderRezeptTitel')}
+          message={t('versionOderRezeptText', { titel: zeigeTitel(recipe) })}
+          confirmLabel={t('alsVersion')}
+          confirmVariant="primary"
+          alternativeLabel={t('alsRezept')}
+          onConfirm={() => speichere({ ...wahl, art: 'version' })}
+          onAlternative={() => speichere({ ...wahl, art: 'rezept' })}
+          onCancel={() => setWahl(null)}
         />
       )}
       <KiBearbeitung erlaubt={kiErlaubt} ki={ki} speichern={speichern} onSpeichern={reicheEin} gesperrt={speichert} />

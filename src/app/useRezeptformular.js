@@ -5,7 +5,7 @@ import {
 } from '../utils/recipeFirestore';
 import { recipeHasContent } from '../utils/recipeContent';
 import { vorschaubildVeraltet } from '../utils/rezeptBilder';
-import { resolveImportGroupContext } from '../utils/recipeGroupContext';
+import { privateListeDerVorlage, resolveImportGroupContext } from '../utils/recipeGroupContext';
 import { notifyPrivateListMembers } from '../utils/pushNotifications';
 import { zeigeHinweis } from '../utils/hinweis';
 import useRueckfrage from '../hooks/useRueckfrage';
@@ -112,9 +112,13 @@ export default function useRezeptformular(currentUser, daten, nav, { links, erle
   };
 
   const legeAn = async ({ selectedGroupId, ...felder }) => {
-    const { groupId, neueVersion } = formular;
+    const { groupId, neueVersion, recipe: vorlage } = formular;
+    // Aus der Vorlage einer Version kann auch ein Rezept für sich werden (Wahl im Formular, nur am eigenen Rezept). Es kommt ins Kochbuch
+    // wie ein neues Rezept, aus einer privaten Liste heraus in dieselbe Liste.
+    const version = neueVersion && Boolean(felder.parentRecipeId);
+    const listeDerVorlage = neueVersion && !version ? privateListeDerVorlage(vorlage, groups) : undefined;
     const liste = resolveImportGroupContext({
-      selectedGroupId, activeGroupId: groupId, groups, publicGroupId, isCreatingVersion: neueVersion,
+      selectedGroupId: selectedGroupId || listeDerVorlage, activeGroupId: groupId, groups, publicGroupId, isCreatingVersion: version,
     });
     const angelegt = await addRecipe({ ...felder, ...liste }, currentUser.id);
     return { selectedRecipe: angelegt?.id ? { ...angelegt, ...await macheBekannt(angelegt.id, liste) } : angelegt };

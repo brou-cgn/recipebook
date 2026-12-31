@@ -18,8 +18,12 @@ import allgemeinTexte from '../i18n/texte/allgemein';
  * @param {string} [props.confirmVariant] - Rolle des Bestätigungsknopfs (Button-System), Standard danger
  * @param {Function} props.onConfirm
  * @param {Function} props.onCancel
+ * @param {string} [props.alternativeLabel] - zweite Antwort neben der Bestätigung, wenn es zwei Wege gibt
+ * @param {Function} [props.onAlternative]
  */
-function ConfirmDialog({ title, message, confirmLabel, confirmVariant = 'danger', onConfirm, onCancel }) {
+function ConfirmDialog({
+  title, message, confirmLabel, confirmVariant = 'danger', onConfirm, onCancel, alternativeLabel, onAlternative,
+}) {
   const t = useTexte(allgemeinTexte);
   return (
     <DialogHuelle
@@ -36,6 +40,11 @@ function ConfirmDialog({ title, message, confirmLabel, confirmVariant = 'danger'
         <Button variant="secondary" onClick={onCancel}>
           {t('abbrechen')}
         </Button>
+        {alternativeLabel && (
+          <Button variant="secondary" onClick={onAlternative}>
+            {alternativeLabel}
+          </Button>
+        )}
         <Button variant={confirmVariant} onClick={onConfirm} autoFocus>
           {confirmLabel || t('loeschen')}
         </Button>
