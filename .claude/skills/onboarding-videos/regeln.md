@@ -98,12 +98,30 @@ ihn übermittelt hat; nachprüfen lässt er sich von hier aus nicht.
   Klick auf Kochbuch soll nur die Rezepteübersicht erklärt werden: - Suchfilter - Sortierungskarussell - Links-Swipe
   zum Hinzufügen eines Rezepts zu einer eigenen privaten Liste“, gleich darauf: „Und Erstellen eines neuen Rezepts“
 - **Heißt**: Ein Video erklärt genau eine Seite der App und nur das, was dort zu sehen und zu tun ist. Es führt
-  nicht über mehrere Seiten (kein Weg „vom Rezept in den Kochmodus“). Es ist kurz.
-- **Deutung**: wird nach der Aufnahme des Kochbuch-Videos ergänzt (in Arbeit, 31.12.2026).
-- **Umgesetzt**: `scripts/videos/filme/kochbuch.js` (in Arbeit). `filme/kochmodus.js` führt über vier Seiten und
-  widerspricht der Regel: im Tracker als „neu aufnehmen“ vermerkt.
-- **Prüfen**: Das Video beginnt und endet auf derselben Seite; jede Einblendung nennt etwas, das auf dieser Seite
-  liegt.
+  nicht über mehrere Seiten (kein Weg „vom Rezept in den Kochmodus“), und es ist kurz. Für das Kochbuch hat er die
+  vier Punkte selbst genannt; sie sind der Inhalt von `kochbuch`.
+- **Deutung**:
+  - „Seite“ ist ein Bildschirm der App, wie er nach einem Tipp in der unteren Leiste, auf eine Kachel oder auf einen
+    Knopf dasteht: Küche, Kochbuch, Rezeptansicht, Kochmodus, Rezeptformular. Was sich auf der Seite über sie legt
+    (die Suche mit ihren Filtern), gehört zu ihr.
+  - Das Video beginnt auf der Seite; der Weg dorthin liegt vor der Aufnahme (`vorher` im Drehbuch). Führt ein Knopf
+    der Seite woandershin („neues Rezept“, „Kochmodus beenden“), ist er der letzte Handgriff, und die neue Seite
+    steht nur als Schlussbild da. Erklärt wird sie in ihrem eigenen Video.
+  - „Kurz“ hat er nicht beziffert. Angenommen: eine Szene je Punkt und höchstens rund 30 Sekunden; `kochbuch` hat
+    mit vier Punkten 24.
+  - Welche Punkte eine Seite bekommt, hat er nur für das Kochbuch vorgegeben. Für jede weitere Seite schlägt Claude
+    die Punkte vor (Tracker), er entscheidet.
+  - Reihenfolge in `kochbuch`: von oben nach unten auf der Seite (Karussell, Kachel, Lupe, neues Rezept), nicht die
+    seiner Aufzählung. So bleibt nach dem Filtern nichts aufzuräumen.
+  - „Links-Swipe“: In der App wischt man die Kachel nach rechts, das Symbol erscheint dann links (`RecipeCard.js`).
+    Das Video zeigt, was die App tut, und die Einblendung sagt „nach rechts“.
+  - Das Hinzufügen selbst zeigt `kochbuch` nicht, nur den Wisch und das Symbol: Die Wahl der Liste ist ein
+    Auswahlfenster des Handys, das die Aufnahme nicht wiedergibt (`docs/setup/videos.md`, „Fallen“). Die Einblendung
+    nennt, wozu das Symbol da ist. Nachgestellt oder hineinmontiert wird nichts.
+- **Umgesetzt**: `scripts/videos/filme/kochbuch.js`. `filme/kochmodus.js` zeigt seit dem 31.12.2026 nur noch den
+  Kochmodus; vorher führte es über vier Seiten. `dreh.js` warnt bei einem Video über 30 Sekunden (`KURZ`).
+- **Prüfen**: Jede Einblendung nennt etwas, das auf dieser einen Seite liegt. Die Seite wechselt höchstens mit dem
+  letzten Handgriff. Der Lauf nennt die Länge und warnt über 30 Sekunden.
 
 ## Ausgangswerte
 
@@ -114,10 +132,11 @@ Regel oben.
   Einblendung. Dazu als Rohmaterial eine zweite Fassung ohne Rahmen und Einblendungen.
 - App: Handy-Ansicht (390 × 844), hell, deutsch.
 - Texte: Du-Form, kurze Sätze, höchstens zwei Zeilen (rund 65 Zeichen).
-- Tempo und Länge: fünf bis sechs Szenen, 25 bis 40 Sekunden, eine Aussage je Szene. Weil es keinen Ton gibt, liest
-  der Zuschauer erst und sieht dann zu: Ein Text steht still, bevor sich etwas bewegt (die halbe Lesezeit, höchstens
+- Tempo: eine Aussage je Szene; wie viele Szenen und wie lang, regelt R3. Weil es keinen Ton gibt, liest der
+  Zuschauer erst und sieht dann zu: Ein Text steht still, bevor sich etwas bewegt (die halbe Lesezeit, höchstens
   2 Sekunden), und eine Szene dauert mindestens ihre Lesezeit (1 Sekunde und 14 Zeichen je Sekunde).
 - Finger: ein grauer, halb durchsichtiger Punkt mit weißem Ring, zu sehen, solange der Finger aufliegt.
 - Demo-Daten: Konto „Anna Beispiel“, drei Autoren im Kochbuch (Anna, Marc, Sophie), sechs Rezepte mit
   KI-erzeugten Fotos. Ein Foto, auf dem die Rezeptansicht gezeigt wird, hat oben dunklen Grund: Dort liegen das
-  Kochmodus-Symbol und das Kreuz, beide weiß.
+  Kochmodus-Symbol und das Kreuz, beide weiß. Speisekategorien und Kulinarik sind die des echten Projekts (sonst
+  blieben die Filter der Suche leer), die Bewertungen der Rezepte sind erfunden.

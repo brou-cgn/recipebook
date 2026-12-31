@@ -23,6 +23,9 @@ const FILME = path.join(__dirname, 'filme');
 const LESEN = { grund: 1, zeichenJeSekunde: 14 }; // Lesezeit eines Textes in Sekunden: Grund + Zeichen / Tempo
 const VORLAUF = { anteil: 0.5, hoechstens: 2 }; // so lange steht ein Text, bevor die Handlung beginnt
 const OHNE_TEXT = 2.5; // Mindestdauer einer Szene ohne Text
+// Regel R3 des Eigentümers: Ein Video zeigt kurz, was auf einer Seite zu sehen ist. Die Zahl hat er nicht genannt,
+// sie ist ein Richtwert (regeln.md des Skills onboarding-videos); darüber warnt der Lauf.
+const KURZ = 30;
 
 const lesezeit = (text) => (text ? LESEN.grund + text.length / LESEN.zeichenJeSekunde : 0);
 
@@ -98,6 +101,7 @@ async function stelleFertig(name, buch, ordner, daten) {
   roh(ordner, daten, path.join(AUS, `${name}-ohne-rahmen.mp4`));
   const ziel = await schneide(ordner, daten, { titel: buch.titel, ziel: path.join(AUS, `${name}.mp4`) });
   console.log(`  ${daten.dauer.toFixed(1)} s, ${daten.bilder.length} Bilder → ${path.relative(ROOT, ziel)}`);
+  if (daten.dauer > KURZ) console.log(`  Achtung: länger als ${KURZ} s. Regel R3 verlangt kurze Videos: einen Punkt streichen oder Texte kürzen`);
   const boegen = kontaktboegen(ordner, daten);
   const finger = fingerbogen(ordner, daten);
   console.log(`  Zum Prüfen vor der Abgabe: ${path.relative(ROOT, ordner)}/kontakt-1.png bis kontakt-${boegen.length}.png`

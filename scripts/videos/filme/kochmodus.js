@@ -1,44 +1,22 @@
 /**
- * Drehbuch: Vom Rezept in den Kochmodus (Kochbuch → Rezept → Portionen → Kochmodus → Timer).
+ * Drehbuch: der Kochmodus (die Ansicht für den Herd). Regel R3: ein Video je Seite, kurz, nur was dort zu sehen ist.
+ * Der Weg dorthin (Kochbuch, Rezept, Kochmodus-Symbol) liegt vor der Aufnahme; er gehört zur Rezeptansicht.
  * Aufbau eines Drehbuchs: docs/setup/videos.md.
  */
 const REZEPT = 'Linsensuppe mit Kreuzkümmel';
 
 module.exports = {
-  titel: 'Vom Rezept in den Kochmodus',
-  // Start: Kochbuch, ganz oben. Ist für die Rolle die Startseite („Küche“) freigeschaltet, beginnt die App dort
+  titel: 'Der Kochmodus',
+  // Start: Kochmodus des Rezepts, erster Schritt
   vorher: async (f) => {
     const kochbuch = f.page.locator('.bottom-navigation__tab[data-nav-key="recipes"]');
     if (await kochbuch.count()) await kochbuch.click();
-    await f.page.getByText('Apfelkuchen vom Blech', { exact: true }).first().waitFor();
+    await f.page.getByText(REZEPT, { exact: true }).first().click();
+    await f.page.locator('[aria-label="Kochmodus aktivieren"]').first().click();
+    await f.page.locator('.step-card').first().waitFor();
     await f.warte(1200);
   },
   szenen: [
-    {
-      text: 'Such dir im Kochbuch ein Rezept aus.',
-      aktion: async (f) => {
-        await f.scrolle(700, { dauer: 620, danach: 700 });
-        await f.tippe(f.page.getByText(REZEPT, { exact: true }).first(), { danach: 900 });
-      },
-    },
-    {
-      text: 'Stell ein, für wie viele du kochst. Die Mengen rechnen sich um.',
-      aktion: async (f) => {
-        await f.scrolle(470, { dauer: 620, danach: 800 });
-        const plus = f.page.locator('.serving-control:visible .serving-btn').last();
-        await f.tippe(plus, { danach: 550 });
-        await f.tippe(plus, { danach: 900 });
-      },
-    },
-    {
-      text: 'Ein Tipp auf das Kochmodus-Symbol, und es geht los.',
-      aktion: async (f) => {
-        await f.scrolle(-470, { von: { x: 250, y: 400 }, dauer: 560, danach: 800 });
-        await f.tippe(f.page.locator('[aria-label="Kochmodus aktivieren"]').first(), { danach: 400 });
-        await f.page.locator('.step-card').first().waitFor();
-        await f.warte(900);
-      },
-    },
     {
       text: 'Wische von Schritt zu Schritt. Der Bildschirm bleibt dabei an.',
       aktion: async (f) => {
@@ -49,9 +27,17 @@ module.exports = {
     {
       text: 'Steht eine Zeit im Schritt, startest du den Timer mit einem Tipp.',
       aktion: async (f) => {
-        await f.tippe(f.page.locator('.step-card.active .step-timer-start-btn, .step-card .step-timer-start-btn:visible').first(), { danach: 2600 });
+        await f.tippe(f.page.locator('.step-card.active .step-timer-start-btn').first(), { danach: 2600 });
+      },
+    },
+    {
+      text: 'Die Lasche am Rand beendet den Kochmodus.',
+      aktion: async (f) => {
+        await f.tippe(f.page.locator('[aria-label="Kochmodus beenden"]').first(), { danach: 300 });
+        await f.page.locator('[aria-label="Kochmodus aktivieren"]').first().waitFor();
+        await f.warte(1100);
       },
     },
   ],
-  ausklang: 1200,
+  ausklang: 1000,
 };

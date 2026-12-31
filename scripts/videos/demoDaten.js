@@ -53,6 +53,61 @@ function echteIcons() {
   return { settingsIcons, settingsImages: settingsImages || {}, zahl };
 }
 
+// Die Filter des Kochbuchs bieten nur an, was in den Listen der Einstellungen steht (settings/app: Speisekategorien,
+// Kulinarik und ihre Gruppen) und zugleich an einem Rezept vorkommt. Die Testdaten der Sichtprüfung tragen andere
+// Wörter („Hauptgericht“, „Deutsch“): Damit blieben die Filter der Suche fast leer, anders als im echten Betrieb.
+// Wie die Icons kommen die Listen deshalb aus dem echten Projekt (ohne Anmeldung lesbar, nur diese drei Felder).
+const PROJEKT = process.env.REACT_APP_FIREBASE_PROJECT_ID || 'broubook';
+const LISTEN = ['mealCategories', 'cuisineTypes', 'cuisineGroups'];
+const LISTEN_GEMERKT = path.join(__dirname, '..', '..', 'videos-out', 'cache', 'listen.json');
+
+// Was Karten und Filter des Kochbuchs zeigen: Kulinarik und Speisekategorie aus diesen Listen, dazu Bewertungen,
+// damit „Nach Bewertung“ etwas zu sortieren hat (im echten Betrieb rechnet sie der Server aus den Stimmen,
+// functions/recipeRatingAggregation.js). Am besten bewertet ist ein Rezept, das alphabetisch hinten steht: So
+// wechselt beim Umsortieren die oberste Karte.
+const ANGABEN = {
+  'rezept-linsensuppe': { kulinarik: ['Orientalische Küche'], speisekategorie: ['Suppen & Eintöpfe'], ratingAvg: 4.6, ratingCount: 8 },
+  'rezept-aglio-olio': { kulinarik: ['Italienische Küche'], speisekategorie: ['Hauptspeisen'], ratingAvg: 4.9, ratingCount: 14 },
+  'rezept-shakshuka': { kulinarik: ['Orientalische Küche'], speisekategorie: ['Hauptspeisen'], ratingAvg: 4.5, ratingCount: 6 },
+  'rezept-spargel': { kulinarik: ['Deutsche Küche'], speisekategorie: ['Vorspeisen'], ratingAvg: 4.2, ratingCount: 5 },
+  'rezept-thai-curry': { kulinarik: ['Thailändische Küche'], speisekategorie: ['Hauptspeisen'], ratingAvg: 4.7, ratingCount: 11 },
+  'rezept-apfelkuchen': { kulinarik: ['Deutsche Küche'], speisekategorie: ['Kuchen & Torten'], ratingAvg: 4.4, ratingCount: 9 },
+};
+
+/** Ein Wert der Firestore-Schnittstelle als gewöhnlicher Wert; die Listen bestehen aus Texten, Listen und Objekten. */
+function ausFirestore(wert) {
+  if (wert?.arrayValue) return (wert.arrayValue.values || []).map(ausFirestore);
+  if (wert?.mapValue) return Object.fromEntries(Object.entries(wert.mapValue.fields || {}).map(([k, w]) => [k, ausFirestore(w)]));
+  return wert?.stringValue ?? null;
+}
+
+/** Die Listen des echten Projekts; ohne Netz der zuletzt geladene Stand. Ohne beides wird nicht aufgenommen. */
+async function echteListen() {
+  let listen;
+  try {
+    const maske = LISTEN.map((feld) => `mask.fieldPaths=${feld}`).join('&');
+    const antwort = await fetch(`https://firestore.googleapis.com/v1/projects/${PROJEKT}/databases/(default)/documents/settings/app?${maske}`);
+    if (!antwort.ok) throw new Error(`HTTP ${antwort.status}`);
+    listen = ausFirestore({ mapValue: await antwort.json() });
+    if (LISTEN.some((feld) => !Array.isArray(listen[feld]) || !listen[feld].length)) throw new Error('die Antwort enthält nicht alle drei Listen');
+    fs.mkdirSync(path.dirname(LISTEN_GEMERKT), { recursive: true });
+    fs.writeFileSync(LISTEN_GEMERKT, JSON.stringify(listen));
+  } catch (e) {
+    if (!fs.existsSync(LISTEN_GEMERKT)) {
+      throw new Error(`Die Listen der App (Speisekategorien, Kulinarik) sind nicht geladen: ${e.message}. Ohne sie zeigte die Suche kaum Filter; das Laden braucht Zugang zu firestore.googleapis.com.`);
+    }
+    console.error(`Listen der App nicht neu geladen (${e.message}). Es gilt der zuletzt geladene Stand.`);
+    listen = JSON.parse(fs.readFileSync(LISTEN_GEMERKT, 'utf8'));
+  }
+  // Benennt der Eigentümer eine Kategorie um, verschwände sie sonst still aus den Filtern der Videos
+  const fehlt = [...new Set(Object.values(ANGABEN).flatMap((a) => [
+    ...a.kulinarik.filter((k) => !listen.cuisineTypes.includes(k)),
+    ...a.speisekategorie.filter((k) => !listen.mealCategories.includes(k)),
+  ]))];
+  if (fehlt.length) throw new Error(`Nicht mehr in den Listen der App: ${fehlt.join(', ')}. ANGABEN in scripts/videos/demoDaten.js anpassen.`);
+  return Object.fromEntries(LISTEN.map((feld) => [feld, listen[feld]]));
+}
+
 const STIL = 'Appetitliches, realistisches Food-Foto wie aus einem modernen Kochbuch, weiches Tageslicht von der Seite, leicht schräg von oben fotografiert, natürliche Farben, geringe Schärfentiefe. Kein Text, keine Schrift, keine Hände, keine Menschen.';
 // Oben braucht ein Foto dunklen Grund: Dort liegen in der Rezeptansicht das Kochmodus-Symbol und das Kreuz, beide weiß
 // und ohne Fläche dahinter (RecipeDetail.css). Auf einem hellen Fenster war das Symbol kaum zu sehen (31.12.2026).
@@ -69,6 +124,9 @@ async function main() {
   const { settingsIcons, settingsImages, zahl } = echteIcons();
   await setDoc('settings/icons', settingsIcons);
   await setDoc('settings/images', settingsImages);
+  // Nur die drei Listen: Jede andere Einstellung bleibt die Vorgabe der App (mitVorgaben in settingsDefaults.js)
+  await setDoc('settings/app', await echteListen());
+  for (const [id, angaben] of Object.entries(ANGABEN)) await patchDoc(`recipes/${id}`, angaben);
 
   const dateien = await Promise.all(Object.entries(FOTOS).map(async ([id, [name, text]]) => [id, await foto(name, text)]));
   for (const [id, datei] of dateien) {
@@ -88,7 +146,7 @@ async function main() {
   await patchDoc(`users/${uid}`, { vorname: 'Anna', nachname: 'Beispiel', role: ROLLE });
   await patchDoc(`publicProfiles/${uid}`, { vorname: 'Anna', nachname: 'Beispiel', recipe_count: 1 });
   if (Object.keys(SCHALTER).length) await setDoc(`rolePermissions/${ROLLE}`, SCHALTER);
-  console.log(`Demo-Daten gesetzt: ${dateien.length} Fotos, ${zahl} echte Icons, Konto in der Rolle ${ROLLE}, Rezepte und Menü geteilt`);
+  console.log(`Demo-Daten gesetzt: ${dateien.length} Fotos, ${zahl} echte Icons, die Listen der App, Konto in der Rolle ${ROLLE}, Rezepte und Menü geteilt`);
 }
 
 if (require.main === module) main().catch((e) => { console.error(e); process.exit(1); });

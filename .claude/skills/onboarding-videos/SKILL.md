@@ -1,6 +1,6 @@
 ---
 name: onboarding-videos
-description: Erstellt, ändert und prüft die Onboarding- und Erklärvideos von brouBook (Bildschirmaufnahmen der App im Handyformat, ohne Ton, mit Text im Bild, Skripte in `scripts/videos/`) und lernt aus jedem Anpassungswunsch des Eigentümers – was er an einem Video ändern will, wird sofort zur Regel für alle weiteren. Nutze diesen Skill IMMER, sobald es um ein Video der App geht – „Onboarding-Video“, „Erklärvideo“, „Clip“, „nimm … auf“, „dreh das neu“, „Drehbuch“, „Einblendung“, „Text im Bild“, ein neues Video zu einer Funktion, Neuaufnahmen nach einer Änderung der Oberfläche – und auch bei jeder knappen Rückmeldung zu einem gelieferten Video („der Teilen-Knopf soll …“, „zu schnell“, „das sieht nur ein Admin“, „doch mit Ton“), selbst wenn das Wort Video nicht fällt. Nicht für die Kochschule der App (verlinkte Technik-Videos, `tutorials`) als Programmieraufgabe.
+description: Erstellt, ändert und prüft die Onboarding- und Erklärvideos von brouBook (Bildschirmaufnahmen der App im Handyformat, ohne Ton, mit Text im Bild, Skripte in `scripts/videos/`) und lernt aus jedem Anpassungswunsch des Eigentümers – was er an einem Video ändern will, wird sofort zur Regel für alle weiteren. Nutze diesen Skill IMMER, sobald es um ein Video der App geht – „Onboarding-Video“, „Erklärvideo“, „Clip“, „nimm … auf“, „dreh das neu“, „Drehbuch“, „Einblendung“, „Text im Bild“, ein neues Video zu einer Seite oder Funktion, Neuaufnahmen nach einer Änderung der Oberfläche – und auch bei jeder knappen Rückmeldung zu einem gelieferten Video („der Teilen-Knopf soll …“, „zu schnell“, „das sieht nur ein Admin“, „doch mit Ton“), selbst wenn das Wort Video nicht fällt. Nicht für die Kochschule der App (verlinkte Technik-Videos, `tutorials`) als Programmieraufgabe.
 ---
 
 # Onboarding-Videos
@@ -44,6 +44,10 @@ Alles unter `scripts/videos/`. Die Tabelle erspart die Suche: Fast jeder Wunsch 
 | was nie im Bild stehen darf | `regelpruefung.js` |
 
 ## Ein Video erstellen oder ändern
+
+Ein Video erklärt eine Seite der App, nicht einen Weg durch mehrere (`regeln.md`, R3): Der Weg zur Seite gehört in
+`vorher`, nicht ins Bild. Welche Punkte der Seite es zeigt, entscheidet der Eigentümer; hat er sie nicht genannt,
+schlag sie ihm als kurze Liste vor und nimm mit deinem Vorschlag auf, statt auf seine Antwort zu warten.
 
 Welche Videos es gibt, entscheidet der Eigentümer; die Liste steht im Tracker. Fehlt dort ein Video, das du für
 sinnvoll hältst, schlag es vor und trag es als Vorschlag ein, statt ungefragt eine ganze Reihe aufzunehmen.
@@ -95,7 +99,9 @@ nicht.
   `src/components/rezeptansicht/rechte.js`, die `can…`-Funktionen und `ROLE_PERMISSIONS_DEFAULT` in
   `src/utils/userManagement.js`). Im Emulator kann etwas sichtbar sein, das ein Mitglied im echten Betrieb nie sieht,
   weil dort Daten fehlen, die es live immer gibt. Beispiel: „Ablauf prüfen“ erscheint dem Autor, solange kein Ablauf
-  berechnet ist – live ist er das fast immer, in frischen Testdaten nie.
+  berechnet ist – live ist er das fast immer, in frischen Testdaten nie. Umgekehrt fehlt im Emulator, was live
+  immer da ist: Die Suche zeigte keine Kategorien und die Karten keine Bewertungen, bis die Demo-Daten sie
+  bekamen. Vergleiche die Seite deshalb mit dem, was die FAQ der App (`public/FAQ.md`) über sie sagt.
 - **Ladezustände und Leerbilder**: Steht „Wird geladen …“ länger als einen Augenblick, fehlt ein Foto, ist ein Text
   abgeschnitten?
 
