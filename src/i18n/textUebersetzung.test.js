@@ -1,5 +1,5 @@
 /**
- * Namen und Beschreibungen von Listen, Menüs und Events in der geltenden Sprache (Mehrsprachigkeit PR 6u).
+ * Namen und Beschreibungen von Listen, Menüs, Events und Tutorials in der geltenden Sprache (Mehrsprachigkeit PR 6u).
  * Die Übersetzung schreiben die Cloud Functions (functions/shared/namenUebersetzung.js); geprüft wird auch,
  * dass die App genau das Feld liest, das die Functions bauen, und dieselben Texte für aktuell hält.
  */
@@ -62,6 +62,21 @@ describe('uebersetzterText', () => {
     }
   });
 
+  it('Rubrik der Liste „Für dich entdeckt“: übersetzt, solange sie zum Thema passt', () => {
+    const l = mitUebersetzung('liste', { type: 'private', name: 'Für dich entdeckt', description: 'Lange nicht gesehen', themeLabel: ' Erinnerung ' }, {
+      en: { name: 'Discovered for you', description: 'Long time no see', rubrik: 'Memory' },
+      fr: { name: 'Découvert pour toi', description: 'Ça fait longtemps', rubrik: 'Souvenir' },
+    });
+    const rubrik = (liste, sprache, aktiv = true) => uebersetzterText(liste, 'rubrik', sprache, aktiv, 'themeLabel');
+    expect(server.brauchtNamenUebersetzung('liste', l)).toBe(false);
+    expect(rubrik(l, 'en')).toBe('Memory');
+    expect(rubrik(l, 'fr')).toBe('Souvenir');
+    expect(rubrik(l, 'de')).toBe('Erinnerung');
+    expect(rubrik(l, 'en', false)).toBe('Erinnerung');
+    expect(rubrik({ ...l, themeLabel: 'Saison' }, 'en')).toBe('Saison');
+    expect(rubrik({ name: 'Ohne' }, 'en')).toBe('');
+  });
+
   it('Menüs: Name und Beschreibung wie bei Listen', () => {
     const menue = mitUebersetzung('menue', { name: 'Sonntagsessen', description: 'Für die Familie', recipeIds: [] });
     expect(uebersetzterText(menue, 'name', 'fr')).toBe('Repas du dimanche');
@@ -77,6 +92,18 @@ describe('uebersetzterText', () => {
     expect(uebersetzterText(event, 'name', 'en', true, 'eventName')).toBe('Garden party');
     expect(uebersetzterText({ ...event, eventName: 'Sommerfest' }, 'name', 'en', true, 'eventName')).toBe('Sommerfest');
     expect(server.brauchtNamenUebersetzung('event', event)).toBe(false);
+  });
+});
+
+describe('Tutorials', () => {
+  it('der Titel steht in title, nach einer Änderung erscheint bis zur neuen Übersetzung das Original', () => {
+    const tutorial = mitUebersetzung('tutorial', { title: 'Pizzateig schleifen', category: 'teig' }, {
+      en: { name: 'Shaping pizza dough', description: '' },
+      fr: { name: 'Bouler la pâte à pizza', description: '' },
+    });
+    expect(uebersetzterText(tutorial, 'name', 'fr', true, 'title')).toBe('Bouler la pâte à pizza');
+    expect(uebersetzterText({ ...tutorial, title: 'Teig kneten' }, 'name', 'fr', true, 'title')).toBe('Teig kneten');
+    expect(server.brauchtNamenUebersetzung('tutorial', tutorial)).toBe(false);
   });
 });
 

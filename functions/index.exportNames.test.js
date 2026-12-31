@@ -98,6 +98,8 @@ const EXPECTED_EXPORTS = [
   'uebersetzeListenTexte',
   'uebersetzeMenueTexte',
   'uebersetzeEventTexte',
+  'uebersetzeTutorialTexte',
+  'uebersetzeKochschuleTexte',
   'backfillTextUebersetzungen',
   'generateAblaufprofile',
   'backfillAblaufprofile',

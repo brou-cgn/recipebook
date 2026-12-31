@@ -12,7 +12,7 @@ import allgemeinTexte from '../i18n/texte/allgemein';
 // navigating away to youtube.com. Focus, Escape, click outside and the scroll
 // lock come from DialogHuelle.
 function TutorialVideoModal({ videoId, title, onClose }) {
-  // Mehrsprachigkeit PR 6n; der Titel des Videos ist Inhalt
+  // Mehrsprachigkeit PR 6n; der Titel kommt übersetzt von der Karte (PR 6w)
   const t = useTexte(kochbuchTexte);
   const tAllgemein = useTexte(allgemeinTexte);
   const iframeRef = useRef(null);

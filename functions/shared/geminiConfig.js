@@ -10,6 +10,7 @@
 // Link) bleibt gemini-3.5-flash-lite: günstiger, und Google nennt es ausdrücklich für Übersetzung und
 // JSON-Extraktion. Das Ablaufprofil rechnet seit dem 25.12.2026 mit dem Modell des Imports: Von 42 Rezepten,
 // in denen Handarbeit fehlte, fehlte sie nach einer neuen Schätzung noch in 10 (3.5 Flash-Lite) und in 1 (3.8 Flash).
+// Auch die Einträge der Kochschule übersetzt es (seit dem 30.12.2026, namenUebersetzung.js, `anleitung`).
 //
 // Je Modell:
 // - denkstufe: generationConfig.thinkingConfig.thinkingLevel. Ausdrücklich gesetzt, weil die
@@ -28,7 +29,7 @@ const GEMINI_MODELLE = Object.freeze({
     denkstufe: 'LOW',
     abschaltung: null,
     geprueftAm: '2026-12-21',
-    zweck: 'Rezeptimport (Foto, Webseite, Text, Video), Ablaufprofil',
+    zweck: 'Rezeptimport (Foto, Webseite, Text, Video), Ablaufprofil, Übersetzung der Kochschule',
     // Bis 31.12.2026 gilt ein Einführungspreis
     preise: Object.freeze([
       {ab: '2026-01-01', eingabe: 0.75, ausgabe: 3.75},
