@@ -6,7 +6,8 @@ import { getSettings, getSettingsImages, saveSettings } from '../utils/settingsF
 import { getAIRecipePrompt, getAIRecipePromptHistory } from '../utils/aiRecipePromptFirestore';
 import { getRolePermissions } from '../utils/userManagement';
 import { subscribeToFaqs } from '../utils/faqFirestore';
-import { getEinfuehrungTexte, getOnboardingTestmodeActive, saveOnboardingTestmodeActive } from '../utils/onboardingSettings';
+import { getOnboardingTestmodeActive, saveOnboardingTestmodeActive } from '../utils/onboardingSettings';
+import { getEinfuehrungTexte } from '../utils/einfuehrungSaetze';
 
 jest.mock('../firebase', () => ({ db: {}, auth: {}, functions: {} }));
 jest.mock('../utils/customLists');
@@ -14,6 +15,7 @@ jest.mock('../utils/settingsFirestore');
 jest.mock('../utils/buttonIconsFirestore');
 jest.mock('../utils/aiRecipePromptFirestore');
 jest.mock('../utils/onboardingSettings');
+jest.mock('../utils/einfuehrungSaetze');
 jest.mock('../utils/categoryImages');
 jest.mock('../utils/userManagement', () => ({
   ROLES: { ADMIN: 'admin', MODERATOR: 'moderator', EDIT: 'edit', READ: 'read' },

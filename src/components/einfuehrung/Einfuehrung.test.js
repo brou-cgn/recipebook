@@ -1,9 +1,9 @@
 import { act, fireEvent, screen } from '@testing-library/react';
 import Einfuehrung from './Einfuehrung';
 import { renderWithProviders } from '../../test-utils';
-import { getEinfuehrungTexte } from '../../utils/onboardingSettings';
+import { getEinfuehrungTexte } from '../../utils/einfuehrungSaetze';
 
-jest.mock('../../utils/onboardingSettings', () => ({ getEinfuehrungTexte: jest.fn() }));
+jest.mock('../../utils/einfuehrungSaetze', () => ({ getEinfuehrungTexte: jest.fn() }));
 
 beforeEach(() => {
   jest.useFakeTimers();

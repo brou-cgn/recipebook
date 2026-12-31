@@ -3,7 +3,7 @@ import { flaecheLesen, kannMorphen, morphStarten, morphTiming, tabsLesen, ueberg
 import './BottomNavigation.css';
 import { getEffectiveIcon } from '../utils/customLists';
 import useButtonIcons from '../hooks/useButtonIcons';
-import { isBase64Image } from '../utils/imageUtils';
+import { isBase64Image } from '../utils/bildArt';
 import { useTexte } from '../contexts/SpracheContext';
 import navigationTexte from '../i18n/texte/navigation';
 

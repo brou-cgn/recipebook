@@ -6,7 +6,7 @@ import './RecipeList.css';
 import RecipeImageCarousel from './RecipeImageCarousel';
 import RecipeRating from './RecipeRating';
 import ConfirmDialog from './ConfirmDialog';
-import { isBase64Image } from '../utils/imageUtils';
+import { isBase64Image } from '../utils/bildArt';
 import { useListenwerte, useRezeptTitel, useTexte } from '../contexts/SpracheContext';
 import kochbuchTexte from '../i18n/texte/kochbuch';
 import useListenName from '../hooks/useListenName';

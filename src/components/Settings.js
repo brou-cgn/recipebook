@@ -19,7 +19,8 @@ import useListenAenderungen from '../hooks/useListenAenderungen';
 import { applyFaviconSettings } from '../utils/faviconUtils';
 import { zeigeHinweis } from '../utils/hinweis';
 import { invalidateUnitsCache } from '../utils/ingredientUtils';
-import { getEinfuehrungTexte, getOnboardingTestmodeActive, saveEinfuehrungTexte, saveOnboardingTestmodeActive } from '../utils/onboardingSettings';
+import { getOnboardingTestmodeActive, saveOnboardingTestmodeActive } from '../utils/onboardingSettings';
+import { getEinfuehrungTexte, saveEinfuehrungTexte } from '../utils/einfuehrungSaetze';
 import { canManageDrinkWeights, canManageSeasonMatrix, isCurrentUserAdmin, ROLES } from '../utils/userManagement';
 
 const nurAdmins = (currentUser, isAdmin) => isAdmin;

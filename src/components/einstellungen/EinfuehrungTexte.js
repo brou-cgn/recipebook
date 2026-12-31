@@ -2,7 +2,7 @@ import './EinfuehrungTexte.css';
 import SEITEN from '../einfuehrung/seiten';
 import bereicheTexte from '../../i18n/texte/bereiche';
 import einfuehrungTexte from '../../i18n/texte/einfuehrung';
-import { EINFUEHRUNG_SATZ_MAX } from '../../utils/onboardingSettings';
+import { EINFUEHRUNG_SATZ_MAX } from '../../utils/einfuehrungSaetze';
 
 const SPRACHEN = [['de', 'Deutsch'], ['en', 'Englisch'], ['fr', 'Französisch']];
 
@@ -17,7 +17,7 @@ const istGeaendert = (texte, schritt) => SPRACHEN.some(([sprache]) => (texte[sch
  * Einrichtbar ist der Satz, nicht die Folge der Schritte oder die hervorgehobene Stelle.
  *
  * @param {object} props
- * @param {Object<string, {de?: string, en?: string, fr?: string}>} props.texte - eigene Sätze je Schritt (utils/onboardingSettings.js)
+ * @param {Object<string, {de?: string, en?: string, fr?: string}>} props.texte - eigene Sätze je Schritt (utils/einfuehrungSaetze.js)
  * @param {function(object): void} props.onChange - bekommt alle eigenen Sätze; gespeichert wird mit „Einstellungen speichern“
  */
 export default function EinfuehrungTexte({ texte, onChange }) {

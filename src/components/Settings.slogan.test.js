@@ -6,7 +6,8 @@ import { mitVorgaben } from '../utils/settingsDefaults';
 import { getAIRecipePrompt, getAIRecipePromptHistory } from '../utils/aiRecipePromptFirestore';
 import { getRolePermissions } from '../utils/userManagement';
 import { subscribeToFaqs } from '../utils/faqFirestore';
-import { getEinfuehrungTexte, getOnboardingTestmodeActive, saveEinfuehrungTexte } from '../utils/onboardingSettings';
+import { getOnboardingTestmodeActive } from '../utils/onboardingSettings';
+import { getEinfuehrungTexte, saveEinfuehrungTexte } from '../utils/einfuehrungSaetze';
 
 jest.mock('../firebase', () => ({ db: {}, auth: {}, functions: {} }));
 jest.mock('../utils/customLists');
@@ -14,6 +15,7 @@ jest.mock('../utils/settingsFirestore');
 jest.mock('../utils/buttonIconsFirestore');
 jest.mock('../utils/aiRecipePromptFirestore');
 jest.mock('../utils/onboardingSettings');
+jest.mock('../utils/einfuehrungSaetze');
 jest.mock('../utils/categoryImages');
 jest.mock('../utils/userManagement', () => ({
   ROLES: { ADMIN: 'admin', MODERATOR: 'moderator', EDIT: 'edit', READ: 'read' },
@@ -131,7 +133,7 @@ describe('Settings – Sätze der Einführungen (Onboarding in der App)', () => 
 
     fireEvent.change(within(schritt(2)).getByLabelText('Englisch'), { target: { value: 'Swipe a tile to the right.' } });
     speichern();
-    // Mitgegeben wird der Stand, von dem die Änderung ausging: Geschrieben wird nur der Unterschied (utils/onboardingSettings.js)
+    // Mitgegeben wird der Stand, von dem die Änderung ausging: Geschrieben wird nur der Unterschied (utils/einfuehrungSaetze.js)
     await waitFor(() => expect(saveEinfuehrungTexte).toHaveBeenCalledWith(
       { kochbuchSuche: { de: 'Hier findest du jedes Rezept.' }, kochbuchWischen: { en: 'Swipe a tile to the right.' } },
       { kochbuchSuche: { de: 'Hier findest du jedes Rezept.' } }

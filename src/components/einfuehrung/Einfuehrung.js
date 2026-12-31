@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import SeitenEinfuehrung from './SeitenEinfuehrung';
 import { schritteFuer } from './seiten';
-import { getEinfuehrungTexte } from '../../utils/onboardingSettings';
+import { getEinfuehrungTexte } from '../../utils/einfuehrungSaetze';
 
 /**
  * Die Einführung einer Seite, nachgeladen, sobald sie dran ist (app/Hauptapp.js). Welche Schritte es gibt, steht beim Öffnen fest. Sie
