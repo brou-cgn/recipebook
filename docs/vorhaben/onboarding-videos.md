@@ -140,7 +140,8 @@ nicht mehr mit dem Start: Kacheln und Leisten brauchten daraus nur die Frage, ob
 (`src/utils/bildArt.js`), und der Import verkleinert Fotos erst, wenn einer läuft. Stand danach: 350,2 kB, also
 1,8 kB weniger als vor den Einführungen. `src/startBundlePolicy.test.js` hält `imageUtils.js` vom Start fern. Nach
 dem Umbau erneut fotografiert: die Seiten oben bildgleich, bei den Einführungen weicht nur die Animation des
-Rahmens ab; die gebaute App startet (`scripts/startProbe.js`).
+Rahmens ab; die gebaute App startet (`scripts/startProbe.js`). Dass der Start damit nur 1,8 kB unter der Grenze
+liegt, steht als P88 im Tech-Check.
 
 **Nicht geprüft, weil hier kein iPhone läuft:** Safari (der Weichzeichner, die Berührungen, das Wischen im
 Karussell und der Karte des Ateliers), die Bildschirmtastatur im Suchfenster (die Karte soll über der Pille stehen),
@@ -150,7 +151,7 @@ Karte des Ateliers soll über der unteren Leiste enden). Das prüft der Eigentü
 **Was die Einführungen nach sich ziehen:**
 
 - Die Handgriffe sind echt. Nach der des Kochbuchs ist es so sortiert und gefiltert, wie das Mitglied es getan hat,
-  die Suche steht offen, und das Rezept liegt in der gewählten Liste; die Kachel bleibt verschoben (Nebenbefunde).
+  die Suche steht offen, und das Rezept liegt in der gewählten Liste; die Kachel bleibt verschoben (Tech-Check P85).
 - Kochbuch: Wer keine eigene Liste hat, bekommt drei statt fünf Schritte; ohne die Funktion „Sortier-Karussell“ fehlt
   der erste; hat das Kochbuch weder Kulinarik noch Speisekategorie, endet sie nach dem Öffnen der Suche.
 - Küche: Passen in jedem Karussell alle Kacheln nebeneinander, gibt es nichts zu wischen, und nach kurzem Warten
@@ -230,7 +231,7 @@ entdeckt. Hier nicht aufnehmbar: Kurzbefehl einrichten, App auf den Home-Bildsch
    soll es auch auf die Bühne?
 7. **Wisch zur Liste:** Das Video zeigt den Wisch und das Symbol, nicht das Hinzufügen. Hinter dem Symbol liegt ein
    Auswahlfenster des Handys, das die Aufnahme nicht wiedergibt, und nach der Wahl meldet die App nichts
-   (Nebenbefunde). Reicht ihm das, oder soll die App dort eine eigene Auswahl samt Rückmeldung bekommen? Das wäre
+   (Tech-Check P85, dort mit Vorschlag und Anleitung). Reicht ihm das, oder soll die App dort eine eigene Auswahl samt Rückmeldung bekommen? Das wäre
    eine Änderung an der App, kein Wunsch ans Video; danach ließe sich das Hinzufügen zeigen.
 8. **Hervorhebung wählen (R4):** Gewählt am 31.12.2026: der Rest der Seite abgedunkelt und unscharf, das Ziel
    im Rahmen (`regeln.md`, R4). Der Entwurf mit den drei Vorschlägen:
@@ -252,31 +253,32 @@ entdeckt. Hier nicht aufnehmbar: Kurzbefehl einrichten, App auf den Home-Bildsch
 
 ## Nebenbefunde
 
-Beim Bau aufgefallen, nicht behoben, nicht im Tech-Check eingetragen:
+Beim Bau aufgefallen, nicht behoben. Seit dem 31.12.2026 stehen sie im Tech-Check-Dashboard, am Code geprüft und
+eingestuft; gepflegt werden sie nur noch dort. Was die Prüfung gegenüber der ersten Beobachtung geändert hat, steht
+dabei:
 
-- Favoriten-Knopf der Festtafel (`src/components/MenuList.js`): Für das Symbol des gewählten Zustands
-  („Menü-Favoriten (aktiv)“) ist die Vorgabe leer (`src/utils/buttonIconDefaults.js`). Ohne eingerichtetes Symbol
-  ist der gewählte Knopf eine leere orange Fläche, so in den Testdaten. Ob im echten Projekt eins eingerichtet ist,
-  ist nicht geprüft.
-- Geöffnetes Menü: „Zurück“ des Browsers führte im gesteuerten Browser aus der App hinaus statt zur Festtafel
-  (31.12.2026, beobachtet, Ursache nicht gesucht; auf einem Handy mit Zurück-Geste nicht geprüft).
-- Rezeptkachel im Kochbuch (`src/components/RecipeCard.js`, `legeInListe` in `src/app/useRezeptAktionen.js`): Nach
-  der Wahl einer Liste meldet die App nichts, und die Kachel bleibt verschoben stehen. Ob das Rezept in der Liste
-  liegt, sieht man erst am Haken, wenn man die Auswahl noch einmal öffnet. Am Code gelesen (31.12.2026), am Bild
-  nicht geprüft: Im gesteuerten Browser ist die Auswahl kein Fenster des Handys.
-- Die FAQ der App (`public/FAQ.md`) sagt nicht, wie ein Rezept in eine Liste kommt: Unter „Listen“ steht, wo die
-  Listen liegen und wie man Mitglieder einlädt. Der Wisch auf der Kachel kommt nicht vor.
-- Dieselbe Kachel: Beim Wischen meldete der Browser „Unable to preventDefault inside passive event listener“. Der
-  Aufruf, mit dem die Kachel die Seite beim Wischen festhalten will (`handleTouchMove`), bleibt also ohne Wirkung.
-  Ob die Seite auf einem Handy deshalb mitscrollt, ist nicht geprüft; die Löschzeilen halten sie über
-  `useSwipeToDelete` fest.
-- Suche des Kochbuchs: Beim Antippen eines Filters meldete React „Cannot update a component while rendering a
-  different component“. Die Ursache ist nicht gesucht; im Bild war nichts davon zu sehen.
-- Portionen in der Rezeptansicht (`src/components/rezeptansicht/Portionswahl.js`): Ein Wisch, der auf dem Minus-
-  oder Plus-Knopf beginnt, zählte in der Aufnahme weiter, solange der Finger auflag (6 Portionen wurden zu 1). Nur im
-  gesteuerten Browser beobachtet; ein echtes Handy bricht die Berührung beim Scrollen vermutlich ab. Ungeprüft.
-- Dieselben Knöpfe tragen als Namen nur „-“ und „+“, kein `aria-label`.
-- Rezeptansicht: Das Kochmodus-Symbol und das Kreuz liegen weiß und ohne Fläche oder Schatten dahinter oben auf dem
-  Foto (`.overlay-cooking-mode-icon-img` in `src/components/RecipeDetail.css`). Auf einem Foto mit hellem oberem Rand
-  war das Symbol in der Aufnahme kaum zu erkennen; das dürfte echte Rezeptfotos genauso treffen. Für das Video ist
-  das Demo-Foto getauscht, die App ist unverändert.
+- **P85** Rezept in eine Liste legen (`src/components/RecipeCard.js`): Nach der Wahl einer Liste meldet die App
+  nichts, und die Kachel bleibt verschoben stehen. Dazugekommen: Noch einmal wählen nimmt das Rezept ohne
+  „Rückgängig“ heraus, und mit der Maus gibt es den Weg nicht. Die Rückfrage aus S40 greift auch hier.
+- **DOC9** Die FAQ der App (`public/FAQ.md`) sagt nicht, wie ein Rezept in eine Liste kommt.
+- **M30** Der Wisch auf der Kachel hält die Seite nicht fest („Unable to preventDefault inside passive event
+  listener“), ein Geschwister von M20.
+- **M31** „Zurück“ des Browsers führt aus der App hinaus. Beobachtet war es am geöffneten Menü; es gilt für jede
+  Ansicht: Die App legt keinen Eintrag im Verlauf an und hört nirgends auf `popstate`.
+- **P86** Favoriten-Knopf der Festtafel: Die Vorgabe für „Menü-Favoriten (aktiv)“ ist leer
+  (`src/utils/buttonIconDefaults.js`). Im echten Projekt ist das Symbol eingerichtet (geprüft am 31.12.2026); es
+  trifft also nur Testdaten und ein zurückgesetztes Symbol.
+- **A24** Suche des Kochbuchs, Meldung „Cannot update a component while rendering a different component“: Die
+  Ursache ist gefunden. Die vier Pillen-Handler in `src/components/MobileSearchOverlay.js` rufen die übergeordnete
+  Ansicht innerhalb der Zustandsberechnung auf.
+- **P87** Portionen in der Rezeptansicht: Ein Wisch, der auf Minus oder Plus beginnt, zählt weiter (6 wurden zu 1),
+  und die Knöpfe tragen kein `aria-label`. Die Vermutung von hier, ein echtes Handy breche die Berührung beim
+  Scrollen ab, ist gestrichen: Der Knopf endet nur bei `touchend` und `touchcancel`, und Handy-Browser brechen die
+  Berührung beim Scrollen soweit bekannt nicht ab. Am Gerät weiter ungeprüft.
+- **P88** Die Startdateien liegen nur 1,8 kB unter der Grenze der CI (oben, „Startdateien“).
+
+Nicht eingetragen ist das Kochmodus-Symbol auf hellem Foto: Die App wählt dunkle Symbole, wenn am Foto „hell“
+vermerkt ist (`useSymbole` in `src/components/rezeptansicht/Rezeptbilder.js`; die Angabe entsteht beim Hochladen im
+Rezeptformular). Im echten Bestand tragen 118 von 120 Fotos die Angabe (Abfrage am 31.12.2026); das Demo-Foto der
+Testdaten trug sie nicht, daher die Beobachtung. Offen und nicht gemessen: Fotos ohne die Angabe (2 von 120, dazu 2
+Rezepte mit dem alten Bildfeld) und dass sie grob misst (ein Wert für beide oberen Ecken).
