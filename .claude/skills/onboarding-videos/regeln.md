@@ -92,6 +92,19 @@ ihn übermittelt hat; nachprüfen lässt er sich von hier aus nicht.
 - **Prüfen**: Der Lauf prüft „↑ Teilen“. Am Bild: In der Rezeptansicht steht rechts in der Knopfzeile unter dem
   Foto das Symbol.
 
+### R3 · Ein Video zeigt kurz, was auf einer Seite zu sehen ist
+
+- **Wunsch** (31.12.2026): „Videos sollen immer nur kurz das zeigen, was auf einer Seite zu sehen ist. Beispiel: Bei
+  Klick auf Kochbuch soll nur die Rezepteübersicht erklärt werden: - Suchfilter - Sortierungskarussell - Links-Swipe
+  zum Hinzufügen eines Rezepts zu einer eigenen privaten Liste“, gleich darauf: „Und Erstellen eines neuen Rezepts“
+- **Heißt**: Ein Video erklärt genau eine Seite der App und nur das, was dort zu sehen und zu tun ist. Es führt
+  nicht über mehrere Seiten (kein Weg „vom Rezept in den Kochmodus“). Es ist kurz.
+- **Deutung**: wird nach der Aufnahme des Kochbuch-Videos ergänzt (in Arbeit, 31.12.2026).
+- **Umgesetzt**: `scripts/videos/filme/kochbuch.js` (in Arbeit). `filme/kochmodus.js` führt über vier Seiten und
+  widerspricht der Regel: im Tracker als „neu aufnehmen“ vermerkt.
+- **Prüfen**: Das Video beginnt und endet auf derselben Seite; jede Einblendung nennt etwas, das auf dieser Seite
+  liegt.
+
 ## Ausgangswerte
 
 Von Claude gewählt, vom Eigentümer weder bestätigt noch beanstandet. Äußert er sich zu einem, wird daraus eine
