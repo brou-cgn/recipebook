@@ -39,3 +39,6 @@ firebase-adminsdk-*.json
 
 # Screenshots der Sichtprüfung (scripts/screenshots/run.sh)
 screenshots-out/
+
+# Icons und Logos für Videos und Entwürfe (scripts/ladeIcons.js)
+icons-out/
