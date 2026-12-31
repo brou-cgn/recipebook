@@ -313,3 +313,7 @@ erzwungen — wo das gilt, steht die Datei dabei.
 - Kleine, thematisch geschlossene PRs. Beschreibung nennt, wie getestet wurde.
 - Neue Regeln hier eintragen und, wenn möglich, als Test oder Lint-Regel erzwingen.
 - Größere Vorhaben mit mehreren Sessions haben genau einen Tracker (siehe `CLAUDE.md`).
+- Onboarding-Videos, Mockups und Entwürfe zeigen die echten Icons und Logos der App, keine Platzhalter: zuerst
+  `node scripts/ladeIcons.js` (lädt sie ohne Anmeldung nach `icons-out/`, Zuordnung in `uebersicht.json`). Für Videos
+  die Bilder aus `original/`. Fehlt ein Motiv dort, das sagen, statt eines zu erfinden.
+- Onboarding-Videos haben keinen Ton: Was zu erklären ist, steht als Text im Bild.
