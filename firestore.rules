@@ -113,10 +113,11 @@ service cloud.firestore {
     }
 
     // textUebersetzung (übersetzter Name und übersetzte Beschreibung, Mehrsprachigkeit PR 6u) an
-    // Listen, Menüs und Events schreiben nur die Cloud Functions uebersetzeListenTexte,
-    // uebersetzeMenueTexte, uebersetzeEventTexte und backfillTextUebersetzungen. Ein Client bringt es
-    // beim Anlegen nicht mit und ändert oder löscht es nicht; unverändert mitgeschickt (setDoc mit
-    // merge, Update mit dem ganzen Dokument) zählt nicht als Änderung.
+    // Listen, Menüs, Events, Tutorials und der Kochschule schreiben nur die Cloud Functions uebersetzeListenTexte,
+    // uebersetzeMenueTexte, uebersetzeEventTexte, uebersetzeTutorialTexte, uebersetzeKochschuleTexte und
+    // backfillTextUebersetzungen.
+    // Ein Client bringt es beim Anlegen nicht mit und ändert oder löscht es nicht; unverändert mitgeschickt
+    // (setDoc mit merge, Update mit dem ganzen Dokument) zählt nicht als Änderung.
     function setsTextUebersetzung() {
       return 'textUebersetzung' in request.resource.data;
     }
@@ -416,19 +417,25 @@ service cloud.firestore {
       allow create, update, delete: if isModeratorOrAdmin();
     }
 
-    // FAQs collection
+    // FAQs collection (Kochschule). textUebersetzung schreiben nur Cloud Functions
+    // (setsTextUebersetzung, changesTextUebersetzung).
     match /faqs/{faqId} {
       allow read: if isAnyUser();
-      allow create, update, delete: if isAdmin();
+      allow create: if isAdmin() && !setsTextUebersetzung();
+      allow update: if isAdmin() && !changesTextUebersetzung();
+      allow delete: if isAdmin();
     }
 
     // Tutorials collection - kuratierte Links zu Zubereitungstechnik-Videos.
     // Gleiche Berechtigung wie recipes: jeder mit Bearbeitungsrecht darf
     // welche anlegen/löschen (siehe RecipeList.js: gleicher Button wie
     // "Rezept hinzufügen", per Longpress).
+    // textUebersetzung schreiben nur Cloud Functions (setsTextUebersetzung, changesTextUebersetzung).
     match /tutorials/{tutorialId} {
       allow read: if isAnyUser();
-      allow create, update, delete: if isEditOrAdmin();
+      allow create: if isEditOrAdmin() && !setsTextUebersetzung();
+      allow update: if isEditOrAdmin() && !changesTextUebersetzung();
+      allow delete: if isEditOrAdmin();
     }
 
     // Groups collection
@@ -805,8 +812,9 @@ service cloud.firestore {
       allow read, write: if false;
     }
     // Tageszähler der Titelübersetzung (Mehrsprachigkeit): uebersetzeRezeptTitel unter
-    // `automatik`, backfillTitelUebersetzungen je Admin, je übersetztem Titel; Listen (PR 6u)
-    // Listen, Menüs und Events (PR 6u) unter `automatikTexte`, backfillTextUebersetzungen je Admin.
+    // `automatik`, backfillTitelUebersetzungen je Admin, je übersetztem Titel;
+    // Listen, Menüs, Events (PR 6u) und Tutorials (PR 6w) unter `automatikTexte`,
+    // backfillTextUebersetzungen je Admin.
     match /aiTitelUebersetzungLimits/{limitId} {
       allow read, write: if false;
     }

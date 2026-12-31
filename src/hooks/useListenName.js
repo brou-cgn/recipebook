@@ -33,6 +33,19 @@ export function useListenBeschreibung() {
 }
 
 /**
+ * Rubrik über dem Thema der Liste „Für dich entdeckt“ („Saison“, „Erinnerung“) in der geltenden Sprache,
+ * getrimmt; leer, wenn sie keine hat.
+ * @returns {(liste: object) => string}
+ */
+export function useListenRubrik() {
+  const { sprache, inhalteUebersetzen } = useSprache();
+  return useCallback(
+    (liste) => uebersetzterText(liste, 'rubrik', sprache, inhalteUebersetzen, 'themeLabel'),
+    [sprache, inhalteUebersetzen],
+  );
+}
+
+/**
  * Für die Suche nach Listen: angezeigter Name, Original und Übersetzungen (ohne Doppelte), damit „Grill“
  * auf Englisch auch „Grillabend“ findet und „Barbecue“ dieselbe Liste.
  * @returns {(liste: object) => string[]}

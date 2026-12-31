@@ -327,6 +327,58 @@ describe('Header - FAQ Kochschule Modal', () => {
   });
 });
 
+// Mehrsprachigkeit PR 6w: Bis 30.12.2026 blieb die Kochschule in jeder Sprache deutsch.
+describe('Header - Kochschule in anderer Sprache', () => {
+  const eintraege = [
+    {
+      id: 'faq-0', level: 0, title: 'Ran an die Töpfe!', description: 'Jetzt wird es ernst.',
+      textUebersetzung: {
+        quelle: { name: 'Ran an die Töpfe!', description: 'Jetzt wird es ernst.' },
+        en: { name: 'Let’s get cooking!', description: 'Now it’s getting serious.' },
+      },
+    },
+    {
+      id: 'faq-1', level: 1, title: 'Rezept bewerten', description: 'Tippe auf **„Bewerten“**.\n',
+      textUebersetzung: {
+        quelle: { name: 'Rezept bewerten', description: 'Tippe auf **„Bewerten“**.' },
+        en: { name: 'Rate a recipe', description: 'Tap **“Rate”**.' },
+      },
+    },
+    { id: 'faq-2', level: 1, title: 'Noch ohne Übersetzung', description: 'Antwort 2' },
+  ];
+  const oeffne = (sprache, inhalteUebersetzen) => {
+    mockSubscribeToFaqs.mockImplementationOnce((cb) => {
+      cb(eintraege);
+      return () => {};
+    });
+    render(
+      <SpracheProvider profilSprache={sprache} speicher={null} inhalteUebersetzen={inhalteUebersetzen}>
+        <Header currentView="recipes" currentUser={mockCurrentUser} onViewChange={() => {}} onLogout={() => {}} />
+      </SpracheProvider>
+    );
+    fireEvent.click(screen.getByLabelText(sprache === 'en' ? 'Open menu' : 'Menü öffnen'));
+    fireEvent.click(screen.getByText(sprache === 'en' ? 'Cooking school' : 'Kochschule'));
+    return screen.getByRole('dialog');
+  };
+
+  test('Englisch: Überschriften und Texte übersetzt, Fettes bleibt fett, ohne Übersetzung das Original', () => {
+    const fenster = oeffne('en', true);
+    expect(fenster).toHaveTextContent('Let’s get cooking!');
+    expect(fenster).toHaveTextContent('Now it’s getting serious.');
+    expect(fenster).toHaveTextContent('Noch ohne Übersetzung');
+    expect(fenster).not.toHaveTextContent('Töpfe');
+    fireEvent.click(within(fenster).getByRole('button', { name: /Rate a recipe/ }));
+    expect(within(fenster).getByText('“Rate”').tagName).toBe('STRONG');
+    expect(fenster).not.toHaveTextContent('Tippe');
+  });
+
+  test.each([['de', true], ['en', false]])('Sprache %s, Übersetzungen %s: das Original', (sprache, inhalteUebersetzen) => {
+    const fenster = oeffne(sprache, inhalteUebersetzen);
+    expect(fenster).toHaveTextContent('Ran an die Töpfe!');
+    expect(fenster).toHaveTextContent('Rezept bewerten');
+  });
+});
+
 describe('Header - openSearch imperative handle', () => {
   test('openSearch() via ref opens the search input', () => {
     const ref = createRef();

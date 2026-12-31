@@ -1,15 +1,15 @@
-// Mehrsprachigkeit (docs/vorhaben/mehrsprachigkeit.md, PR 6u): Namen und Beschreibungen von Listen, Menüs
-// und Events übersetzen. Geprüft wird: Prompt und Prüfung der Gemini-Antwort (Deutsch ist das Original, eine
+// Mehrsprachigkeit (docs/vorhaben/mehrsprachigkeit.md, PR 6u, 6w): Namen und Beschreibungen von Listen, Menüs,
+// Events, Tutorials und der Kochschule übersetzen. Geprüft wird: Prompt und Prüfung der Gemini-Antwort (Deutsch ist das Original, eine
 // leere Beschreibung bleibt leer), die Trigger auf groups/{id}, menus/{id} und users/{uid}/events/{id} (nur
 // bei neuem Dokument oder geändertem Namen bzw. geänderter Beschreibung, nicht für die öffentliche
 // Systemliste, gemeinsamer Tageszähler, Vorbedingung gegen überholte Stände) und der Backfill (nur Admins,
-// seitenweise über alle drei Arten, mehrere Dokumente je Gemini-Aufruf).
+// seitenweise über alle Arten, mehrere Dokumente je Gemini-Aufruf).
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const {
   NAMEN_VERSION,
-  NAMEN_RESPONSE_SCHEMA,
+  baueNamenSchema,
   quelleAus,
   baueNamenPrompt,
   pruefeNamenAntwort,
@@ -29,6 +29,8 @@ let abfragen;
 let ueberholt;
 let handlers;
 let fetchCalls;
+/** Modell je Aufruf, aus der URL. */
+let modelle;
 let geminiAntwort;
 const realFetch = global.fetch;
 
@@ -54,6 +56,7 @@ function docRef(name, id) {
 function abfrage(name, zustand) {
   return {
     limit: (anzahl) => abfrage(name, {...zustand, limit: anzahl}),
+    select: (...felder) => abfrage(name, {...zustand, select: felder}),
     startAfter: (nach) => abfrage(name, {...zustand, startAfter: typeof nach === 'object' ? nach.path : nach}),
     get: async () => {
       abfragen.push({name, ...zustand});
@@ -63,7 +66,9 @@ function abfrage(name, zustand) {
         id: pfadVon(name, id).split('/').pop(),
         ref: docRef(name, id),
         updateTime: `stand-${pfadVon(name, id)}`,
-        data: () => store[name][id],
+        data: () => (zustand.select ?
+          Object.fromEntries(zustand.select.filter((feld) => feld in store[name][id]).map((feld) => [feld, store[name][id][feld]])) :
+          store[name][id]),
       }));
       return {docs, size: docs.length, empty: docs.length === 0};
     },
@@ -154,9 +159,10 @@ const quotaPfad = (uid) => `aiTitelUebersetzungLimits/${uid}_${heute()}`;
 /** Einträge aus dem Prompt (die JSON-Liste am Ende). */
 const eintraegeAusPrompt = (prompt) => JSON.parse(prompt.slice(prompt.lastIndexOf('\n') + 1));
 
-const texteFuer = (sprache, {name, description}) => ({
+const texteFuer = (sprache, {name, description, rubrik}) => ({
   name: `${sprache.toUpperCase()} ${name}`,
   description: description ? `${sprache.toUpperCase()} ${description}` : '',
+  ...(rubrik ? {rubrik: `${sprache.toUpperCase()} ${rubrik}`} : {}),
 });
 const uebersetzt = (liste) => ({
   eintraege: liste.map((eintrag) => ({nr: eintrag.nr, en: texteFuer('en', eintrag), fr: texteFuer('fr', eintrag)})),
@@ -168,6 +174,7 @@ function mockGemini() {
     const prompt = body.contents[0].parts[0].text;
     const liste = eintraegeAusPrompt(prompt);
     fetchCalls.push(liste.map((eintrag) => eintrag.name));
+    modelle.push(url.match(/models\/([^:]+):/)[1]);
     const {status = 200, json, modelVersion} = geminiAntwort(liste);
     return {ok: status === 200, status, json: async () => ({
       candidates: [{content: {parts: [{text: JSON.stringify(json)}]}}],
@@ -195,7 +202,8 @@ test.beforeEach(() => {
   abfragen = [];
   ueberholt = new Set();
   fetchCalls = [];
-  store = {groups: {}, menus: {}, events: {}};
+  modelle = [];
+  store = {groups: {}, menus: {}, events: {}, tutorials: {}, faqs: {}};
   geminiAntwort = (liste) => ({json: uebersetzt(liste)});
   mockGemini();
   handlers = loadHandlers();
@@ -214,6 +222,11 @@ test('quelleAus: Felder je Art, ohne die öffentliche Systemliste und zu lange T
   assert.deepEqual(quelleAus('menue', {name: 'Weihnachten', description: 'Bei Oma'}), {name: 'Weihnachten', description: 'Bei Oma'});
   assert.deepEqual(quelleAus('event', {eventName: 'Gartenparty', description: 'gibt es nicht'}), {name: 'Gartenparty', description: ''});
   assert.equal(quelleAus('event', {name: 'falsches Feld'}), null);
+  assert.deepEqual(quelleAus('tutorial', {title: ' Pizzateig schleifen ', category: 'teig'}), {name: 'Pizzateig schleifen', description: ''});
+  assert.deepEqual(quelleAus('kochschule', {title: 'Suchen', description: ' Tippe auf **„Suche“** ', screenshot: 'data:…', level: 1}),
+      {name: 'Suchen', description: 'Tippe auf **„Suche“**'});
+  assert.equal(quelleAus('kochschule', {title: 'Lang', description: 'x'.repeat(6000)}).description.length, 6000, 'Anleitungen dürfen länger sein');
+  assert.equal(quelleAus('kochschule', {title: 'Zu lang', description: 'x'.repeat(6001)}), null);
   assert.equal(quelleAus('liste', privat('  ')), null);
   assert.equal(quelleAus('menue', {name: 'Zeile\nUmbruch'}), null);
   assert.equal(quelleAus('menue', {name: 'x'.repeat(201)}), null);
@@ -270,10 +283,11 @@ test('baueNamenPrompt und Schema: Texte als JSON am Ende, Kontext je Art, nur En
   assert.match(prompt, /Es sind Rezeptlisten/);
   assert.match(baueNamenPrompt('menue', [{name: 'M', description: ''}]), /Es sind Menüs/);
   assert.match(baueNamenPrompt('event', [{name: 'E', description: ''}]), /Es sind Events\..*description ist immer leer/s);
+  assert.match(baueNamenPrompt('tutorial', [{name: 'T', description: ''}]), /Es sind Titel kurzer Videos zu Küchentechniken/);
   assert.match(prompt, /Jeder Text ist das deutsche Original/);
   assert.match(prompt, /Was nicht deutsch ist, ist ein feststehender Begriff/);
   assert.match(prompt, /Ist description leer, bleibt sie in beiden Sprachen leer/);
-  const eintrag = NAMEN_RESPONSE_SCHEMA.properties.eintraege.items;
+  const eintrag = baueNamenSchema([{name: 'Meal Prep', description: 'Für die Woche'}]).properties.eintraege.items;
   assert.deepEqual(eintrag.required, ['nr', 'en', 'fr']);
   assert.deepEqual(Object.keys(eintrag.properties), ['nr', 'en', 'fr']);
   assert.deepEqual(eintrag.properties.en.required, ['name', 'description']);
@@ -312,6 +326,83 @@ test('baueNamenUebersetzung: Quelle, Englisch, Französisch, Version, Modell und
     modellAntwort: 'm-001',
     erstelltAm: 42,
   });
+});
+
+// Rubrik über dem Thema von „Für dich entdeckt“ (themeLabel): Bis 30.12.2026 blieb sie in jeder Sprache deutsch.
+test('Rubrik: nur Listen mit themeLabel haben eine, sonst bleiben Quelle, Prompt und Schema wie bisher', () => {
+  const thema = privat('Für dich entdeckt', 'Lange nicht gesehen', {systemKey: 'fuerDichEntdeckt', themeLabel: ' Erinnerung '});
+  const quelle = {name: 'Für dich entdeckt', description: 'Lange nicht gesehen', rubrik: 'Erinnerung'};
+  assert.deepEqual(quelleAus('liste', thema), quelle);
+  for (const themeLabel of ['', '  ', null, 7, 'Zeile\nUmbruch', 'x'.repeat(201)]) {
+    assert.deepEqual(quelleAus('liste', {...thema, themeLabel}), {name: quelle.name, description: quelle.description});
+  }
+  assert.deepEqual(quelleAus('menue', {name: 'Brunch', themeLabel: 'Saison'}), {name: 'Brunch', description: ''});
+
+  const ohne = {name: 'Grillen', description: ''};
+  assert.doesNotMatch(baueNamenPrompt('liste', [ohne]), /rubrik/);
+  const prompt = baueNamenPrompt('liste', [ohne, quelle]);
+  assert.match(prompt, /rubrik ist das kurze Etikett/);
+  assert.deepEqual(eintraegeAusPrompt(prompt), [{nr: 1, ...ohne}, {nr: 2, ...quelle}]);
+  const pflicht = (quellen) => baueNamenSchema(quellen).properties.eintraege.items.properties.fr.required;
+  assert.deepEqual(pflicht([ohne]), ['name', 'description']);
+  assert.deepEqual(pflicht([ohne, quelle]), ['name', 'description', 'rubrik']);
+});
+
+test('Rubrik: gehört zur geprüften Antwort, aber nur, wenn das Original eine hat', () => {
+  const quellen = [
+    {name: 'Für dich entdeckt', description: 'Lange nicht gesehen', rubrik: 'Erinnerung'},
+    {name: 'Grillen', description: ''},
+    {name: 'Für dich entdeckt', description: 'Kürbis-Zeit', rubrik: 'Saison'},
+  ];
+  const texte = (name, description, rubrik) => ({name, description, rubrik});
+  assert.deepEqual(pruefeNamenAntwort({eintraege: [
+    {nr: 1, en: texte('Discovered for you', 'Long time no see', ' Memory '), fr: texte('Découvert pour toi', 'Ça fait longtemps', 'Souvenir')},
+    {nr: 2, en: texte('Barbecue', '', 'erfunden'), fr: texte('Barbecue', '', '')},
+    {nr: 3, en: texte('Discovered for you', 'Pumpkin time', ''), fr: texte('Découvert pour toi', 'Le temps des courges', 'Saison')},
+  ]}, quellen), [
+    {en: texte('Discovered for you', 'Long time no see', 'Memory'), fr: texte('Découvert pour toi', 'Ça fait longtemps', 'Souvenir')},
+    {en: {name: 'Barbecue', description: ''}, fr: {name: 'Barbecue', description: ''}},
+    null,
+  ]);
+});
+
+test('Rubrik: Listen, deren Übersetzung noch keine hat, werden nachgeholt, alle anderen nicht', () => {
+  const vorher = mitUebersetzung(privat('Für dich entdeckt', 'Kürbis-Zeit', {themeLabel: 'Saison'}), 'Für dich entdeckt', 'Kürbis-Zeit');
+  assert.equal(brauchtNamenUebersetzung('liste', vorher), true);
+  const quelle = quelleAus('liste', vorher);
+  const nachher = {...vorher, textUebersetzung: baueNamenUebersetzung(
+      quelle, {en: texteFuer('en', quelle), fr: texteFuer('fr', quelle)}, {modell: 'm', modellAntwort: null}, 1)};
+  assert.equal(nachher.textUebersetzung.en.rubrik, 'EN Saison');
+  assert.equal(brauchtNamenUebersetzung('liste', nachher), false);
+  assert.equal(brauchtNamenUebersetzung('liste', {...nachher, themeLabel: 'Anlass'}), true);
+  assert.equal(brauchtNamenUebersetzung('liste', mitUebersetzung(privat('Grillen'), 'Grillen')), false);
+});
+
+// Einträge der Kochschule: ganze Anleitungen mit **fett** und den Namen von Knöpfen. Bis 30.12.2026 blieben sie deutsch.
+test('Kochschule: der Prompt nennt die Beschriftungen aus den Texten und die Regeln für Anleitungen', () => {
+  const quelle = {name: 'Rezept bewerten', description: 'Tippe auf **„Bewerten"**.\n\nMehr in der **Küche**.'};
+  const prompt = baueNamenPrompt('kochschule', [quelle]);
+  assert.match(prompt, /Es sind Einträge der Kochschule/);
+  assert.match(prompt, / Bewerten = Rate \(en\), Noter \(fr\)/);
+  assert.match(prompt, / Küche \(Startseite\) = Kitchen \(en\), Cuisine \(fr\)/);
+  assert.match(prompt, / Küche \(Filter nach Kulinarik\) = Cuisine \(en\), Cuisine \(fr\)/);
+  assert.doesNotMatch(prompt, /Kochmodus = /, 'nur, was im Text vorkommt');
+  assert.match(prompt, /\*\*…\*\* ist fett gedruckt/);
+  assert.equal(eintraegeAusPrompt(prompt)[0].description, 'Tippe auf **„Bewerten“**.\n\nMehr in der **Küche**.', 'gerades Schlusszeichen ersetzt');
+  // Die übrigen Arten bleiben, wie sie sind
+  const liste = baueNamenPrompt('liste', [quelle]);
+  assert.doesNotMatch(liste, /fett gedruckt|Bewerten = /);
+  assert.equal(eintraegeAusPrompt(liste)[0].description, quelle.description);
+});
+
+test('Kochschule: die Antwort muss Sternchen für fett paarweise lassen', () => {
+  const quelle = {name: 'Suchen', description: 'Tippe auf **Suche**.'};
+  const antwort = (en) => pruefeNamenAntwort({eintraege: [
+    {nr: 1, en: {name: 'Search', description: en}, fr: {name: 'Rechercher', description: 'Appuie sur **Recherche**.'}},
+  ]}, [quelle])[0];
+  assert.equal(antwort('Tap **search**.').en.description, 'Tap **search**.');
+  assert.equal(antwort('Tap search.').en.description, 'Tap search.', 'ohne fett bleibt lesbar');
+  assert.equal(antwort('Tap **search.'), null);
 });
 
 // ── Trigger ────────────────────────────────────────────────────────────────────
@@ -357,6 +448,21 @@ test('Trigger: speichert das angefragte und das antwortende Modell', async () =>
   assert.equal(updates[0].patch.textUebersetzung.modellAntwort, 'gemini-umgeleitet-001');
 });
 
+test('Trigger: übersetzt nach einem Themenwechsel auch die Rubrik, in einem Aufruf', async () => {
+  store.groups.fd = {
+    ...mitUebersetzung(privat('Für dich entdeckt'), 'Für dich entdeckt', 'Kürbis-Zeit'),
+    description: 'Lange nicht gesehen', themeLabel: 'Erinnerung',
+  };
+  await handlers.uebersetzeListenTexte(ereignis('groups', 'fd'));
+  assert.equal(fetchCalls.length, 1);
+  const {textUebersetzung} = updates[0].patch;
+  assert.equal(textUebersetzung.quelle.rubrik, 'Erinnerung');
+  assert.equal(textUebersetzung.en.rubrik, 'EN Erinnerung');
+  assert.equal(textUebersetzung.fr.rubrik, 'FR Erinnerung');
+  await handlers.uebersetzeListenTexte(ereignis('groups', 'fd'));
+  assert.equal(fetchCalls.length, 1, 'das eigene Schreiben löst nichts aus');
+});
+
 test('Trigger: übersetzt ein neues Menü mit Beschreibung', async () => {
   store.menus.m1 = {name: 'Weihnachtsessen', description: 'Mit der ganzen Familie', recipeIds: ['r1']};
   await handlers.uebersetzeMenueTexte(ereignis('menus', 'm1'));
@@ -375,6 +481,37 @@ test('Trigger: übersetzt den Namen eines neuen Events, ohne Beschreibung', asyn
   assert.deepEqual(updates[0].patch.textUebersetzung.quelle, {name: 'Gartenparty', description: ''});
   assert.deepEqual(updates[0].patch.textUebersetzung.fr, {name: 'FR Gartenparty', description: ''});
   assert.equal(quota[quotaPfad('automatikTexte')], 1);
+});
+
+test('Trigger: übersetzt den Titel eines neuen und eines geänderten Tutorials', async () => {
+  store.tutorials.t1 = {title: 'Pizzateig schleifen', videoUrl: 'https://youtu.be/x', category: 'teig'};
+  await handlers.uebersetzeTutorialTexte(ereignis('tutorials', 't1'));
+  assert.equal(updates[0].path, 'tutorials/t1');
+  assert.deepEqual(Object.keys(updates[0].patch), ['textUebersetzung']);
+  assert.deepEqual(updates[0].patch.textUebersetzung.en, {name: 'EN Pizzateig schleifen', description: ''});
+  store.tutorials.t1 = {...store.tutorials.t1, category: 'garen'};
+  await handlers.uebersetzeTutorialTexte(ereignis('tutorials', 't1'));
+  assert.equal(fetchCalls.length, 1, 'eine andere Kategorie löst nichts aus');
+  store.tutorials.t1 = {...store.tutorials.t1, title: 'Teig rundschleifen'};
+  await handlers.uebersetzeTutorialTexte(ereignis('tutorials', 't1'));
+  assert.deepEqual(fetchCalls[1], ['Teig rundschleifen']);
+  assert.equal(quota[quotaPfad('automatikTexte')], 2);
+});
+
+test('Trigger: übersetzt einen Eintrag der Kochschule mit dem Modell des Imports, andere Änderungen lösen nichts aus', async () => {
+  const {GEMINI_IMPORT_MODEL, GEMINI_MODEL} = require('./shared/geminiConfig');
+  store.faqs.f1 = {title: 'Suchen', description: 'Tippe auf die Suche.', screenshot: 'data:image/jpeg;base64,x', order: 3, level: 1};
+  await handlers.uebersetzeKochschuleTexte(ereignis('faqs', 'f1'));
+  assert.equal(updates[0].path, 'faqs/f1');
+  assert.deepEqual(Object.keys(updates[0].patch), ['textUebersetzung']);
+  assert.deepEqual(updates[0].patch.textUebersetzung.fr, {name: 'FR Suchen', description: 'FR Tippe auf die Suche.'});
+  assert.equal(updates[0].patch.textUebersetzung.modell, GEMINI_IMPORT_MODEL);
+  store.faqs.f1 = {...store.faqs.f1, order: 4, level: 2};
+  await handlers.uebersetzeKochschuleTexte(ereignis('faqs', 'f1'));
+  assert.equal(fetchCalls.length, 1);
+  store.menus.m1 = {name: 'Brunch'};
+  await handlers.uebersetzeMenueTexte(ereignis('menus', 'm1'));
+  assert.deepEqual(modelle, [GEMINI_IMPORT_MODEL, GEMINI_MODEL]);
 });
 
 test('Trigger: tut nichts bei passender Übersetzung, öffentlicher Liste, ohne Namen oder nach dem Löschen', async () => {
@@ -445,7 +582,7 @@ test('Backfill: lehnt Abgemeldete, Nicht-Admins und kaputte Cursor ab, ohne zu l
   assert.deepEqual(fetchCalls, []);
 });
 
-test('Backfill: geht Listen, Menüs und Events nacheinander durch und übersetzt nur, was fehlt', async () => {
+test('Backfill: geht Listen, Menüs, Events, Tutorials und Kochschule nacheinander durch und übersetzt nur, was fehlt', async () => {
   store.groups = {
     a: mitUebersetzung(privat('Grillen'), 'Grillen'),
     b: privat('Brunch', 'Am Wochenende'),
@@ -456,6 +593,8 @@ test('Backfill: geht Listen, Menüs und Events nacheinander durch und übersetzt
     'users/u1/events/e1': {eventName: 'Gartenparty'},
     'users/u2/events/e2': {eventName: 'Silvester'},
   };
+  store.tutorials = {t1: {title: 'Pizzateig schleifen'}, t2: mitUebersetzung({title: 'Zwiebeln würfeln'}, 'Zwiebeln würfeln')};
+  store.faqs = {f1: {title: 'Suchen', description: 'So geht es'}, f2: mitUebersetzung({title: 'Filtern'}, 'Filtern')};
 
   const listen = await backfill('admin-1', {anzahl: 3});
   assert.deepEqual(fetchCalls, [['Brunch']]);
@@ -464,7 +603,7 @@ test('Backfill: geht Listen, Menüs und Events nacheinander durch und übersetzt
   assert.equal(listen.uebersprungen, 2);
   assert.equal(listen.naechsterCursor, 'liste|c');
   assert.equal(listen.fertig, false);
-  assert.equal(listen.gesamt, 7);
+  assert.equal(listen.gesamt, 11);
 
   const listenEnde = await backfill('admin-1', {cursor: listen.naechsterCursor, anzahl: 3});
   assert.equal(listenEnde.geprueft, 0);
@@ -482,19 +621,40 @@ test('Backfill: geht Listen, Menüs und Events nacheinander durch und übersetzt
   const letzte = await backfill('admin-1', {cursor: events.naechsterCursor, anzahl: 1});
   assert.deepEqual(fetchCalls[3], ['Silvester']);
   assert.equal(letzte.naechsterCursor, 'event|users/u2/events/e2');
-  const ende = await backfill('admin-1', {cursor: letzte.naechsterCursor, anzahl: 1});
-  assert.equal(ende.fertig, true);
-  assert.equal(ende.naechsterCursor, null);
+  const eventsEnde = await backfill('admin-1', {cursor: letzte.naechsterCursor, anzahl: 1});
+  assert.equal(eventsEnde.fertig, false);
+  assert.equal(eventsEnde.naechsterCursor, 'tutorial|');
+  const ende = await backfill('admin-1', {cursor: eventsEnde.naechsterCursor, anzahl: 3});
+  assert.deepEqual(fetchCalls[4], ['Pizzateig schleifen']);
+  assert.equal(ende.uebersprungen, 1);
+  assert.equal(ende.fertig, false);
+  assert.equal(ende.naechsterCursor, 'kochschule|');
+  const kochschule = await backfill('admin-1', {cursor: ende.naechsterCursor, anzahl: 3});
+  assert.deepEqual(fetchCalls[5], ['Suchen']);
+  assert.equal(kochschule.uebersprungen, 1);
+  assert.equal(kochschule.fertig, true);
+  assert.equal(kochschule.naechsterCursor, null);
 
   assert.deepEqual(updates.map((u) => [u.path, u.vorbedingung.lastUpdateTime]), [
     ['groups/b', 'stand-groups/b'],
     ['menus/m1', 'stand-menus/m1'],
     ['users/u1/events/e1', 'stand-users/u1/events/e1'],
     ['users/u2/events/e2', 'stand-users/u2/events/e2'],
+    ['tutorials/t1', 'stand-tutorials/t1'],
+    ['faqs/f1', 'stand-faqs/f1'],
   ]);
   assert.deepEqual(store.groups.b.textUebersetzung.en, {name: 'EN Brunch', description: 'EN Am Wochenende'});
   assert.deepEqual(store.events['users/u2/events/e2'].textUebersetzung.fr, {name: 'FR Silvester', description: ''});
-  assert.equal(quota[quotaPfad('admin-1')], 4);
+  assert.equal(quota[quotaPfad('admin-1')], 6);
+});
+
+test('Backfill: Kochschule in Blöcken zu fünf und ohne die Screenshots in den Dokumenten zu laden', async () => {
+  store.faqs = Object.fromEntries(Array.from({length: 7}, (_, i) => [`f${i}`, {title: `Frage ${i}`, description: 'Text', screenshot: 'data:groß'}]));
+  const ergebnis = await backfill('admin-1', {cursor: 'kochschule|'});
+  assert.deepEqual(fetchCalls.map((namen) => namen.length), [5, 2]);
+  assert.equal(ergebnis.neu, 7);
+  assert.equal(ergebnis.fertig, true);
+  assert.deepEqual(abfragen[0].select, ['title', 'description', 'textUebersetzung']);
 });
 
 test('Backfill: KI-Fehler und überholte Dokumente treffen nur diese', async () => {

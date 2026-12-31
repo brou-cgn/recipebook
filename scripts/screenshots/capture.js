@@ -2758,6 +2758,19 @@ const SCREENS = [
   // Dialoge mit Schließen-Kreuz (Tech-Check A8), die kein anderer Bildschirm zeigt
   { name: 'kochschule', run: async (page, shot) => { await openMenuItem(page, 'Kochschule'); await page.locator('.faq-modal').waitFor(); await shot(); } },
   {
+    // Englisch (Mehrsprachigkeit PR 6w): erster Eintrag übersetzt und aufgeklappt, der zweite ohne Übersetzung im Original
+    name: 'kochschule-englisch',
+    run: async (page, shot) => {
+      await openMenuItem(page, 'Kochbuch');
+      await page.getByRole('button', { name: /^Sprache wählen/ }).click();
+      await page.getByRole('button', { name: 'English', exact: true }).click();
+      await openMenuItem(page, 'Cooking school');
+      await page.locator('.faq-modal').getByRole('button', { name: /How do I add a recipe/ }).click();
+      await pause(page, 300);
+      await shot();
+    },
+  },
+  {
     name: 'startseite-alltagsklassiker-auswahl',
     run: async (page, shot) => {
       await patchAccount({ defaultEverydayClassicsListId: undefined });

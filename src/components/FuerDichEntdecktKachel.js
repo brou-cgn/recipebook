@@ -5,7 +5,7 @@ import { useSprache, useTexte } from '../contexts/SpracheContext';
 import { formatiereDatum } from '../i18n/format';
 import startseiteTexte from '../i18n/texte/startseite';
 import { listenAnzeigeName } from '../utils/fuerDichEntdeckt';
-import { useListenBeschreibung } from '../hooks/useListenName';
+import { useListenBeschreibung, useListenRubrik } from '../hooks/useListenName';
 import './StartseitenKarussell.css';
 import './FuerDichEntdecktKachel.css';
 
@@ -38,6 +38,7 @@ function FuerDichEntdecktKachel({ list, recipes = [], onOpen }) {
   const t = useTexte(startseiteTexte);
   const { sprache } = useSprache();
   const listenBeschreibung = useListenBeschreibung();
+  const listenRubrik = useListenRubrik();
   const kategorieBilder = useKategorieBilder(recipes);
   if (!list) return null;
 
@@ -54,9 +55,9 @@ function FuerDichEntdecktKachel({ list, recipes = [], onOpen }) {
     imageUrl: getRecipeCardImageUrl(recipe, kategorieBilder),
   }));
   // Thema und Rubrik sind Inhalt (gepflegt bzw. vom System gesetzt), der Ersatztext ist Oberfläche. Das Thema
-  // steht als Beschreibung an der Liste und erscheint übersetzt wie die Beschreibungen eigener Listen (PR 6u).
+  // steht als Beschreibung an der Liste; beide erscheinen übersetzt wie die Texte eigener Listen (PR 6u).
   const themeTitle = listenBeschreibung(list) || t('themenStandard');
-  const themeLabel = (typeof list.themeLabel === 'string' && list.themeLabel.trim()) || '';
+  const themeLabel = listenRubrik(list);
   const themeImage = typeof list.themeImage === 'string' ? list.themeImage : '';
   const countText = t('rezepte', { anzahl: count });
   const monthYear = formatMonthYear(list.rotatedAt, sprache);

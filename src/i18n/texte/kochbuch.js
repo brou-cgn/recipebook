@@ -3,8 +3,8 @@
  * SortCarousel.js, TutorialCard.js, RecipeFilterSidebar.js, MobileSearchOverlay.js, Buchstabenleiste.js).
  * Vorhaben Mehrsprachigkeit, PR 6d. Aufbau und Regeln: src/i18n/texte.js.
  *
- * Namen von Kategorien und Küchen kommen aus den Auswahllisten (useListenwerte, PR 5), Autoren,
- * Listen und Tutorial-Titel sind Inhalte und bleiben, wie sie sind.
+ * Namen von Kategorien und Küchen kommen aus den Auswahllisten (useListenwerte, PR 5), Listennamen und
+ * Titel der Tutorials aus ihrer Übersetzung (textUebersetzung.js); Autoren bleiben, wie sie sind.
  */
 // Geschütztes Leerzeichen: im Französischen vor : ? ! ; und innerhalb von « ».
 const NBSP = '\u00a0';
