@@ -1,6 +1,6 @@
 /**
  * Nimmt die App im Handyformat als Video auf (docs/setup/videos.md): Bild für Bild über den Screencast von
- * Chromium, mit sichtbarer Tipp-Anzeige und einer Zeitleiste für Einblendungen und Sprechertext.
+ * Chromium, mit sichtbarer Tipp-Anzeige und einer Zeitleiste für Einblendungen, Sprechertext und Berührungen.
  *
  * Schärfe: Der Screencast liefert CSS-Pixel, ein iPhone-Layout (390 px) wäre nur 390 px breit. Deshalb ist das
  * Fenster `faktor`-mal so groß, und der viewport-Meta-Tag hält das Layout bei 390 px fest: Die Seite wird wie auf
@@ -33,11 +33,12 @@ function seitenSkript({ faktor, breite }) {
     if (meta) richte(meta);
   }).observe(document, { childList: true, subtree: true, attributes: true, attributeFilter: ['content'] });
 
-  // Tipp-Anzeige: ein Kreis, der dem Finger folgt
+  // Tipp-Anzeige: ein Kreis, der dem Finger folgt. Dunkle Fläche, weißer Ring, dunkle Kante: So hebt er sich von Fotos,
+  // weißen Karten und dunklen Knöpfen ab, und was er antippt, scheint durch (zu prüfen an finger.png)
   const anzeige = document.createElement('div');
   anzeige.setAttribute('data-video-finger', '');
-  anzeige.style.cssText = 'position:fixed;left:0;top:0;width:46px;height:46px;margin:-23px 0 0 -23px;border-radius:50%;'
-    + 'background:rgba(30,30,30,.30);border:2px solid rgba(255,255,255,.9);box-shadow:0 0 0 1px rgba(0,0,0,.28),0 2px 10px rgba(0,0,0,.25);'
+  anzeige.style.cssText = 'position:fixed;left:0;top:0;box-sizing:border-box;width:50px;height:50px;margin:-25px 0 0 -25px;border-radius:50%;'
+    + 'background:rgba(20,20,20,.42);border:3px solid rgba(255,255,255,.95);box-shadow:0 0 0 1.5px rgba(0,0,0,.5),0 2px 10px rgba(0,0,0,.3);'
     + 'pointer-events:none;z-index:2147483647;opacity:0;will-change:transform,opacity;transition:opacity .22s ease-out;';
   const setze = (x, y, gross) => { anzeige.style.transform = `translate3d(${x}px,${y}px,0) scale(${gross ? 1 : 0.72})`; };
   const stil = document.createElement('style');
@@ -81,6 +82,9 @@ function seitenSkript({ faktor, breite }) {
  * @param {{ faktor?: number, dunkel?: boolean, ordner: string }} opt
  */
 async function oeffne({ faktor = 2, dunkel = false, ordner }) {
+  // Mit den Bildern geht auch ihre Zeitleiste: Sonst schnitte `--nur-schnitt` nach einem gescheiterten Lauf aus den
+  // Bildern des einen und den Zeiten des anderen
+  fs.rmSync(path.join(ordner, 'aufnahme.json'), { force: true });
   fs.rmSync(path.join(ordner, 'bilder'), { recursive: true, force: true });
   fs.mkdirSync(path.join(ordner, 'bilder'), { recursive: true });
   const browser = await chromium.launch({ args: ['--disable-background-networking'] });
@@ -100,7 +104,7 @@ async function oeffne({ faktor = 2, dunkel = false, ordner }) {
   page.on('pageerror', (e) => console.log('  Seitenfehler:', e.message.split('\n')[0].slice(0, 200)));
   const cdp = await context.newCDPSession(page);
 
-  const zustand = { t0: null, bilder: [], schreibt: [], marken: [], laeuft: false };
+  const zustand = { t0: null, bilder: [], schreibt: [], marken: [], beruehrungen: [], laeuft: false };
   const jetzt = () => Date.now() / 1000 - zustand.t0;
 
   cdp.on('Page.screencastFrame', (f) => {
@@ -121,6 +125,8 @@ async function oeffne({ faktor = 2, dunkel = false, ordner }) {
     return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
   }
   const touch = (type, punkte) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: punkte });
+  /** Wo und wann der Finger aufsetzt: daraus entstehen finger.png (schnitt.js) und die Zeiten je Szene (dreh.js). */
+  const merke = (p, art) => { if (zustand.laeuft) zustand.beruehrungen.push({ t: jetzt(), x: p.x, y: p.y, art }); };
 
   const film = {
     page, context, cdp, faktor, LAYOUT, fremd,
@@ -148,6 +154,7 @@ async function oeffne({ faktor = 2, dunkel = false, ordner }) {
     /** Sichtbarer Tipp: Finger auf, kurz halten, loslassen. */
     async tippe(ziel, { halten = 110, danach = 500 } = {}) {
       const p = await mitte(ziel);
+      merke(p, 'tipp');
       await touch('touchStart', [p]);
       await schlaf(halten);
       await touch('touchEnd', []);
@@ -158,6 +165,7 @@ async function oeffne({ faktor = 2, dunkel = false, ordner }) {
     async wische(ziel, { dx = 0, dy = 0, dauer = 420, danach = 600, schritte = null } = {}) {
       const p = await mitte(ziel);
       const n = schritte || Math.max(8, Math.round(dauer / 16));
+      merke(p, 'wisch');
       await touch('touchStart', [p]);
       await schlaf(40);
       for (let i = 1; i <= n; i += 1) {
@@ -189,7 +197,10 @@ async function oeffne({ faktor = 2, dunkel = false, ordner }) {
       await Promise.all(zustand.schreibt);
       await browser.close();
       const bilder = zustand.bilder.filter((b) => b.t <= tEnde).map((b) => ({ ...b, t: Math.max(0, b.t) }));
-      const daten = { dauer: tEnde, faktor, breite: LAYOUT.breite * faktor, hoehe: LAYOUT.hoehe * faktor, bilder, marken: zustand.marken, fremd: [...fremd] };
+      const daten = {
+        dauer: tEnde, faktor, breite: LAYOUT.breite * faktor, hoehe: LAYOUT.hoehe * faktor, bilder, marken: zustand.marken,
+        beruehrungen: zustand.beruehrungen, fremd: [...fremd],
+      };
       fs.writeFileSync(path.join(ordner, 'aufnahme.json'), JSON.stringify(daten, null, 1));
       return daten;
     },

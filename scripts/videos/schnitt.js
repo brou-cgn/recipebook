@@ -3,6 +3,7 @@
  * - `roh`: nur der Bildschirm im Format des Handys, ohne Ton
  * - `schneide`: Hochformat 1080 x 1920 mit Handy im Rahmen, Titel, Einblendungen und Sprecherspur
  * - `kontaktboegen`: je Szene ein Streifen mit Einzelbildern, zum Prüfen vor der Abgabe
+ * - `fingerbogen`: jede Berührung im Ausschnitt, zum Prüfen, was der Finger trifft und ob man ihn sieht
  * Rahmen und Texte zeichnet Chromium (saubere Schrift, runde Ecken), zusammengesetzt wird mit ffmpeg.
  */
 const fs = require('fs');
@@ -152,11 +153,14 @@ async function schneide(ordner, daten, { titel, ziel, fps = 30 }) {
   let letzter = 'v1';
   marken.forEach((m, i) => {
     const bis = i + 1 < marken.length ? marken[i + 1].t : daten.dauer;
-    const von = Math.max(0, m.t);
+    // Die erste Tafel steht vom ersten Bild an und blendet nicht ein: Das Video beginnt nicht ohne Text, und das
+    // Vorschaubild (meist das erste Bild) trägt ihn auch
+    const sofort = i === 0 && m.t < 0.5;
+    const von = sofort ? 0 : Math.max(0, m.t);
     const laenge = Math.max(0.6, bis - von);
     args.push('-loop', '1', '-framerate', String(fps), '-t', laenge.toFixed(3), '-i', tafeln[i]);
-    const ein = i === 0 && von < 0.5 ? 0.001 : BLENDE; // die erste Tafel steht von Anfang an
-    filter.push(`[${i + 2}:v]format=rgba,fade=t=in:st=0:d=${ein}:alpha=1,fade=t=out:st=${(laenge - BLENDE).toFixed(3)}:d=${BLENDE}:alpha=1,setpts=PTS-STARTPTS+${von.toFixed(3)}/TB[t${i}]`);
+    const ein = sofort ? '' : `fade=t=in:st=0:d=${BLENDE}:alpha=1,`;
+    filter.push(`[${i + 2}:v]format=rgba,${ein}fade=t=out:st=${(laenge - BLENDE).toFixed(3)}:d=${BLENDE}:alpha=1,setpts=PTS-STARTPTS+${von.toFixed(3)}/TB[t${i}]`);
     filter.push(`[${letzter}][t${i}]overlay=0:0:format=gbrp:eof_action=pass[w${i}]`);
     letzter = `w${i}`;
   });
@@ -170,6 +174,9 @@ async function schneide(ordner, daten, { titel, ziel, fps = 30 }) {
   return ziel;
 }
 
+/** Das Bild der Aufnahme, das zur Zeit `t` zu sehen ist. */
+const bildBei = (daten, t) => (daten.bilder.findLast((b) => b.t <= t) || daten.bilder[0]).datei;
+
 /**
  * Je Szene ein Streifen mit Bildern der Aufnahme, um das Video vor der Abgabe zu prüfen, ohne es abzuspielen
  * (.claude/skills/onboarding-videos/SKILL.md, „Selbst prüfen“). Rückgabe: die Dateien, eine je Szene.
@@ -180,7 +187,7 @@ function kontaktboegen(ordner, daten, { jeSzene = 6, breite = 300 } = {}) {
   return marken.map((m, i) => {
     const bis = i + 1 < marken.length ? marken[i + 1].t : daten.dauer;
     const zeiten = Array.from({ length: jeSzene }, (_, k) => m.t + 0.15 + ((bis - m.t - 0.25) * k) / (jeSzene - 1));
-    const bilder = zeiten.map((t) => (daten.bilder.findLast((b) => b.t <= t) || daten.bilder[0]).datei);
+    const bilder = zeiten.map((t) => bildBei(daten, t));
     const ziel = path.join(ordner, `kontakt-${i + 1}.png`);
     execFileSync('ffmpeg', ['-hide_banner', '-loglevel', 'error', '-nostdin', '-y', ...bilder.flatMap((b) => ['-i', b]), '-filter_complex',
       `${bilder.map((_, k) => `[${k}:v]scale=${breite}:-1[b${k}]`).join(';')};${bilder.map((_, k) => `[b${k}]`).join('')}hstack=inputs=${bilder.length}`,
@@ -189,4 +196,25 @@ function kontaktboegen(ordner, daten, { jeSzene = 6, breite = 300 } = {}) {
   });
 }
 
-module.exports = { roh, schneide, kontaktboegen, wavKopf, TONRATE };
+/**
+ * Jede Berührung der Aufnahme im Ausschnitt, in der Reihenfolge des Videos: Trifft der Finger, wovon die Szene spricht,
+ * und ist er auf seinem Untergrund zu sehen? Die Kontaktbögen treffen einen Tipp nur zufällig, er dauert 0,1 s.
+ * Rückgabe: die Datei, oder null bei einer Aufnahme ohne Berührung.
+ */
+function fingerbogen(ordner, daten, { spalten = 6, kante = 260 } = {}) {
+  const ziel = path.join(ordner, 'finger.png');
+  fs.rmSync(ziel, { force: true });
+  const tipps = daten.beruehrungen || [];
+  if (!tipps.length) return null;
+  // Ausschnitt um die Stelle, in Pixeln der Aufnahme; am Rand des Bildschirms rückt er nach innen
+  const seite = Math.min(kante * daten.faktor, daten.breite, daten.hoehe);
+  const ecke = (mitte, gesamt) => Math.round(Math.max(0, Math.min(gesamt - seite, mitte * daten.faktor - seite / 2)));
+  const teile = tipps.map((b, k) => `[${k}:v]crop=${seite}:${seite}:${ecke(b.x, daten.breite)}:${ecke(b.y, daten.hoehe)},scale=${kante}:${kante}[f${k}]`);
+  // 0,12 s nach dem Aufsetzen: Dann steht die Tipp-Anzeige voll im Bild, und ein Wisch hat sich noch kaum bewegt
+  execFileSync('ffmpeg', ['-hide_banner', '-loglevel', 'error', '-nostdin', '-y', ...tipps.flatMap((b) => ['-i', bildBei(daten, b.t + 0.12)]), '-filter_complex',
+    `${teile.join(';')};${tipps.map((_, k) => `[f${k}]`).join('')}concat=n=${tipps.length}:v=1:a=0,tile=${spalten}x${Math.ceil(tipps.length / spalten)}:padding=6:color=0x8a8a8a`,
+    '-frames:v', '1', ziel], { stdio: 'inherit' });
+  return ziel;
+}
+
+module.exports = { roh, schneide, kontaktboegen, fingerbogen, wavKopf, TONRATE };

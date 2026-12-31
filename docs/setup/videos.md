@@ -24,6 +24,7 @@ scripts/videos/run.sh                        # alle Drehbücher aus scripts/vide
 scripts/videos/run.sh kochmodus              # eins
 scripts/videos/run.sh kochmodus --ohne-ton   # ohne Sprecherstimme
 scripts/videos/run.sh kochmodus --ohne-probe # ohne den Probedurchgang vor der Aufnahme
+scripts/videos/run.sh kochmodus --nur-schnitt # die letzte Aufnahme neu schneiden, ohne die App zu starten
 ```
 
 Ergebnis in `videos-out/` (steht in `.gitignore`):
@@ -33,12 +34,18 @@ Ergebnis in `videos-out/` (steht in `.gitignore`):
 | `<name>.mp4` | Das Video: 1080 × 1920, H.264 mit 30 Bildern je Sekunde, AAC. Handy im Rahmen, Titel, Einblendungen, Sprecher |
 | `<name>-ohne-rahmen.mp4` | Nur der Bildschirm (780 × 1688), ohne Einblendungen und Ton |
 | `<name>/kontakt-1.png` … | Je Szene ein Streifen mit sechs Einzelbildern, zum Prüfen vor der Abgabe |
+| `<name>/finger.png` | Jede Berührung im Ausschnitt: Trifft der Finger das Richtige, und sieht man ihn dort? |
+| `<name>/aufnahme.json`, `<name>/bilder/` | Die Aufnahme selbst: Einzelbilder mit Zeitstempel, Einblendungen, Berührungen. Daraus schneidet `--nur-schnitt` |
 | `<name>/fehler.png` | Das letzte Bild, wenn ein Durchgang gescheitert ist |
 | `cache/` | Sprachdateien und Fotos der KI, dazu `aufrufe.jsonl` mit dem Verbrauch jedes Aufrufs |
 
-Ein Video von 30 Sekunden braucht in der Cloud-Session rund 1 min 50 s, davon gut eine halbe Minute für den
-Probedurchgang (gemessen am 31.12.2026). Läuft auf dem Port des Dev-Servers (5174) schon ein Server, bricht der Lauf
-ab.
+Ein Video von 30 Sekunden braucht in der Cloud-Session rund 1 min 55 s, davon gut eine halbe Minute für den
+Probedurchgang; der Neuschnitt allein (`--nur-schnitt`) 34 s (gemessen am 31.12.2026). Läuft auf dem Port des
+Dev-Servers (5174) schon ein Server, bricht der Lauf ab.
+
+`--nur-schnitt` ist für Änderungen an der Bühne gedacht (`schnitt.js`: Rahmen, Farben, Titel, Aussehen der
+Einblendungen). Sätze, Stimme und Zeiten bleiben die der Aufnahme; wer sie ändert, nimmt neu auf. Der Aufruf nennt
+auch noch einmal die Zeiten je Szene, ohne etwas aufzunehmen.
 
 ## Was passiert
 
@@ -54,14 +61,16 @@ ab.
      „Wird geladen …“ beim Öffnen eines Rezepts 0,47 s im Bild, mit Probe 0,2 s (31.12.2026). Außerdem scheitert ein
      falscher Selektor so vor der Aufnahme.
    - Vor der ersten und nach jeder Szene, schon in der Probe: Prüfung der Regeln des Eigentümers
-     (`regelpruefung.js`). Steht ein Text im Bild, den eine Regel ausschließt, bricht der Durchgang ab
-     (`Regel R1 verletzt: „Ablauf prüfen“ steht im Bild`).
+     (`regelpruefung.js`). Steht ein Text oder ein Knopf im Bild, den eine Regel ausschließt, bricht der Durchgang
+     ab (`Regel R1 verletzt: „Ablauf prüfen“ steht im Bild`).
    - Daten neu anlegen (die Probe hat sie verändert), dann die Aufnahme (`aufnahme.js`).
+   - Zeiten je Szene in der Ausgabe: wie lange die Einblendung steht, wie lange der Sprecher braucht, wann der Finger
+     zum ersten Mal aufsetzt. Das ist das Maß für Wünsche zum Tempo.
    - Schnitt (`schnitt.js`): Bühne und Texttafeln zeichnet Chromium, zusammengesetzt wird mit ffmpeg.
 4. `aufnahme.js` nimmt über den Screencast von Chromium auf, Bild für Bild mit Zeitstempel. Der Screencast liefert
    CSS-Pixel; damit das Video scharf wird, ist das Fenster doppelt so groß wie das Handy-Layout, und der
    viewport-Meta-Tag hält das Layout bei 390 px fest. Tipps und Wischer gehen als echte Touch-Ereignisse an die
-   Seite, ein Kreis zeigt den Finger.
+   Seite, ein Kreis zeigt den Finger. Jede Berührung steht mit Zeit und Ort in der Aufnahme.
 
 ## Ein Drehbuch schreiben
 
@@ -106,10 +115,19 @@ Beim Bau am 31.12.2026 aufgetreten:
 
 - **Nie auf einem Knopf zu scrollen beginnen.** Die Plus- und Minus-Knöpfe der Portionen zählen weiter, solange der
   Finger darauf liegt: Ein Wisch, der dort begann, stellte 6 Portionen auf 1 zurück. `f.scrolle` beginnt deshalb
-  links im Bild; bei Bedarf `von` setzen.
+  links im Bild; bei Bedarf `von` setzen. `finger.png` zeigt, worauf der Finger bei jedem Zug aufsetzt.
+- **Den Finger nicht länger aufliegen lassen, damit man ihn besser sieht.** `halten` ist die echte Berührung, und
+  dieselben Knöpfe zählen weiter, solange sie dauert. Wie gut man den Finger sieht, regelt sein Aussehen
+  (`seitenSkript` in `aufnahme.js`), nicht seine Dauer.
+- **Ein Wisch dauert länger als `dauer`.** Jeder Schritt der Bewegung wartet auf den Browser: Ein Zug mit
+  `dauer: 620` brauchte in der Aufnahme rund 1,5 s (31.12.2026). Wer eine Szene auf die Sekunde plant, liest die
+  Zeiten in der Ausgabe des Laufs, nicht im Drehbuch.
 - **Was die Rolle zeigt, entscheidet nicht nur die Rolle.** „Ablauf prüfen“ erscheint dem Autor, solange kein Ablauf
   berechnet ist, der Textknopf „↑ Teilen“, solange ein Rezept keinen Freigabe-Link hat. Frische Testdaten zeigen
-  solche Erstzustände; die Demo-Daten müssen den eingelebten Zustand herstellen.
+  solche Erstzustände; die Demo-Daten stellen den Zustand her, den der Eigentümer sehen will (`regeln.md` des Skills).
+- **Die Testdaten bringen Test-Icons mit.** `scripts/screenshots/seed.js` legt für die Weinbegleitung vier erkennbare
+  Test-Icons an, Kreise mit Buchstaben (`WEIN_ICONS`). Die Demo-Daten lassen sie stehen; in `kochmodus` kommen sie
+  nicht vor. Ein Video, das Weinstile zeigt, muss sie in `demoDaten.js` erst entfernen.
 - **Die untere Leiste hängt am Schalter „Startseite“ der Rolle** (`Hauptapp.js`). Ohne ihn beginnt die App im
   Kochbuch, und die Leiste fehlt. Ein Drehbuch prüft deshalb, ob es die Leiste gibt, statt sich darauf zu verlassen
   (Beispiel `vorher` in `filme/kochmodus.js`).
@@ -130,7 +148,9 @@ Beim Bau am 31.12.2026 aufgetreten:
 - Es ist kein iPhone: keine Statusleiste, keine Systemdialoge (Teilen-Menü, „Zum Home-Bildschirm“, Kurzbefehle),
   und die Schrift der App ist Inter statt der Systemschrift von iOS.
 - Die Icons und die Rollen-Schalter des echten Projekts sind hier nicht bekannt. Knöpfe zeigen die Standard-Symbole
-  der App; welche Funktionen die Rolle Edit hat, ist in `demoDaten.js` angenommen (`SCHALTER`).
+  der App, mit einer Ausnahme: Der Teilen-Knopf trägt ein für die Videos gezeichnetes Teilen-Zeichen (`demoDaten.js`,
+  Regel R2), der Standard der App wäre dort ein Kettenglied. Welche Funktionen die Rolle Edit hat, ist in
+  `demoDaten.js` angenommen (`SCHALTER`).
 - Fotos und Sprachdateien liegen nur im Cache der Sitzung. Eine neue Sitzung erzeugt sie neu; Fotos sehen dann
   anders aus, die Stimme betont anders. Für eine Reihe mit einheitlichem Aussehen müssten die Fotos ins Repo.
 - Den Klang der Stimme prüft das Skript nicht, nur den gesprochenen Text.
@@ -140,4 +160,10 @@ Beim Bau am 31.12.2026 aufgetreten:
 Jeder Aufruf steht mit seinem Verbrauch in `videos-out/cache/aufrufe.jsonl`; dieselbe Anfrage wird nur einmal
 gestellt. Der Probelauf vom 31.12.2026 brauchte für sechs Fotos 9 376 Ausgabe-Token (`gemini-3.1-flash-image`), für
 elf Sprachdateien 1 526 (`gemini-3.8-flash-tts`) und für fünf Textprüfungen rund 1 000 Token (`gemini-3.8-flash`).
-Die Preise dazu ließen sich aus der Sitzung nicht prüfen (die Preisseite war nicht erreichbar).
+
+Preise laut Websuche vom 31.12.2026, an der Preisliste selbst nicht geprüft (die Seite war aus der Sitzung nicht
+erreichbar): Bildausgabe 60 $ je Million Token (genannt für `gemini-3.1-flash-image-preview`), Sprachausgabe 20 $ je
+Million Audio-Token (genannt für das Vorgängermodell Gemini 3.1 Flash TTS, für 3.8 war kein Preis zu finden). Damit
+kostete der Probelauf rund 0,60 $: 0,56 $ für die sechs Fotos (einmalig, sie liegen danach im Cache) und 0,03 $ für
+die Stimme. Ein weiteres Video mit denselben Fotos kostet danach 1 bis 2 Cent. Quellen zum Nachprüfen:
+<https://ai.google.dev/gemini-api/docs/pricing>, <https://cloud.google.com/text-to-speech/pricing/>.

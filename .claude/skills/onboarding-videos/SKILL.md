@@ -8,7 +8,7 @@ description: Erstellt, ändert und prüft die Onboarding- und Erklärvideos von 
 ## Worum es geht
 
 Die Videos entstehen per Skript, nicht von Hand: Die echte App läuft lokal gegen die Firebase-Emulatoren, ein
-Drehbuch je Video steuert Finger, Einblendungen und Sprecher, ein Befehl nimmt auf und schneidet. Eine Änderung
+Drehbuch je Video steuert Finger, Einblendungen und Sprecher, ein Befehl nimmt auf und schneidet. Eine Aufnahme
 kostet deshalb rund zwei Minuten je Video. Daraus folgt die Arbeitsweise: einen Wunsch umsetzen und das Ergebnis
 zeigen, statt ihn lange zu besprechen.
 
@@ -24,6 +24,20 @@ wichtigste Teil der Arbeit.
    an den Eigentümer offen sind.
 3. Bei Bedarf die Technik: `docs/setup/videos.md` (Voraussetzungen, Befehl, Aufbau eines Drehbuchs, Fallen).
 
+## Wo was liegt
+
+Alles unter `scripts/videos/`. Die Tabelle erspart die Suche: Fast jeder Wunsch trifft genau eine dieser Stellen.
+
+| Der Wunsch betrifft … | … dann hier ändern |
+|---|---|
+| was die App zeigt: Rolle, freigeschaltete Funktionen, Rezepte, Fotos, Zustand (geteilt, berechnet) | `demoDaten.js` |
+| was ein Video zeigt: Reihenfolge, Sätze, Handlung, Pausen einer Szene | `filme/<name>.js` |
+| Tempo aller Videos: Abstand zwischen Einblendung, Stimme und nächster Szene | `dreh.js` (`VORLAUF`, `PAUSE`, `OHNE_TEXT`) |
+| den Finger: Aussehen der Tipp-Anzeige, Art von Tipp, Wisch und Scrollen | `aufnahme.js` (`seitenSkript`, `tippe`, `wische`, `scrolle`) |
+| die Bühne: Format, Rahmen, Farben, Titel, Schrift und Lage der Einblendungen | `schnitt.js` (`B`, `SCHIRM`, `FARBEN`, `buehneHtml`, `textHtml`) |
+| die Stimme | `gemini.js` (`sprich`), für ein einzelnes Video `stimme` im Drehbuch |
+| was nie im Bild stehen darf | `regelpruefung.js` |
+
 ## Ein Video erstellen oder ändern
 
 Welche Videos es gibt, entscheidet der Eigentümer; die Liste steht im Tracker. Fehlt dort ein Video, das du für
@@ -36,26 +50,38 @@ sinnvoll hältst, schlag es vor und trag es als Vorschlag ein, statt ungefragt e
    spielt das Drehbuch erst zur Probe durch und nimmt dann auf. Scheitert die Probe, liegt das letzte Bild in
    `videos-out/<name>/fehler.png`. In einer frischen Sitzung zuerst die Voraussetzungen aus `docs/setup/videos.md`
    herstellen (Java 25, `npm ci` im Repo und in `rules-tests/`), sonst bricht der Befehl ab.
+
+   Hat sich nur die Bühne geändert (`schnitt.js`: Rahmen, Farben, Titel, Aussehen der Einblendungen), reicht
+   `scripts/videos/run.sh <name> --nur-schnitt`: Es schneidet die letzte Aufnahme in rund einer halben Minute neu,
+   ohne die App zu starten. Geänderte Sätze, Daten oder Handlungen brauchen eine neue Aufnahme.
 3. **Selbst prüfen** (nächster Abschnitt). Erst danach geht das Video an den Eigentümer.
 4. **Abgeben**: `videos-out/<name>.mp4` an den Eigentümer senden. Dazu in wenigen Zeilen: was das Video zeigt, was
    sich seit der letzten Fassung geändert hat, was du annehmen musstest und was du nicht prüfen konntest.
-5. **Tracker nachführen**: Stand des Videos, neue Entscheidungen, erledigte und neue offene Fragen.
+5. **Tracker nachführen**: Stand des Videos, erledigte und neue offene Fragen. Regeln stehen nur in `regeln.md`;
+   der Tracker und `docs/setup/videos.md` wiederholen sie nicht, sonst gibt es bald zwei Fassungen.
 
 ## Selbst prüfen, bevor der Eigentümer es sieht
 
-Was du selbst hättest sehen können, soll er nicht finden müssen. Der Lauf legt dafür je Szene einen Streifen mit
-Einzelbildern ab: `videos-out/<name>/kontakt-1.png` und folgende. Sieh dir jeden an.
+Was du selbst hättest sehen können, soll er nicht finden müssen. Der Lauf legt dafür Prüfbilder ab, sieh dir jedes
+an:
 
-Einen Teil prüft der Lauf selbst: Regeln, die sich an einem Text auf dem Bildschirm festmachen lassen, stehen in
-`scripts/videos/regelpruefung.js`, und ein Verstoß bricht die Aufnahme ab („Regel R1 verletzt: … steht im Bild“).
-Das fängt nur, was schon einmal aufgefallen ist. Den Blick auf die Bilder ersetzt es nicht.
+- `videos-out/<name>/kontakt-1.png` und folgende: je Szene ein Streifen mit sechs Einzelbildern.
+- `videos-out/<name>/finger.png`: jede Berührung im Ausschnitt. Trifft der Finger, wovon der Satz spricht, und ist
+  er auf seinem Untergrund zu sehen? Die Streifen treffen einen Tipp nur zufällig, er dauert eine Zehntelsekunde.
+
+Einen Teil prüft der Lauf selbst: Was nach einer Regel nie im Bild stehen darf (ein Text, oder ein Knopf, der nur
+ein Symbol trägt), steht in `scripts/videos/regelpruefung.js`, und ein Verstoß bricht die Aufnahme ab („Regel R1
+verletzt: … steht im Bild“). Das fängt nur, was schon einmal aufgefallen ist. Den Blick auf die Bilder ersetzt es
+nicht.
 
 - **Jede Regel aus `regeln.md` einzeln durchgehen**, jeweils an ihrer Zeile „Prüfen“. Am Bild, nicht am Code: Dass
   die Demo-Daten die Rolle setzen, heißt nicht, dass im Bild nichts mehr steht, was nur ein Admin sieht.
 - **Passt jede Szene zu ihrem Satz?** Zeigt das Bild, was die Einblendung sagt, und ist der Zustand richtig
   (Zähler, Portionen, geöffnete Ansicht)?
 - **Meldungen des Laufs lesen**: „gesprochen wird … statt …“ (die Stimme sagt etwas anderes als den Text),
-  „Einblendung … ist zu lang“, „Seitenfehler“, „Die App wollte fremde Adressen laden“.
+  „Einblendung … ist zu lang“, „Seitenfehler“, „Die App wollte fremde Adressen laden“. Je Szene nennt der Lauf
+  außerdem, wie lange die Einblendung steht, wie lange der Sprecher braucht und wann der Finger zum ersten Mal
+  aufsetzt.
 - **Neuer Bildschirm im Video?** Dann im Code nachsehen, was Rolle und Schalter dort steuern (`rechteAm` in
   `src/components/rezeptansicht/rechte.js`, die `can…`-Funktionen und `ROLE_PERMISSIONS_DEFAULT` in
   `src/utils/userManagement.js`). Im Emulator kann etwas sichtbar sein, das ein Mitglied im echten Betrieb nie sieht,
@@ -83,17 +109,22 @@ Jede Rückmeldung des Eigentümers zu einem Video ist ein Wunsch: „soll … se
    es darum, was *dieses eine* Video zeigt (Reihenfolge, welches Rezept, welcher Satz)? Dann gehört es nur ins
    Drehbuch. Im Zweifel als Regel aufnehmen und dem Eigentümer sagen, dass du es so verstanden hast: Eine Regel zu
    viel korrigiert er mit einem Satz, eine vergessene muss er wiederholen.
-3. **Die Ursache beheben, nicht die Stelle.** Warum zeigte das Video das? Liegt es an Demo-Daten, Rolle, Aufnahme
-   oder Schnitt, dann dort ändern (`scripts/videos/`), damit es für jedes Video gilt. Suche dabei nach Geschwistern
-   des Fehlers: Wer „Index“ und „Ablauf prüfen“ als Admin-Elemente nennt, meint alle Admin-Elemente.
+3. **Erst nachsehen, dann die Ursache beheben, nicht die Stelle.** Was tut die letzte Aufnahme wirklich? Bei „zu
+   schnell“, „zu kurz“, „sieht man schlecht“ stehen die Zeiten je Szene in der Ausgabe des Laufs
+   (`scripts/videos/run.sh <name> --nur-schnitt` zeigt sie für die letzte Aufnahme noch einmal), die Bilder in
+   `videos-out/<name>/`. Dann: Warum zeigte das Video das? Liegt es an Demo-Daten, Rolle, Aufnahme oder Schnitt,
+   dort ändern („Wo was liegt“), damit es für jedes Video gilt. Suche dabei nach Geschwistern des Fehlers: Wer
+   „Index“ und „Ablauf prüfen“ als Admin-Elemente nennt, meint alle Admin-Elemente.
 4. **Die Regel eintragen – sofort, vor der Neuaufnahme.** In `regeln.md`, in der Form, die dort am Anfang steht.
    Nicht am Ende der Sitzung und nicht erst auf Nachfrage: Bricht die Sitzung vorher ab, wäre der Wunsch verloren,
    und er müsste ihn wiederholen. Widerspricht der Wunsch einer bestehenden Regel, wird diese geändert (mit Datum),
    nicht eine zweite danebengestellt – der neueste Wunsch gilt.
 
-   Lässt sich die Regel an einem Text festmachen, der nie im Bild stehen darf, trag ihn zusätzlich in
-   `scripts/videos/regelpruefung.js` ein. Eine Regel in `regeln.md` hängt daran, dass jemand sie liest und beachtet;
-   eine in der Prüfung lässt den Lauf scheitern, auch bei einem Video, an das heute niemand denkt.
+   Lässt sich die Regel an etwas festmachen, das nie im Bild stehen darf, trag es zusätzlich in
+   `scripts/videos/regelpruefung.js` ein: einen Text als `muster`, einen Knopf ohne Text als `element`. Eine Regel
+   in `regeln.md` hängt daran, dass jemand sie liest und beachtet; eine in der Prüfung lässt den Lauf scheitern,
+   auch bei einem Video, an das heute niemand denkt. Ändert er eine Regel, ändert sich ihr Eintrag in der Prüfung
+   mit – sonst bricht jede Aufnahme an dem ab, was er jetzt sehen will.
 5. **Neu aufnehmen und am Bild prüfen**, dass der Wunsch erfüllt ist. Eine neue Regel betrifft auch die schon
    gedrehten Videos: gleich mit aufnehmen oder im Tracker als „neu aufnehmen“ vermerken.
 6. **Dem Eigentümer in einem Satz sagen, was du dir gemerkt hast** – und wo du anders ausgelegt hast, als es
@@ -102,23 +133,37 @@ Jede Rückmeldung des Eigentümers zu einem Video ist ein Wunsch: „soll … se
 
 Was dabei zählt:
 
+- **Klein halten.** Er hat einen oder zwei Sätze geschrieben und wartet auf das Video. Bau, was der Wunsch
+  verlangt, und nicht mehr: eine Regel je Wunsch, die kleinste Änderung, die ihn für alle Videos erfüllt, keine
+  neue Prüfmechanik, wo ein Eintrag in `regelpruefung.js` oder die Zeile „Prüfen“ genügt. Was dir dabei sonst
+  auffällt (ein zweites Symbol, eine Umstellung, eine Schwäche der App), nennst du ihm als Vorschlag, statt es
+  mitzubauen: Was er nicht verlangt hat, muss er sonst trotzdem ansehen und vielleicht zurücknehmen. Richtwert:
+  Die neue Fassung ist nach einer Viertel- bis halben Stunde bei ihm. Dauert es deutlich länger, baust du
+  vermutlich mehr, als er wollte.
 - **Wunsch und Deutung trennen.** Der Wortlaut ist seine Entscheidung, dein Schluss daraus ist eine Annahme. Steht
   im Eintrag unter „Deutung“, kann er sie bestätigen oder verwerfen. Ist ein Wunsch auf zwei Arten lesbar und führen
   beide zu sichtbar anderen Videos, setze die naheliegende um und nenne die andere – eine Neuaufnahme ist billiger
   als eine Rückfrage, auf die er warten muss.
+- **Sag ihm, was sein Wunsch nach sich zieht.** Wird das Video dadurch doppelt so lang, zeigt es danach etwas, das
+  die App im Alltag selten zeigt, oder widerspricht der Wunsch einer seiner früheren Entscheidungen, dann setz ihn
+  um und sag es in einem Satz dazu. Er entscheidet, du lieferst die Folge mit.
 - **Auch Zustimmung ist ein Wunsch.** Sagt er ausdrücklich, dass etwas passt (Stimme, Tempo, Aussehen), wandert es
   in `regeln.md` von den Ausgangswerten zu den Regeln. So ändert ein späterer Lauf es nicht ohne Not.
 - **Ein Wunsch an die App ist kein Wunsch ans Video.** „Der Knopf soll anders aussehen“ kann heißen: im Video einen
   anderen Zustand zeigen – oder die App ändern. Das Zweite ist eine eigene Aufgabe nach den Projektregeln
   (`AGENTS.md`). Sag, wie du es verstanden hast.
-- **Eine Ausnahme braucht seinen Auftrag.** Soll ein einzelnes Video eine Regel brechen (ein Video über das Teilen
-  muss den Knopf „↑ Teilen“ zeigen), setzt das Drehbuch sie mit `ausnahmen: { R2: 'Grund' }` aus. Das ist seine
-  Entscheidung, nicht deine: vorschlagen und erst nach seinem Ja eintragen.
+- **Eine Ausnahme braucht seinen Auftrag.** Soll ein einzelnes Video genau das zeigen, was eine Regel sonst
+  ausschließt, setzt das Drehbuch sie mit `ausnahmen: { R2: 'Grund' }` aus. Das ist seine Entscheidung, nicht deine:
+  vorschlagen und erst nach seinem Ja eintragen.
 - **Ein Wunsch an die Arbeitsweise ändert diese Datei.** „Zeig mir erst das Drehbuch“ oder „schick immer auch die
   Fassung ohne Rahmen“ betrifft nicht die Videos, sondern den Ablauf oben: dort ändern.
 - **Technische Lehren gehören woandershin.** Was du über die Aufnahme lernst (ein Selektor, eine Falle des
   Emulators), steht in `docs/setup/videos.md` oder als Kommentar im Skript. `regeln.md` enthält nur, was der
   Eigentümer will.
+
+**Wenn sich nicht aufnehmen lässt** (die App startet nicht, ein Werkzeug fehlt): Regel eintragen, Skripte ändern,
+das Video im Tracker auf „neu aufnehmen“ setzen und ihm genau das sagen – umgesetzt, aber nicht am Bild geprüft.
+Bau keinen Ersatz, um die Aufnahme nachzustellen: Er kostet mehr als die Aufnahme und beweist nichts über die App.
 
 ## Abschluss der Arbeit
 

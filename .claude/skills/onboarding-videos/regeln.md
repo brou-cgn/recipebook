@@ -10,12 +10,12 @@ So ist ein Eintrag aufgebaut:
 - **Deutung** (nur wenn nötig): was über den Wortlaut hinaus angenommen ist – von Claude, vom Eigentümer nicht
   bestätigt. Bestätigt er sie, wandert sie nach „Heißt“; verwirft er sie, wird sie gestrichen.
 - **Umgesetzt**: wo es im Code steht oder woran es hängt.
-- **Prüfen**: woran man im Bild erkennt, dass die Regel eingehalten ist. „Der Lauf prüft“ heißt: Der Text steht in
-  `scripts/videos/regelpruefung.js`, und eine Aufnahme, in der er vorkommt, bricht ab.
+- **Prüfen**: woran man im Bild erkennt, dass die Regel eingehalten ist. „Der Lauf prüft“ heißt: Der Text oder der
+  Knopf steht in `scripts/videos/regelpruefung.js`, und eine Aufnahme, in der er vorkommt, bricht ab.
 
-Die Nummer eines Eintrags bleibt, der Code verweist darauf (`R1` in `scripts/videos/demoDaten.js`). Ändert der
-Eigentümer seine Meinung, wird der Eintrag geändert und bekommt „geändert am“; ein zweiter Eintrag zum selben Thema
-entsteht nicht.
+Eine neue Regel bekommt die nächste freie Nummer. Die Nummer eines Eintrags bleibt, der Code verweist darauf (`R1`
+in `scripts/videos/demoDaten.js`). Ändert der Eigentümer seine Meinung, wird der Eintrag geändert und bekommt
+„geändert am“ samt dem früheren Wortlaut; ein zweiter Eintrag zum selben Thema entsteht nicht.
 
 ## Regeln
 
@@ -51,9 +51,14 @@ entsteht nicht.
   „↑ Teilen“ das Symbol (Icon-Schlüssel `copyLink`).
 - **Deutung**:
   - Gemeint ist der Zustand im Video, nicht eine Änderung der App (dort bleibt „↑ Teilen“, solange ein Rezept
-    keinen Freigabe-Link hat).
-  - Als Symbol dient das übliche Teilen-Zeichen (Kasten mit Pfeil nach oben), gezeichnet im Stil der
-    Standard-Symbole der App. Das im echten Projekt gepflegte Icon ist von hier aus nicht lesbar.
+    keinen Freigabe-Link hat). Das ist auch der Alltag der App, am Code geprüft am 31.12.2026: Sie legt den Link
+    selbst an, sobald ein neues Rezept gespeichert wird (`macheBekannt` in `src/app/useRezeptformular.js`) und
+    sobald ein Menü entsteht (`addMenu` in `src/utils/menuFirestore.js`, Entscheidung des Eigentümers vom
+    28.12.2026). Den Textknopf zeigen dort nur ältere Einträge ohne Link – und die Testdaten der Sichtprüfung.
+  - Als Symbol dient das übliche Teilen-Zeichen (Kasten mit Pfeil nach oben), für die Videos gezeichnet im Stil der
+    Standard-Symbole der App. Die App selbst bringt an dieser Stelle ein Kettenglied mit (`copyLink: 'link'` in
+    `src/utils/defaultButtonIcons.js`); welches Symbol im echten Projekt eingerichtet ist, ist von hier aus nicht
+    lesbar und beim Eigentümer erfragt (Tracker, offene Frage 3). Nennt er es, wird das gezeichnete ersetzt.
   - Dahinter steht vermutlich mehr als dieser eine Knopf: Die Videos sollen die App im eingelebten Zustand zeigen,
     wie Mitglieder sie täglich sehen, nicht im Zustand frischer Testdaten.
 - **Umgesetzt**: `scripts/videos/demoDaten.js` (`shareId` an Rezepten und Menü, `buttonIcons/copyLink`).
@@ -70,6 +75,8 @@ Regel oben.
 - App: Handy-Ansicht (390 × 844), hell, deutsch.
 - Sprecher: Stimme „Kore“ von Gemini, Du-Form, kurze Sätze. Gesprochen wird die Einblendung, außer der Satz liest
   sich gesprochen holprig.
-- Tempo und Länge: fünf bis sechs Szenen, 20 bis 40 Sekunden, eine Aussage je Szene.
+- Tempo und Länge: fünf bis sechs Szenen, 20 bis 40 Sekunden, eine Aussage je Szene. Einblendung, Stimme und
+  Handlung beginnen zusammen: Der Finger setzt 0,5 bis 1,5 Sekunden nach der Einblendung auf.
+- Finger: ein grauer, halb durchsichtiger Punkt mit weißem Ring, zu sehen, solange der Finger aufliegt.
 - Demo-Daten: Konto „Anna Beispiel“, drei Autoren im Kochbuch (Anna, Marc, Sophie), sechs Rezepte mit
   KI-erzeugten Fotos.

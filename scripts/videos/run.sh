@@ -4,6 +4,7 @@
 # macht daraus Demo-Daten mit Fotos (demoDaten.js), dreht die Videos (dreh.js) und fährt alles wieder herunter.
 #
 # Aufruf aus dem Repo: scripts/videos/run.sh [name ...] [--ohne-ton] [--ohne-probe]
+#                      scripts/videos/run.sh [name ...] --nur-schnitt    letzte Aufnahme neu schneiden, ohne App
 # Ohne Namen entstehen alle Drehbücher aus scripts/videos/filme/. Ausgabe: videos-out/ (steht in .gitignore).
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
@@ -13,6 +14,10 @@ if [ ! -x "$ROOT/rules-tests/node_modules/.bin/firebase" ]; then
 fi
 for programm in ffmpeg ffprobe; do
   command -v "$programm" >/dev/null || { echo "$programm fehlt (docs/setup/videos.md, Voraussetzungen)" >&2; exit 1; }
+done
+# Nur neu schneiden: Das braucht weder Emulatoren noch App noch Netz
+for a in "$@"; do
+  if [ "$a" = "--nur-schnitt" ]; then cd "$ROOT" && exec node scripts/videos/dreh.js "$@"; fi
 done
 # Hinter einem Proxy (Claude-Cloud-Session) erreicht Node die Gemini-Schnittstelle nur, wenn es ihn benutzt
 NODE="node"

@@ -2,7 +2,7 @@
 
 Tracker nach `CLAUDE.md`. Hier steht, was entschieden, was erledigt und was offen ist.
 Zu Beginn jeder Arbeit daran zuerst lesen, nicht auf alte Chats verlassen. Stand: 31.12.2026 (Technik, Skill und
-eine Probe stehen; die Liste der Videos ist nicht entschieden).
+eine Probe stehen, der Skill ist an drei erfundenen Wünschen erprobt; die Liste der Videos ist nicht entschieden).
 
 **Ziel:** Kurze Videos, die Mitgliedern die App erklären, je eine Funktion. Sie entstehen per Skript aus der
 laufenden App und lassen sich nach jeder Änderung der Oberfläche mit einem Befehl neu aufnehmen.
@@ -28,6 +28,7 @@ Technik, Aufbau eines Drehbuchs und Fallen: `docs/setup/videos.md`.
 |---|---|
 | Lernender Skill (31.12.2026, Eigentümer) | „Erstelle einen Skill, der für Onboarding Videos genutzt wird und der immer dazu lernt auf Basis meiner Anpassungswünsche“. Umgesetzt als Skill im Repo mit `regeln.md`: Gelernt ist, was dort steht und gemergt ist. |
 | Wünsche an die Videos (31.12.2026, Eigentümer) | Sicht der Rolle Edit, Teilen-Knopf als Share-Symbol: `regeln.md`, R1 und R2. |
+| Skill erprobt (31.12.2026, Claude) | Drei frische Agenten bekamen je einen erfundenen Wunsch (Tempo und Fingerpunkt; fehlende Szene und verdeckter Inhalt; Umkehr von R2). Alle trugen Wortlaut und Deutung getrennt ein, änderten die Regel an Ort und Stelle, versteckten nichts und sagten, was sie nicht prüfen konnten. Alle brauchten aber 33 bis 50 Minuten und bauten mehr als verlangt. Daraufhin ergänzt: im Skill die Tabelle „Wo was liegt“, „Klein halten“ und der Fall ohne Aufnahme; in den Skripten `finger.png`, die Zeiten je Szene, `--nur-schnitt` und die Prüfung eines Knopfs ohne Text. Die erfundenen Wünsche selbst sind verworfen und stehen nirgends. Nach der Ergänzung nicht erneut erprobt. |
 | Per Skript statt von Hand (31.12.2026, Claude) | Die Videos sind Aufnahmen der laufenden App mit Demo-Daten, gesteuert von einem Drehbuch je Video. Grund: Eine Änderung kostet rund zwei Minuten, und jedes Video lässt sich nach einem Umbau der Oberfläche neu aufnehmen. Vom Eigentümer nicht ausdrücklich bestätigt. |
 
 Alles, was Claude sonst gewählt hat (Format, Stimme, Tempo, Demo-Daten), steht in `regeln.md` unter „Ausgangswerte“.
@@ -36,7 +37,7 @@ Alles, was Claude sonst gewählt hat (Format, Stimme, Tempo, Demo-Daten), steht 
 
 | Name | Zeigt | Stand |
 |---|---|---|
-| `kochmodus` | Vom Rezept in den Kochmodus: Rezept im Kochbuch wählen, Portionen umstellen, Kochmodus starten, von Schritt zu Schritt wischen, Timer starten | Probe aufgenommen am 31.12.2026 (30 s; Rolle Edit, Share-Symbol, Küche als Startseite). Vom Eigentümer nicht abgenommen. |
+| `kochmodus` | Vom Rezept in den Kochmodus: Rezept im Kochbuch wählen, Portionen umstellen, Kochmodus starten, von Schritt zu Schritt wischen, Timer starten | Probe aufgenommen am 31.12.2026 (30 s; Rolle Edit, Share-Symbol, Küche als Startseite; Fassung 4: erste Einblendung ab dem ersten Bild, Fingerpunkt auf Fotos besser zu sehen). Vom Eigentümer nicht abgenommen. |
 
 ### Vorschlag für die Reihe
 
@@ -68,12 +69,16 @@ Events, Für dich entdeckt. Hier nicht aufnehmbar: Kurzbefehl einrichten, App au
 2. **Welche Videos, in welcher Reihenfolge, bis wann?** Der Vorschlag oben ist nicht entschieden.
 3. **Was hat die Rolle Edit im echten Projekt?** Die Schalter (Einstellungen › Benutzer, Rechte der Rolle Edit) sind
    von hier aus nicht lesbar; angenommen ist, was `regeln.md` unter R1 nennt. Ein Bildschirmfoto der Tabelle genügt.
-   Dasselbe gilt für die Icons der Knöpfe: Die Videos zeigen die Standard-Symbole der App.
+   Dasselbe gilt für die Icons der Knöpfe: Die Videos zeigen die Standard-Symbole der App. Nur der Teilen-Knopf
+   trägt ein für die Videos gezeichnetes Teilen-Zeichen (`regeln.md`, R2); der Standard der App wäre dort ein
+   Kettenglied. **Welches Symbol steht im echten Projekt am Teilen-Knopf eines Rezepts?**
 4. **Stimme:** „Kore“ von Gemini ist von Claude gewählt und vom Eigentümer nicht bestätigt. Claude kann sie nicht
    hören, nur den gesprochenen Text prüfen.
 5. **Fotos:** Die Rezeptfotos erzeugt eine KI, sie liegen nur im Cache der Sitzung. Für eine Reihe mit einheitlichem
    Aussehen müssten sie ins Repo (rund 1 MB) oder durch echte Fotos ersetzt werden.
 6. **Sprachen:** nur Deutsch, oder auch Englisch und Französisch (die App kann alle drei)?
+7. **Stil am ersten Video abnehmen:** Tempo (der Finger setzt 0,5 bis 1,5 s nach der Einblendung auf, Text und
+   Handlung laufen also gleichzeitig), Fingerpunkt, Rahmen, Länge. Was er dazu sagt, wird Regel für die Reihe.
 
 ## Nebenbefunde
 
