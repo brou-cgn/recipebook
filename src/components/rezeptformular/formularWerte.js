@@ -92,12 +92,14 @@ const mitEigenerZuordnung = (bisherige) => (zeile) => {
  * @param {object} umgebung
  * @param {object} [umgebung.recipe] - das geöffnete Rezept
  * @param {boolean} [umgebung.neueVersion]
+ * @param {boolean} [umgebung.eigenstaendig] - aus der Vorlage wird keine Version, sondern ein Rezept für sich
  * @param {object} [umgebung.currentUser]
  * @param {Array} umgebung.referenzen - Nährwertreferenz, für die IDs der Zutaten
  * @param {string} umgebung.listeId - private Liste für ein neues Rezept, '' für keine
  */
-export function rezeptAus(werte, { recipe, neueVersion, currentUser, referenzen, listeId }) {
+export function rezeptAus(werte, { recipe, neueVersion, eigenstaendig = false, currentUser, referenzen, listeId }) {
   const jetzt = new Date().toISOString();
+  const version = neueVersion && !eigenstaendig;
   // Ein Kategoriebild leitet die Anzeige aus der Speisekategorie ab, es gehört nicht ins Rezept (Tech-Check P34)
   const { bilder } = ohneGespeicherteKategoriebilder({ images: werte.images });
   const standard = bilder.find((bild) => bild.isDefault) ?? bilder[0];
@@ -126,14 +128,21 @@ export function rezeptAus(werte, { recipe, neueVersion, currentUser, referenzen,
       ? withSignatureStep(geschrieben, { signatureSatz: currentUser.signatureSatz, storedSteps: recipe?.steps })
       : geschrieben),
     authorId: werte.authorId,
-    parentRecipeId: (neueVersion ? recipe?.id : recipe?.parentRecipeId) || null,
+    // Ein Rezept für sich hängt an keinem anderen, auch wenn die Vorlage selbst eine Version war
+    parentRecipeId: (neueVersion ? version && recipe?.id : recipe?.parentRecipeId) || null,
     isPrivate: werte.isPrivate,
     // Ein Import aus dem Kurzbefehl kommt ohne createdAt an, und updateRecipe trägt es nie nach
     createdAt: neueVersion ? jetzt : recipe && (recipe.createdAt || jetzt),
-    versionCreatedFrom: neueVersion ? recipe?.title : null,
+    versionCreatedFrom: version ? recipe?.title : null,
     ...(werte.sourceUrl ? { sourceUrl: werte.sourceUrl } : {}),
     // Leer: Beim Bearbeiten löscht geleerteFelderZumLoeschen (recipeFirestore.js) das Feld
     notizen: werte.notizen.trim() || undefined,
     ...((!recipe || recipe.isTemp) && listeId ? { selectedGroupId: listeId } : {}),
   };
 }
+
+/**
+ * Ob beim Speichern einer eigenen Version zur Wahl steht, daraus ein Rezept für sich zu machen: nur am eigenen Rezept. Aus einem fremden
+ * wird immer eine Version, so bleibt zu sehen, woher es stammt (Entscheidung des Eigentümers, 31.12.2026).
+ */
+export const darfEigenstaendig = (recipe, currentUser) => Boolean(currentUser?.id && recipe?.authorId === currentUser.id);

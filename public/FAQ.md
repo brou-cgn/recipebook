@@ -111,6 +111,8 @@ Du kochst das Rezept anders – mehr Knoblauch, weniger Sahne? Dann leg deine ei
 
 Willst du lieber selbst alles anpassen, wähle **„Ohne Beschreibung weiter"**. Gibt es mehrere Versionen, blätterst du im Rezept mit den Pfeilen zwischen ihnen.
 
+Bei einem eigenen Rezept fragt die App beim Speichern, ob daraus eine **neue Version** oder ein **neues Rezept** werden soll. Eine Version bleibt mit dem Original verbunden. Ein neues Rezept steht für sich im Kochbuch, zum Beispiel als Abwandlung mit eigenem Namen; ändere dafür vorher den Titel. Eine eigene Version erstellst du an deinem Rezept, indem du **„Bearbeiten"** gedrückt hältst.
+
 ### Listen – Meine Mise en Place
 <!-- id: faq-listen -->
 

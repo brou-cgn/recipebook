@@ -37,6 +37,8 @@
 .confirm-dialog-actions {
   display: flex;
   justify-content: flex-end;
+  /* Drei Antworten passen am Handy nicht immer in eine Zeile */
+  flex-wrap: wrap;
   gap: 0.6rem;
   margin-top: 0.5rem;
 }
