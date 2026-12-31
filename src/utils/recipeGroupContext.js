@@ -46,3 +46,12 @@ export function resolveImportGroupContext(params) {
     ? { groupId, groupType, ...(autoPublish ? { publishedToPublic: true } : {}) }
     : {};
 }
+
+/**
+ * Private list a standalone copy of `vorlage` belongs to: the list of the recipe it was made from, as long as
+ * the user still sees that list. Otherwise undefined, and the copy goes where any new recipe goes.
+ */
+export function privateListeDerVorlage(vorlage, groups = []) {
+  if (vorlage?.groupType !== 'private') return undefined;
+  return groups.some((gruppe) => gruppe.id === vorlage.groupId) ? vorlage.groupId : undefined;
+}

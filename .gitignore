@@ -42,3 +42,6 @@ screenshots-out/
 
 # Videos und der Cache der KI-Antworten dafür (scripts/videos/run.sh)
 videos-out/
+
+# Icons und Logos für Videos und Entwürfe (scripts/ladeIcons.js)
+icons-out/

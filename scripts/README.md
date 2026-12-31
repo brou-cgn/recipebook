@@ -37,6 +37,18 @@ node scripts/techCheckAbgleich.js umsetzungen.json findings.json
 
 Die beiden JSON-Dateien sind die Datensätze des Dashboards (Blob-ID aus `datasets/<id>.source.url`, Download per Artifact read mit `path`). Exit-Code 1, wenn veraltete Einträge gefunden wurden. Regel dazu: `CLAUDE.md`, Abschnitt Tech-Check.
 
+## ladeIcons.js
+
+Lädt die Icons und Logos der App als Bilddateien nach `icons-out/` (nicht in Git), für Onboarding-Videos, Mockups und
+Entwürfe. Liest ohne Anmeldung `buttonIcons` (Originale, bis 800 Pixel breit), `settings/icons` (Anzeigegröße) und
+`settings/images` (App-Logo, Favicon). `uebersicht.json` nennt je Schlüssel die Dateien, `bestand.json` enthält die drei
+Quellen unverändert, etwa für die lokalen Emulatoren.
+
+**Usage:**
+```bash
+node scripts/ladeIcons.js [Ordner]
+```
+
 ## Gelaufene Migrationen
 
 Ist eine Bereinigung gelaufen und geprüft, wird ihr Skript gelöscht (Tech-Check B8): Es passt nach ein paar Monaten nicht
