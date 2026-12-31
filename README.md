@@ -18,117 +18,12 @@ A Progressive Web App (PWA) for managing your favorite recipes. Built with React
 
 ## User Management and Permissions
 
-RecipeBook includes a comprehensive user management system with role-based access control.
+Six roles, each including the ones before it: guest, read, comment, edit, moderator, administrator. The first account to
+register becomes administrator, every later one starts with **read**. Administrators assign roles and switch single features
+on or off per role in the app, under Settings → Benutzerverwaltung.
 
-### User Roles and Permissions
-
-The application implements a hierarchical permission system with the following roles:
-
-1. **Administrator** 👑
-   - Full access to all features
-   - Can edit and delete any recipe
-   - Can manage users and assign permissions
-   - Can delete users
-   - Includes all permissions from lower roles
-
-2. **Bearbeiten (Edit)** ✏️
-   - Can create and edit their own recipes
-   - Can comment on recipes (future feature)
-   - Can read all recipes
-   - Includes Comment and Read permissions
-
-3. **Kommentieren (Comment)** 💬
-   - Can comment on recipes (future feature)
-   - Can read all recipes
-   - Includes Read permissions
-
-4. **Lesen (Read)** 👁️
-   - Can only view recipes
-   - Cannot create, edit, or delete recipes
-
-5. **Gast (Guest)** 🚶
-   - Temporary access for unregistered users
-   - Can only view recipes
-   - No persistent account
-
-### Permission Hierarchy
-
-The permission system follows a hierarchical model where higher roles inherit all permissions from lower roles:
-
-```
-Administrator → Edit → Comment → Read → Guest
-```
-
-- **Edit** permission includes **Comment** and **Read**
-- **Comment** permission includes **Read**
-- Only **Administrators** can delete recipes
-- Only **Administrators** can manage users and permissions
-
-### Feature-Level Permissions
-
-In addition to the role hierarchy, individual features can be enabled or disabled per role through the permissions table in User Management. Administrators can configure the following features per role:
-
-| Feature            | Description                                                   |
-|--------------------|---------------------------------------------------------------|
-| **Fotoscan**       | Allows scanning recipes from photos using OCR/AI              |
-| **Webimport**      | Allows importing recipes from external web pages              |
-| **App-Aufrufe**    | Access to app-call data statistics                            |
-| **Menüpunkt**      | Visibility of the app-calls menu entry                        |
-| **Rezepteimport**  | Allows importing recipes from external sources                |
-| **Bew. löschen**   | Allows deleting recipe ratings and "Gekocht am" (cook date) entries |
-| **Sortier-Karussell** | Shows the sort carousel button in the recipe overview      |
-| **Listen bearbeiten** | Allows editing interactive lists                           |
-| **Testmodus Tagesmenü** | When enabled, shows the "Meine Auswahl" section in the Tagesmenü results view. When disabled, the section is completely hidden. |
-| **Onboarding-Testmodus** | When enabled and the global test mode is activated in Settings, onboarding overlays are displayed for the user. |
-
-By default, all features are enabled for the Administrator role and disabled for all other roles.
-
-### Getting Started
-
-#### First User Setup
-
-The first user to register automatically becomes an administrator with full permissions. This ensures that there is always at least one administrator who can manage the system.
-
-#### User Registration
-
-New users can register through the login screen:
-1. Click "Registrieren" on the login page
-2. Fill in your details (first name, last name, email, password)
-3. Submit the registration form
-4. New users receive **Read** permissions by default
-
-#### Guest Access
-
-Users can also access the application as a guest:
-1. Click "Als Gast anmelden" on the login page
-2. Guest users can view recipes but cannot edit or create content
-3. Guest sessions are temporary and not saved
-
-### User Management (Admin Only)
-
-Administrators can manage users through the Settings menu:
-
-1. Navigate to Settings → Benutzerverwaltung
-2. View all registered users with their current permissions
-3. Assign or change user roles:
-   - Click the 🔐 button next to a user
-   - Select the desired permission level
-   - Confirm the change
-4. Reset user passwords:
-   - Click the 🔑 button
-   - Set a temporary password
-   - User will be prompted to change it on next login
-5. Delete users:
-   - Click the 🗑️ button
-   - Confirm deletion
-   - Note: Cannot delete yourself or the last administrator
-
-### Security Notes
-
-- Passwords are hashed before storage (client-side for demo purposes)
-- At least one administrator must always exist in the system
-- Users cannot delete their own accounts
-- Administrators cannot remove admin rights if they are the last admin
+What each role may do, signing in and installing the app: **[Zugriff (German)](docs/user/zugriff.md)**.
+What the server enforces: **[Zugriffsregeln (German)](docs/architecture/security.md)**.
 
 ## 🌐 Live Demo
 
@@ -140,21 +35,17 @@ This application is deployed to **Firebase Hosting**. A merge into `main` trigge
 
 👉 **[Deployment](docs/setup/deployment.md)** — the deploy chain, required secrets, rollback
 
-**⚠️ WICHTIG:** Für das Deployment müssen Firebase Secrets als GitHub Actions Secrets konfiguriert werden.  
-👉 **[GitHub Secrets Setup Anleitung](docs/setup/deployment.md)** - Schritt-für-Schritt Anleitung zur Behebung der leeren Seite
-
 ### ❓ FAQ:
 - **[public/FAQ.md](public/FAQ.md)** - 🇩🇪 Häufig gestellte Fragen zur App-Nutzung (Rezepte, Menüs, Küchenseite, Profil, Listen, Kochmodus)
 - **[Saisonmatrix-Konzept](docs/features/saisonmatrix.md)** - 🇩🇪 Fachliches & technisches Konzept für die saisonale Rezeptbewertung
 
 ### 📚 Zugriffsanleitungen:
-- **[Zugriff: Schnellhilfe](docs/user/zugriff.md)** - 🚨 **Schnellhilfe**: Top 5 Probleme & Sofortlösungen (START HIER!)
-- **[Zugriff: Anleitung](docs/user/zugriff.md)** - 📖 **Benutzer-Anleitung**: Wie Sie auf das System zugreifen (für Nicht-Techniker)
+- **[Zugriff](docs/user/zugriff.md)** - Anmelden, Rollen, App installieren, Hilfe bei Problemen (für Mitglieder)
 - **[Zugriffsregeln](docs/architecture/security.md)** - Rollen und wer was lesen und schreiben darf (für Entwickler/Admins)
 
 ### 📋 Deployment & Setup:
 - **[Deployment](docs/setup/deployment.md)** - 🇩🇪 Die Deploy-Kette, benötigte Secrets, Rollback (Deutsch)
-- **[GitHub Secrets](docs/setup/deployment.md)** - 🔒 Anleitung zum Einrichten der GitHub Secrets (ERFORDERLICH)
+- **[GitHub Secrets](docs/setup/deployment.md#benötigte-secrets)** - Welche der Deploy braucht und woher die Werte kommen
 - **[Firebase Setup](docs/setup/firebase.md)** - 🔥 Firebase-Projekt von Grund auf einrichten
 
 ## Getting Started
