@@ -6,7 +6,6 @@ import {
   deleteRecipe,
   subscribeToTempRecipes,
 } from '../utils/recipeFirestore';
-import { compressAlsJpeg } from '../utils/imageUtils';
 import { MAX_IMPORT_FOTOS, importFotoAnzahl, importFotosPassen, ladeImportFotos } from '../utils/importFotosFirestore';
 import { erstelleJobSchreiber } from '../utils/importJobSchreiber';
 import { zeigeHinweis } from '../utils/hinweis';
@@ -37,12 +36,18 @@ const noopQueue = {
 // Import nutzt die Bilder trotzdem; neu starten lässt er sich dann nicht (canRestart: false).
 const OHNE_SCHNAPPSCHUSS = { importSource: null, fotos: [] };
 
+// Das Verkleinern lädt erst mit dem ersten Import, der Fotos hat: imageUtils.js ist groß und wird beim Start der App
+// nicht gebraucht (Tech-Check P24, src/startBundlePolicy.test.js). Lädt es nicht, gilt dasselbe wie bei einem Bild,
+// das sich nicht verkleinern lässt.
+const ladeBildwerkzeug = () => import('../utils/imageUtils');
+
 async function buildImportSourceSnapshot(source) {
   if (!source) return OHNE_SCHNAPPSCHUSS;
   const { images, ...importSource } = source;
   if (!Array.isArray(images) || images.length === 0) return { importSource, fotos: [] };
   if (images.length > MAX_IMPORT_FOTOS) return OHNE_SCHNAPPSCHUSS;
   try {
+    const { compressAlsJpeg } = await ladeBildwerkzeug();
     const fotos = await Promise.all(images.map((img) => compressAlsJpeg(img, 1000, 1400, 0.5)));
     if (!importFotosPassen(fotos)) return OHNE_SCHNAPPSCHUSS;
     return { importSource: { ...importSource, fotos: fotos.length }, fotos };

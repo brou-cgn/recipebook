@@ -8,10 +8,11 @@ import KnopfSymbol from '../icons/KnopfSymbol';
  * @param {string} props.icon - aus „Bilder & Icons“
  * @param {string} props.text - Beschriftung für Hilfsmittel und Maus
  * @param {function(): void} props.onClick
+ * @param {string} [props.stelle] - Name, unter dem die Einführung der Seite den Knopf findet (einfuehrung/atelier.js)
  */
-export default function AtelierKnopf({ className, icon, text, onClick }) {
+export default function AtelierKnopf({ className, icon, text, onClick, stelle }) {
   return (
-    <button type="button" className={`tagesmenu-fab ${className}`} onClick={onClick} aria-label={text} title={text}>
+    <button type="button" className={`tagesmenu-fab ${className}`} onClick={onClick} aria-label={text} title={text} data-einfuehrung={stelle}>
       <KnopfSymbol icon={icon} alt={text} className="button-icon-image" draggable="false" />
     </button>
   );

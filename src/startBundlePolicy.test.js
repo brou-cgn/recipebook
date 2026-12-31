@@ -58,6 +58,8 @@ describe('Start-Bundle', () => {
     'utils/aiRecipePromptFirestore.js', 'utils/buttonIconGroupsFirestore.js',
     // Fotos und Mitteilungen
     'firebaseStorage.js', 'firebaseMessaging.js', 'firebase/storage', 'firebase/messaging',
+    // Bilder verkleinern, zuschneiden, Menübilder bauen: Der Start fragt nur, ob ein Bild eine Data-URL ist (utils/bildArt.js)
+    'utils/imageUtils.js',
     // Wörterbücher ganzer Bereiche
     'i18n/texte/rezeptimport.js', 'i18n/texte/getraenke.js', 'i18n/texte/festtafel.js', 'i18n/texte/gruppen.js',
     'i18n/texte/rezeptansicht.js', 'i18n/texte/rezeptformular.js', 'i18n/texte/ablaufplan.js', 'i18n/texte/wein.js',
@@ -67,6 +69,10 @@ describe('Start-Bundle', () => {
 
   test('RecipeImportQueueContext lädt die Runner dynamisch', () => {
     expect(read('contexts/RecipeImportQueueContext.js')).toMatch(/import\(['"]\.\.\/utils\/importRunners['"]\)/);
+  });
+
+  test('RecipeImportQueueContext lädt das Verkleinern der Fotos dynamisch', () => {
+    expect(read('contexts/RecipeImportQueueContext.js')).toMatch(/import\(['"]\.\.\/utils\/imageUtils['"]\)/);
   });
 
   // getAuth() bringt die Anmeldung im Popup mit. Auf iPhone, iPad und Android lädt sie bei jedem Start erst

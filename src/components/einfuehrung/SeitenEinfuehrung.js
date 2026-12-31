@@ -1,0 +1,371 @@
+import React, { useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
+import './SeitenEinfuehrung.css';
+import Button from '../Button';
+import useDialog from '../../hooks/useDialog';
+import { useSprache, useTexte } from '../../contexts/SpracheContext';
+import { formatiereZahl } from '../../i18n/format';
+import { fuelleText } from '../../i18n/texte';
+import einfuehrungTexte from '../../i18n/texte/einfuehrung';
+import sperreSeite from './sperre';
+
+// Abstand des Rahmens zur hervorgehobenen Stelle
+const RAND = 8;
+// So lange bleibt eine erledigte Stelle stehen, bevor es weitergeht: Man sieht noch, was der eigene Handgriff bewirkt hat
+const NACHKLANG_MS = 450;
+// So lange wartet ein Schritt auf seine Stelle (ein Fenster geht erst auf, eine Liste lädt noch), dann lässt die Einführung ihn aus
+const GEDULD_MS = 2500;
+// So lange wandert der Rahmen von einer Stelle zur nächsten
+const WANDERN_MS = 240;
+// So oft sieht die Einführung nach, ob ein Fenster offen ist, das nicht zu ihr gehört
+const FENSTER_ALLE_MS = 150;
+const KARTE_ABSTAND = 16;
+// Was nur ein Tipp auslöst: Bei einem Schritt zum Wischen kommt es nicht an, sonst öffnete ein Tipp auf die Kachel das Rezept
+const NUR_TIPP = new Set(['click', 'dblclick', 'auxclick', 'contextmenu', 'keydown']);
+const LEISTEN = { oben: '[data-scrollbalken-leiste="oben"]', unten: '[data-scrollbalken-leiste="unten"]' };
+
+const wenigerBewegung = () => Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches);
+
+/** Wo eine feste Leiste der App endet (`kante` 'bottom' der oberen, 'top' der unteren); steht sie nicht da, gilt `sonst` */
+function kanteDerLeiste(leiste, kante, sonst, ziel) {
+  const el = document.querySelector(leiste);
+  return el && !el.contains(ziel) && el.getClientRects().length ? el.getBoundingClientRect()[kante] : sonst;
+}
+
+/** Das Rechteck um eine Stelle (mit `bis` auch um alles bis zu einem zweiten Element), mit Rand und nie über den Bildschirm hinaus */
+function rechteckUm(ziel, rand, bis) {
+  const a = ziel.getBoundingClientRect();
+  let b = a;
+  if (bis?.isConnected) {
+    const r = bis.getBoundingClientRect();
+    // Das zweite Element zieht den Rahmen nicht hinter die untere Leiste: Sie stünde sonst scharf mitten im Rahmen
+    const unten = Math.max(a.bottom, Math.min(r.bottom, kanteDerLeiste(LEISTEN.unten, 'top', window.innerHeight, ziel) - rand));
+    b = { left: r.left, top: r.top, right: r.right, bottom: unten };
+  }
+  const x = Math.max(0, Math.min(a.left, b.left) - rand);
+  const y = Math.max(0, Math.min(a.top, b.top) - rand);
+  return {
+    x,
+    y,
+    w: Math.max(0, Math.min(window.innerWidth, Math.max(a.right, b.right) + rand) - x),
+    h: Math.max(0, Math.min(window.innerHeight, Math.max(a.bottom, b.bottom) + rand) - y),
+  };
+}
+
+/** Der Rahmen nimmt die Rundung der Stelle auf: eine Pille bleibt eine Pille, eine Kachel ein Rechteck mit runden Ecken */
+function rundungVon(ziel, rund, rand) {
+  if (rund) return 9999;
+  const roh = window.getComputedStyle(ziel).borderTopLeftRadius || '';
+  const r = ziel.getBoundingClientRect();
+  const eigene = roh.endsWith('%') ? (parseFloat(roh) / 100) * Math.min(r.width, r.height) : parseFloat(roh) || 0;
+  return eigene + rand;
+}
+
+const mische = (von, nach, anteil) => ({
+  x: von.x + (nach.x - von.x) * anteil,
+  y: von.y + (nach.y - von.y) * anteil,
+  w: von.w + (nach.w - von.w) * anteil,
+  h: von.h + (nach.h - von.h) * anteil,
+});
+
+/** Liegt die Stelle nicht ganz im Bild, holt die Seite sie dorthin. Was in einer festen Leiste steht, bewegt die Seite nicht. */
+function holeInsBild(ziel) {
+  if (window.getComputedStyle(ziel).position === 'fixed') return;
+  const r = ziel.getBoundingClientRect();
+  const senkrechtDrin = r.top >= kanteDerLeiste(LEISTEN.oben, 'bottom', 0, ziel)
+    && r.bottom <= kanteDerLeiste(LEISTEN.unten, 'top', window.innerHeight, ziel);
+  const waagerechtDrin = r.left >= 0 && r.right <= window.innerWidth;
+  if (senkrechtDrin && waagerechtDrin) return;
+  ziel.scrollIntoView?.({
+    block: senkrechtDrin ? 'nearest' : 'center',
+    inline: waagerechtDrin ? 'nearest' : 'center',
+    behavior: wenigerBewegung() ? 'auto' : 'smooth',
+  });
+}
+
+/** Ist etwas offen, das vorgeht: das Startbild oder ein Fenster, das nicht zum Schritt gehört (eine Rückfrage, die Vorschau eines Rezepts)? */
+function gehtEtwasVor(schritt, ziel) {
+  if (document.querySelector('.splash-screen')) return true;
+  return [...document.querySelectorAll('[aria-modal="true"]')]
+    .some((fenster) => !(schritt.fenster && fenster.matches(schritt.fenster)) && !(ziel && fenster.contains(ziel)));
+}
+
+/**
+ * Führt durch eine Seite der App (Vorhaben Onboarding, docs/vorhaben/onboarding-videos.md): Schritt für Schritt ist eine Stelle der echten
+ * Seite hervorgehoben, der Rest ist abgedunkelt und unscharf, und ein Satz sagt, was dort zu tun ist. Weiter geht es erst, wenn der Anwender
+ * es selbst getan hat. Bedienen lässt sich nur die hervorgehobene Stelle und „Überspringen“ (und die Meldungsleiste der App, falls
+ * gerade eine Meldung steht).
+ *
+ * Die Handgriffe sind echt: Die Seite sortiert, filtert und speichert wie sonst auch. Die Einführung sieht ihr nur zu und erkennt an der
+ * Seite selbst, dass ein Schritt erledigt ist. Deshalb braucht sie keine eigenen Knöpfe und kein eigenes Wissen über die Daten.
+ *
+ * Ein Schritt (`schritte`, je Seite in einer eigenen Datei, z. B. kochbuch.js):
+ * - `text`: Schlüssel in i18n/texte/einfuehrung.js; `{name}` ist die Beschriftung der Stelle (oder `name(ziel)`). Steht für den
+ *   Schritt in den Einstellungen ein eigener Satz in der Sprache des Anwenders, gilt der (`eigeneTexte`).
+ * - `ziel()`: das Element, das hervorgehoben wird, oder null, solange es fehlt. Fehlt es länger als `geduld` (Standard 2,5 s), entfällt
+ *   der Schritt.
+ * - `erledigt(ziel)`: an der Seite abgelesen, in jedem Bild geprüft. Oder `ereignis`: der Name eines Ereignisses an der Stelle
+ *   (`change` einer Auswahl, `click` auf einen Knopf); `trifft(element)` grenzt ein, wo in der Stelle es zählt (ein Reiter der Leiste,
+ *   nicht der Rand dazwischen).
+ * - `verlaesst`: Der Handgriff führt von der Seite weg oder öffnet ein Fenster über ihr (nur mit `ereignis`). Mit ihm ist die
+ *   Einführung zu Ende, sofort: Die Seite, auf der sie weiterginge, steht danach nicht mehr da. Nur als letzter Schritt sinnvoll.
+ * - `geste`: 'tippen' (Standard) oder 'wischen'. Beim Wischen zeigt ein Punkt die Bewegung, und ein Tipp löst nichts aus.
+ *   `richtung` des Punkts: 'rechts' (Standard), 'links' oder 'hoch'.
+ * - `bedienbar(ziel)`: das Element, das die Berührung bekommt, wenn es nicht das hervorgehobene ist (ein Symbol unter einer Auswahl).
+ * - `bis(ziel)`: ein zweites Element, bis zu dem der Rahmen reicht, oder null. Es zeigt, was der Handgriff davor geöffnet hat (die
+ *   Zeitleiste unter ihrer Kachel); bedienen lässt sich weiter nur die Stelle selbst.
+ * - `fenster`: Selektor eines Dialogs der App, in dem die Stelle liegt. Jedes andere offene Fenster geht vor: Solange es offen ist,
+ *   tritt die Einführung zurück.
+ * - `rand`, `rund`: Abstand des Rahmens und ob er ein Kreis ist.
+ *
+ * @param {object} props
+ * @param {Array<object>} props.schritte
+ * @param {Object<string, {de?: string, en?: string, fr?: string}>} [props.eigeneTexte] - Sätze aus den Einstellungen, je Schritt
+ *   und Sprache (utils/onboardingSettings.js); was fehlt, kommt aus i18n/texte/einfuehrung.js
+ * @param {function('fertig'|'uebersprungen'|'leer'): void} props.onEnde - 'leer': Keine Stelle war da, nichts wurde gezeigt
+ */
+export default function SeitenEinfuehrung({ schritte: anfangs, eigeneTexte, onEnde }) {
+  // Welche Schritte es gibt, steht beim Öffnen fest
+  const [schritte] = useState(anfangs);
+  const t = useTexte(einfuehrungTexte);
+  const { sprache } = useSprache();
+  const [index, setIndex] = useState(0);
+  const [sichtbar, setSichtbar] = useState(false);
+  const [zurueckgetreten, setZurueckgetreten] = useState(false);
+  const [name, setName] = useState('');
+  const wurzelRef = useRef(null);
+  // Was der Takt unten wissen muss, ohne dass React neu zeichnet
+  const lauf = useRef({ index: 0, ziel: null, bedienbar: null, markiert: false, geste: 'tippen', rechteck: null });
+  const endeRef = useRef(null);
+  const beendet = useRef(false);
+
+  const beende = (grund) => {
+    if (beendet.current) return;
+    beendet.current = true;
+    onEnde(grund);
+  };
+  useEffect(() => {
+    endeRef.current = beende;
+  });
+
+  const zeigt = sichtbar && !zurueckgetreten;
+  const karteRef = useDialog({ beiEscape: () => beende('uebersprungen'), aktiv: zeigt });
+
+  // Der Takt: In jedem Bild steht der Rahmen dort, wo die Stelle gerade ist (die Seite scrollt, eine Kachel rutscht, die Tastatur
+  // schiebt die Suche hoch), und die Einführung liest an der Seite ab, ob der Schritt erledigt ist.
+  useEffect(() => {
+    const l = lauf.current;
+    const wurzel = wurzelRef.current;
+    let bild = 0;
+    let aus = false;
+    let seit = null; // seit wann der Schritt auf seine Stelle wartet
+    let fertigAm = 0;
+    let geprueftAm = -Infinity;
+    let tritt = false;
+    let von = null;
+    let wandertAb = 0;
+    let rundung = 0;
+    let ereignisKam = false;
+    let lauscht = null;
+    let gezeigt = false;
+
+    const loese = () => {
+      if (l.bedienbar && l.markiert) l.bedienbar.removeAttribute('data-zum-dialog');
+      l.bedienbar = null;
+      l.markiert = false;
+    };
+
+    const hoereAuf = () => {
+      if (lauscht) window.removeEventListener(lauscht.art, lauscht.merke, true);
+      lauscht = null;
+    };
+
+    const gehe = (zu, jetzt) => {
+      loese();
+      hoereAuf();
+      if (zu >= schritte.length) {
+        aus = true;
+        endeRef.current(gezeigt ? 'fertig' : 'leer');
+        return;
+      }
+      l.index = zu;
+      l.ziel = null;
+      seit = jetzt;
+      fertigAm = 0;
+      ereignisKam = false;
+      setIndex(zu);
+    };
+
+    const nimm = (ziel, schritt, jetzt) => {
+      l.ziel = ziel;
+      l.geste = schritt.geste || 'tippen';
+      l.bedienbar = schritt.bedienbar ? schritt.bedienbar(ziel) : ziel;
+      // Tab erreicht neben „Überspringen“ auch die Stelle selbst (hooks/useDialog.js)
+      l.markiert = !l.bedienbar.hasAttribute('data-zum-dialog');
+      if (l.markiert) l.bedienbar.setAttribute('data-zum-dialog', '');
+      if (schritt.ereignis) {
+        const merke = (ereignis) => {
+          if (!l.bedienbar?.contains(ereignis.target) || (schritt.trifft && !schritt.trifft(ereignis.target))) return;
+          ereignisKam = true;
+          // Führt der Handgriff von der Seite weg, gibt es kein nächstes Bild mehr, in dem sich das Ende melden ließe
+          if (schritt.verlaesst) {
+            aus = true;
+            endeRef.current('fertig');
+          }
+        };
+        lauscht = { art: schritt.ereignis, merke };
+        window.addEventListener(schritt.ereignis, merke, true);
+      }
+      rundung = rundungVon(ziel, schritt.rund, schritt.rand ?? RAND);
+      von = wurzel.dataset.stelle === 'ja' && l.rechteck && !wenigerBewegung() ? l.rechteck : null;
+      wandertAb = jetzt;
+      holeInsBild(ziel);
+      setName(schritt.name ? schritt.name(ziel) : ziel.textContent.trim());
+      gezeigt = true;
+      setSichtbar(true);
+    };
+
+    const verfolge = (schritt, jetzt) => {
+      const stelle = rechteckUm(l.ziel, schritt.rand ?? RAND, schritt.bis?.(l.ziel));
+      let r = stelle;
+      if (von) {
+        const anteil = (jetzt - wandertAb) / WANDERN_MS;
+        if (anteil < 1) r = mische(von, stelle, 1 - (1 - anteil) ** 3);
+        else von = null;
+      }
+      l.rechteck = r;
+      wurzel.style.setProperty('--x', `${r.x}px`);
+      wurzel.style.setProperty('--y', `${r.y}px`);
+      wurzel.style.setProperty('--w', `${r.w}px`);
+      wurzel.style.setProperty('--h', `${r.h}px`);
+      wurzel.style.setProperty('--r', `${Math.min(rundung, r.w / 2, r.h / 2)}px`);
+      wurzel.dataset.stelle = 'ja';
+      // Die Karte steht dort, wo Platz ist; die Bildschirmtastatur zählt nicht zum Platz
+      const sicht = window.visualViewport;
+      const obenFrei = stelle.y - (sicht?.offsetTop || 0);
+      const untenFrei = (sicht ? sicht.offsetTop + sicht.height : window.innerHeight) - (stelle.y + stelle.h);
+      const karteHoehe = karteRef.current?.offsetHeight || 0;
+      const hoehe = karteHoehe + 2 * KARTE_ABSTAND;
+      // Füllt die Stelle den Bildschirm (die Karte im Kochatelier), ist weder über noch unter ihr Platz. Dann steht die Karte der
+      // Einführung unten in der Stelle, der Rahmen bleibt um sie herum ganz: Dort verdeckt sie den Text eines Rezepts und nicht
+      // sein Bild.
+      const fuellt = obenFrei < hoehe && untenFrei < hoehe && stelle.h >= 2 * hoehe;
+      wurzel.dataset.lage = (fuellt && 'innen') || (untenFrei >= hoehe || untenFrei >= obenFrei ? 'unten' : 'oben');
+      wurzel.style.setProperty('--karte-h', `${karteHoehe}px`);
+    };
+
+    const zeichne = (jetzt) => {
+      const schritt = schritte[l.index];
+      if (seit === null) seit = jetzt;
+
+      if (fertigAm) {
+        if (jetzt - fertigAm >= NACHKLANG_MS) gehe(l.index + 1, jetzt);
+        else if (l.ziel?.isConnected) verfolge(schritt, jetzt);
+        return;
+      }
+
+      // Zuerst, ob der Schritt getan ist: Öffnet der Handgriff selbst ein Fenster (der Such-Knopf die Suche), zählt er, bevor das
+      // Fenster unten als fremd gilt. Sonst träte die Einführung zurück und wartete verdeckt hinter der offenen Suche.
+      if (!tritt && l.ziel?.isConnected && (ereignisKam || schritt.erledigt?.(l.ziel))) {
+        verfolge(schritt, jetzt);
+        fertigAm = jetzt;
+        // Bis es weitergeht, lässt sich nichts bedienen, auch die erledigte Stelle nicht
+        loese();
+        hoereAuf();
+        return;
+      }
+
+      if (jetzt - geprueftAm >= FENSTER_ALLE_MS) {
+        geprueftAm = jetzt;
+        const vor = gehtEtwasVor(schritt, l.ziel);
+        if (vor !== tritt) {
+          tritt = vor;
+          setZurueckgetreten(vor);
+          // Die Wartezeit auf die Stelle beginnt neu, sobald die Einführung wieder dran ist
+          if (!vor) seit = jetzt;
+        }
+      }
+      if (tritt) return;
+
+      if (!l.ziel?.isConnected) {
+        if (l.ziel) seit = jetzt;
+        loese();
+        hoereAuf();
+        l.ziel = null;
+        const ziel = schritt.ziel();
+        if (!ziel) {
+          wurzel.dataset.stelle = 'nein';
+          if (jetzt - seit >= (schritt.geduld ?? GEDULD_MS)) gehe(l.index + 1, jetzt);
+          return;
+        }
+        nimm(ziel, schritt, jetzt);
+      }
+
+      verfolge(schritt, jetzt);
+    };
+
+    const takt = (jetzt) => {
+      if (aus) return;
+      zeichne(jetzt);
+      if (!aus) bild = window.requestAnimationFrame(takt);
+    };
+    bild = window.requestAnimationFrame(takt);
+
+    return () => {
+      aus = true;
+      window.cancelAnimationFrame(bild);
+      loese();
+      hoereAuf();
+    };
+  }, [schritte, karteRef]);
+
+  useEffect(() => {
+    if (!zeigt) return undefined;
+    return sperreSeite((ereignis) => {
+      if (karteRef.current?.contains(ereignis.target)) return true;
+      // Die Meldungsleiste der App gehört zu jedem Dialog (hooks/useDialog.js): „Rückgängig“ und „OK“ bleiben erreichbar, sonst
+      // stünde eine Meldung, die bleibt, bis zum Ende über der Einführung
+      if (ereignis.target.closest?.('.undo-snackbar')) return true;
+      const { bedienbar, geste } = lauf.current;
+      if (!bedienbar?.contains(ereignis.target)) return false;
+      return !(geste === 'wischen' && NUR_TIPP.has(ereignis.type));
+    });
+  }, [zeigt, karteRef]);
+
+  const schritt = schritte[index];
+  const zahl = (wert) => formatiereZahl(wert, sprache);
+  const eigenerSatz = eigeneTexte?.[schritt.text]?.[sprache];
+  // `{name}` füllt sich nur dort, wo auch die Vorgabe es tut: Sonst stünde im eigenen Satz der ganze Text einer Kachel
+  const fuerSatz = einfuehrungTexte.de[schritt.text]?.includes('{name}') ? { name } : {};
+
+  // In body: Die Einführung liegt über allem, auch über Fenstern, die sich selbst dorthin hängen
+  return createPortal(
+    // data-einfuehrung-laeuft: Solange sie zu sehen ist, lädt die App nicht von selbst neu (utils/neueVersion.js)
+    <div
+      ref={wurzelRef}
+      className="seiten-einfuehrung"
+      data-einfuehrung-laeuft={zeigt ? '' : undefined}
+      data-geste={schritt.geste || 'tippen'}
+      data-richtung={schritt.richtung}
+      hidden={!zeigt}
+    >
+      <div className="seiten-einfuehrung__unscharf seiten-einfuehrung__unscharf--oben" />
+      <div className="seiten-einfuehrung__unscharf seiten-einfuehrung__unscharf--links" />
+      <div className="seiten-einfuehrung__unscharf seiten-einfuehrung__unscharf--rechts" />
+      <div className="seiten-einfuehrung__unscharf seiten-einfuehrung__unscharf--unten" />
+      <div className="seiten-einfuehrung__stelle" data-testid="einfuehrung-stelle">
+        <span className="seiten-einfuehrung__finger" aria-hidden="true" />
+      </div>
+      <div ref={karteRef} className="seiten-einfuehrung__karte" role="dialog" aria-label={t('name')} tabIndex={-1}>
+        <p className="seiten-einfuehrung__fortschritt">{t('fortschritt', { schritt: zahl(index + 1), gesamt: zahl(schritte.length) })}</p>
+        <p className="seiten-einfuehrung__text" aria-live="polite">
+          {eigenerSatz ? fuelleText(eigenerSatz, fuerSatz) : t(schritt.text, fuerSatz)}
+        </p>
+        <Button variant="ghost" className="seiten-einfuehrung__ueberspringen" onClick={() => beende('uebersprungen')}>
+          {t('ueberspringen')}
+        </Button>
+      </div>
+    </div>,
+    document.body
+  );
+}

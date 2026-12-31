@@ -1,5 +1,5 @@
 import React from 'react';
-import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import { render, screen, fireEvent, waitFor, within } from '@testing-library/react';
 import Settings from './Settings';
 import { getSettings, getSettingsImages, saveSettings } from '../utils/settingsFirestore';
 import { mitVorgaben } from '../utils/settingsDefaults';
@@ -7,6 +7,7 @@ import { getAIRecipePrompt, getAIRecipePromptHistory } from '../utils/aiRecipePr
 import { getRolePermissions } from '../utils/userManagement';
 import { subscribeToFaqs } from '../utils/faqFirestore';
 import { getOnboardingTestmodeActive } from '../utils/onboardingSettings';
+import { getEinfuehrungTexte, saveEinfuehrungTexte } from '../utils/einfuehrungSaetze';
 
 jest.mock('../firebase', () => ({ db: {}, auth: {}, functions: {} }));
 jest.mock('../utils/customLists');
@@ -14,6 +15,7 @@ jest.mock('../utils/settingsFirestore');
 jest.mock('../utils/buttonIconsFirestore');
 jest.mock('../utils/aiRecipePromptFirestore');
 jest.mock('../utils/onboardingSettings');
+jest.mock('../utils/einfuehrungSaetze');
 jest.mock('../utils/categoryImages');
 jest.mock('../utils/userManagement', () => ({
   ROLES: { ADMIN: 'admin', MODERATOR: 'moderator', EDIT: 'edit', READ: 'read' },
@@ -50,6 +52,7 @@ beforeEach(() => {
   getRolePermissions.mockResolvedValue({});
   subscribeToFaqs.mockImplementation(() => () => {});
   getOnboardingTestmodeActive.mockResolvedValue(false);
+  getEinfuehrungTexte.mockResolvedValue({});
   getSettings.mockResolvedValue(mitVorgaben({
     ...JSON.parse(JSON.stringify(LISTS)),
     headerSlogan: 'Kochen mit Freunden',
@@ -61,16 +64,18 @@ beforeEach(() => {
   getAIRecipePromptHistory.mockResolvedValue([]);
 });
 
+// „Englisch“ und „Französisch“ heißen auch die Felder für die Sätze der Einführungen weiter unten im selben Reiter
+const imSlogan = () => within(screen.getByRole('heading', { name: 'Header-Slogan' }).closest('.settings-section'));
 const zeige = async () => {
   render(<Settings onBack={jest.fn()} currentUser={{ id: 'u1', role: 'admin' }} allUsers={[]} allRecipes={[]} />);
-  await waitFor(() => expect(screen.getByLabelText('Englisch')).toHaveValue('Cooking with friends'));
+  await waitFor(() => expect(imSlogan().getByLabelText('Englisch')).toHaveValue('Cooking with friends'));
 };
 const speichern = () => fireEvent.click(screen.getAllByRole('button', { name: 'Einstellungen speichern' })[0]);
 
 describe('Settings – Übersetzungen des Header-Slogans (Mehrsprachigkeit)', () => {
   test('speichert neue Übersetzungen zum aktuellen Slogan', async () => {
     await zeige();
-    fireEvent.change(screen.getByLabelText('Französisch'), { target: { value: ' Cuisiner entre amis ' } });
+    fireEvent.change(imSlogan().getByLabelText('Französisch'), { target: { value: ' Cuisiner entre amis ' } });
     speichern();
     await waitFor(() => expect(saveSettings).toHaveBeenCalledWith({
       sloganUebersetzungen: { quelle: 'Kochen mit Freunden', en: 'Cooking with friends', fr: 'Cuisiner entre amis' },
@@ -98,7 +103,7 @@ describe('Settings – Übersetzungen des Header-Slogans (Mehrsprachigkeit)', ()
   test('eine bearbeitete Übersetzung gehört zum aktuellen Slogan', async () => {
     await zeige();
     fireEvent.change(screen.getByLabelText('Header-Slogan'), { target: { value: 'Kochen mit der Familie' } });
-    fireEvent.change(screen.getByLabelText('Englisch'), { target: { value: 'Cooking with family' } });
+    fireEvent.change(imSlogan().getByLabelText('Englisch'), { target: { value: 'Cooking with family' } });
     expect(screen.queryByText(/gehören zum bisherigen Slogan/)).not.toBeInTheDocument();
     speichern();
     await waitFor(() => expect(saveSettings).toHaveBeenLastCalledWith({
@@ -109,8 +114,43 @@ describe('Settings – Übersetzungen des Header-Slogans (Mehrsprachigkeit)', ()
 
   test('leere Felder leeren die Übersetzungen', async () => {
     await zeige();
-    fireEvent.change(screen.getByLabelText('Englisch'), { target: { value: '' } });
+    fireEvent.change(imSlogan().getByLabelText('Englisch'), { target: { value: '' } });
     speichern();
     await waitFor(() => expect(saveSettings).toHaveBeenLastCalledWith({ sloganUebersetzungen: null }));
+  });
+});
+
+describe('Settings – Sätze der Einführungen (Onboarding in der App)', () => {
+  // Jede Seite hat ihren eigenen „Schritt 1“: hier die des Kochbuchs
+  const kochbuch = () => within(screen.getByText('Sätze der Einführungen').closest('.einfuehrung-texte')).getByText('Kochbuch').closest('details');
+  const schritt = (nummer) => within(kochbuch()).getByRole('group', { name: `Schritt ${nummer}` });
+
+  test('ein eigener Satz wird mit „Einstellungen speichern“ gespeichert, zusammen mit den schon eingerichteten', async () => {
+    getEinfuehrungTexte.mockResolvedValue({ kochbuchSuche: { de: 'Hier findest du jedes Rezept.' } });
+    saveEinfuehrungTexte.mockResolvedValue();
+    await zeige();
+    await waitFor(() => expect(within(schritt(4)).getByLabelText('Deutsch')).toHaveValue('Hier findest du jedes Rezept.'));
+
+    fireEvent.change(within(schritt(2)).getByLabelText('Englisch'), { target: { value: 'Swipe a tile to the right.' } });
+    speichern();
+    // Mitgegeben wird der Stand, von dem die Änderung ausging: Geschrieben wird nur der Unterschied (utils/einfuehrungSaetze.js)
+    await waitFor(() => expect(saveEinfuehrungTexte).toHaveBeenCalledWith(
+      { kochbuchSuche: { de: 'Hier findest du jedes Rezept.' }, kochbuchWischen: { en: 'Swipe a tile to the right.' } },
+      { kochbuchSuche: { de: 'Hier findest du jedes Rezept.' } }
+    ));
+
+    // Einmal gespeichert ist gespeichert: Das nächste Speichern schreibt die Sätze nicht noch einmal
+    await waitFor(() => expect(screen.getAllByRole('button', { name: 'Einstellungen speichern' })[0]).toBeEnabled());
+    speichern();
+    await waitFor(() => expect(saveSettings).toHaveBeenCalledTimes(1));
+    expect(saveEinfuehrungTexte).toHaveBeenCalledTimes(1);
+  });
+
+  test('ohne Änderung an den Sätzen schreibt „Einstellungen speichern“ sie nicht', async () => {
+    await zeige();
+    fireEvent.change(imSlogan().getByLabelText('Französisch'), { target: { value: 'Cuisiner entre amis' } });
+    speichern();
+    await waitFor(() => expect(saveSettings).toHaveBeenCalled());
+    expect(saveEinfuehrungTexte).not.toHaveBeenCalled();
   });
 });

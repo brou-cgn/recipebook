@@ -1,0 +1,185 @@
+import { schritteFuer } from './seiten';
+
+const kochbuchSchritte = (kontext) => schritteFuer('kochbuch', kontext);
+
+const ALLES = { currentUser: { sortCarousel: true }, listen: [{ id: 'familie' }] };
+const schritt = (text, kontext = ALLES) => kochbuchSchritte(kontext).find((s) => s.text === text);
+const seite = (html) => { document.body.innerHTML = html; };
+const pillen = (...eintraege) => eintraege
+  .map(([id, gewaehlt, leer]) => `<button data-sortierung="${id}" aria-selected="${gewaehlt}"${leer ? ' data-leer=""' : ''}>${id}</button>`).join('');
+
+beforeEach(() => {
+  // jsdom kennt keine Maße: Was `data-versteckt` trägt, steht nicht auf der Seite; wo etwas steht, sagen `data-oben` und `data-unten`
+  jest.spyOn(Element.prototype, 'getClientRects').mockImplementation(function rechtecke() {
+    return this.closest('[data-versteckt]') ? [] : [{}];
+  });
+  jest.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function miss() {
+    const top = Number(this.dataset.oben || 0);
+    const bottom = Number(this.dataset.unten || 0);
+    return { top, bottom, left: 0, right: 0, width: 0, height: bottom - top };
+  });
+});
+
+afterEach(() => {
+  jest.restoreAllMocks();
+  document.body.innerHTML = '';
+});
+
+describe('welche Schritte es für jemanden gibt', () => {
+  const texte = (kontext) => kochbuchSchritte(kontext).map((s) => s.text);
+
+  test('alle fünf in der Reihenfolge, die der Eigentümer genannt hat', () => {
+    expect(texte(ALLES)).toEqual(['kochbuchSortieren', 'kochbuchWischen', 'kochbuchListe', 'kochbuchSuche', 'kochbuchFilter']);
+  });
+
+  test('ohne die Funktion „Sortier-Karussell“ für die Rolle fehlt das Sortieren', () => {
+    expect(texte({ ...ALLES, currentUser: { sortCarousel: false } })).toEqual(['kochbuchWischen', 'kochbuchListe', 'kochbuchSuche', 'kochbuchFilter']);
+  });
+
+  test('ohne eigene Liste gibt es unter der Kachel nichts aufzudecken', () => {
+    expect(texte({ ...ALLES, listen: [] })).toEqual(['kochbuchSortieren', 'kochbuchSuche', 'kochbuchFilter']);
+  });
+});
+
+describe('Sortieren', () => {
+  const ziel = () => schritt('kochbuchSortieren').ziel()?.dataset.sortierung;
+
+  test('hebt „Neue Rezepte“ hervor', () => {
+    seite(pillen(['alphabetical', true], ['trending', false], ['newest', false], ['rating', false]));
+    expect(ziel()).toBe('newest');
+  });
+
+  test('kam zuletzt kein Rezept dazu, „Nach Bewertung“: Dort stehen immer alle Rezepte', () => {
+    seite(pillen(['alphabetical', true], ['trending', false], ['newest', false, true], ['rating', false]));
+    expect(ziel()).toBe('rating');
+  });
+
+  test('ist das Kochbuch schon nach „Neue Rezepte“ sortiert, eine andere Sortierung', () => {
+    seite(pillen(['alphabetical', false], ['newest', true], ['rating', false]));
+    expect(ziel()).toBe('rating');
+    seite(pillen(['alphabetical', false], ['newest', false, true], ['rating', true]));
+    expect(ziel()).toBe('alphabetical');
+  });
+
+  test('erledigt, sobald die Pille gewählt ist', () => {
+    seite(pillen(['newest', false]));
+    const { erledigt } = schritt('kochbuchSortieren');
+    const pille = document.querySelector('[data-sortierung]');
+    expect(erledigt(pille)).toBe(false);
+    pille.setAttribute('aria-selected', 'true');
+    expect(erledigt(pille)).toBe(true);
+  });
+
+  test('eine Leiste, die nur für eine andere Bildschirmbreite da ist, zählt nicht', () => {
+    seite(`<div data-versteckt>${pillen(['newest', false])}</div>`);
+    expect(ziel()).toBeUndefined();
+  });
+});
+
+describe('Kachel wischen', () => {
+  const ziel = () => schritt('kochbuchWischen').ziel()?.id;
+
+  test('die erste Kachel, die ganz im Bild steht, unter der Kopfzeile', () => {
+    seite(`
+      <header data-scrollbalken-leiste="oben" data-oben="0" data-unten="60"></header>
+      <div id="angeschnitten" data-einfuehrung="kachel" data-oben="20" data-unten="300"></div>
+      <div id="ganz" data-einfuehrung="kachel" data-oben="320" data-unten="600"></div>
+      <div id="weiter-unten" data-einfuehrung="kachel" data-oben="620" data-unten="900"></div>
+    `);
+    expect(ziel()).toBe('ganz');
+  });
+
+  test('steht keine ganz im Bild, die erste: Die Einführung holt sie dorthin', () => {
+    seite(`
+      <div id="erste" data-einfuehrung="kachel" data-oben="500" data-unten="900"></div>
+      <div id="zweite" data-einfuehrung="kachel" data-oben="920" data-unten="1300"></div>
+    `);
+    expect(ziel()).toBe('erste');
+  });
+
+  test('Kacheln ohne die Markierung zählen nicht (privates Rezept, Rezept in einer eigenen Liste)', () => {
+    seite('<div id="privat" class="recipe-card-swipe-wrapper" data-oben="100" data-unten="300"></div>');
+    expect(ziel()).toBeUndefined();
+  });
+
+  test('ein Schritt zum Wischen, erledigt, sobald das Symbol unter der Kachel freiliegt', () => {
+    seite('<div id="kachel" data-einfuehrung="kachel" data-oben="100" data-unten="300"></div>');
+    const { geste, erledigt } = schritt('kochbuchWischen');
+    const kachel = document.getElementById('kachel');
+    expect(geste).toBe('wischen');
+    expect(erledigt(kachel)).toBe(false);
+    kachel.setAttribute('data-aufgedeckt', '');
+    expect(erledigt(kachel)).toBe(true);
+  });
+});
+
+describe('Liste wählen', () => {
+  const html = (aufgedeckt) => `
+    <div data-einfuehrung="kachel"${aufgedeckt ? ' data-aufgedeckt=""' : ''}>
+      <div class="recipe-card-list-reveal-button">
+        <span class="recipe-card-list-reveal-icon"></span>
+        <select class="recipe-card-list-reveal-select"><option value="">Zu Liste hinzufügen…</option></select>
+      </div>
+    </div>`;
+
+  test('hebt das Symbol der aufgedeckten Kachel hervor; bedient wird die Auswahl, die darüber liegt', () => {
+    seite(html(true));
+    const { ziel, bedienbar, ereignis } = schritt('kochbuchListe');
+    expect(ziel()).toHaveClass('recipe-card-list-reveal-icon');
+    expect(bedienbar(ziel())).toContainElement(document.querySelector('select'));
+    expect(ereignis).toBe('change');
+  });
+
+  test('ohne aufgedeckte Kachel gibt es die Stelle nicht', () => {
+    seite(html(false));
+    expect(schritt('kochbuchListe').ziel()).toBeNull();
+  });
+});
+
+describe('Suche', () => {
+  test('hebt den Such-Knopf hervor; erledigt, sobald die Suche offen ist', () => {
+    seite('<button data-einfuehrung="suche"></button>');
+    const { ziel, erledigt } = schritt('kochbuchSuche');
+    expect(ziel()).toBe(document.querySelector('button'));
+    expect(erledigt()).toBe(false);
+    document.body.insertAdjacentHTML('beforeend', '<div class="mobile-search-overlay"></div>');
+    expect(erledigt()).toBe(true);
+  });
+});
+
+describe('Filter', () => {
+  const suche = (inhalt) => seite(`<div class="mobile-search-overlay" aria-modal="true">${inhalt}</div>`);
+  const kulinarik = (name, gewaehlt = false) => `<button class="mobile-search-cuisine-pill" data-kulinarik="${name}" aria-pressed="${gewaehlt}">${name}</button>`;
+  const kategorie = (name) => `<button class="mobile-search-cuisine-pill" data-speisekategorie="${name}" aria-pressed="false">${name}</button>`;
+  const andere = (name) => `<button class="mobile-search-cuisine-pill" aria-pressed="false">${name}</button>`;
+  const ziel = () => schritt('kochbuchFilter').ziel()?.textContent;
+
+  test('hebt „Italienische Küche“ hervor, das Beispiel des Eigentümers', () => {
+    suche(kategorie('Vorspeisen') + kulinarik('Deutsche Küche') + kulinarik('Italienische Küche'));
+    expect(ziel()).toBe('Italienische Küche');
+  });
+
+  test('gibt es sie nicht oder ist sie schon gewählt, die erste freie Kulinarik', () => {
+    suche(kulinarik('Deutsche Küche') + kulinarik('Thailändische Küche'));
+    expect(ziel()).toBe('Deutsche Küche');
+    suche(kulinarik('Italienische Küche', true) + kulinarik('Thailändische Küche'));
+    expect(ziel()).toBe('Thailändische Küche');
+  });
+
+  test('ohne Kulinarik eine Speisekategorie, aber nie ein Autor oder eine Liste: Eine Liste öffnete eine andere Ansicht', () => {
+    suche(andere('Marc') + andere('Familienrezepte') + kategorie('Hauptspeisen'));
+    expect(ziel()).toBe('Hauptspeisen');
+    suche(andere('Marc') + andere('Familienrezepte'));
+    expect(schritt('kochbuchFilter').ziel()).toBeNull();
+  });
+
+  test('gehört zum Fenster der Suche; erledigt, sobald der Filter gesetzt ist', () => {
+    suche(kulinarik('Italienische Küche'));
+    const { fenster, erledigt } = schritt('kochbuchFilter');
+    const pille = document.querySelector('[data-kulinarik]');
+    expect(document.querySelector('.mobile-search-overlay').matches(fenster)).toBe(true);
+    expect(erledigt(pille)).toBe(false);
+    pille.setAttribute('aria-pressed', 'true');
+    expect(erledigt(pille)).toBe(true);
+  });
+});

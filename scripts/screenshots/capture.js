@@ -477,6 +477,156 @@ async function mitAtelier(page, run) {
   }
 }
 
+// Einführung des Kochbuchs (Onboarding in der App, src/components/einfuehrung/): erscheint am Handy, solange der
+// Onboarding-Testmodus an ist (Admins haben die Berechtigung dazu ohne Eintrag), einmal je Mitglied. „Neue Rezepte“
+// zeigt die letzten 30 Tage, die Testdaten sind älter: Drei Rezepte sind hier frisch, das neueste liegt in keiner
+// Liste. Die Suche bietet eine Kulinarik nur an, wenn sie in den Listen der App steht und ein Rezept sie trägt: Die
+// Spaghetti sind hier „Italienische Küche“ (eine Vorgabe der App) statt „Italienisch“. Jeder Bildschirm geht die
+// Schritte bis zu seinem eigenen; danach ist alles wieder wie in seed.js.
+const EINFUEHRUNG_SCHRITTE = ['sortieren', 'wischen', 'liste', 'suche', 'filter'];
+const EINFUEHRUNG_FRISCH = ['rezept-shakshuka', 'rezept-spargel', 'rezept-aglio-olio'];
+const EINFUEHRUNG_ITALIENISCH = 'rezept-aglio-olio';
+// Alle Seiten mit einer Einführung (src/components/einfuehrung/seiten.js). Die App beginnt auf der Startseite: Liefe dort
+// die Einführung der Küche, käme kein Bildschirm an ihr vorbei zu seiner eigenen Seite.
+const EINFUEHRUNG_SEITEN = ['kueche', 'kochbuch', 'festtafel', 'atelier', 'chefkoch'];
+/** Testmodus an, und nur die Einführung dieser einen Seite steht noch aus */
+async function nurEinfuehrungVon(seite) {
+  await setDoc('appSettings/onboarding', { testmodeActive: true });
+  await patchDoc(`users/${await accountUid()}`, { einfuehrungenGesehen: EINFUEHRUNG_SEITEN.filter((andere) => andere !== seite) });
+}
+async function ohneEinfuehrungen() {
+  await deleteDoc('appSettings/onboarding');
+  await patchDoc(`users/${await accountUid()}`, { einfuehrungenGesehen: undefined });
+}
+/**
+ * Öffnet die App neu, sie beginnt in der Küche. Kein Neuladen: Danach machte sie dort weiter, wo sie war (`bestimmeStart` in
+ * src/app/Hauptapp.js), und stünde das auf der Seite der Einführung, läge diese schon über dem Menü.
+ */
+async function oeffneAppNeu(page) {
+  await page.goto('about:blank');
+  await page.goto(URL, { waitUntil: 'load' });
+  await page.locator('.hamburger-btn').waitFor({ timeout: 30000 });
+  await pause(page, 1200);
+}
+/** Wartet, bis der Rahmen der Einführung bei der Stelle des Schritts angekommen ist */
+async function warteAufSchritt(page, nummer, gesamt) {
+  await page.locator('.seiten-einfuehrung[data-stelle="ja"] .seiten-einfuehrung__fortschritt', { hasText: `Schritt ${nummer} von ${gesamt}` }).waitFor();
+  await pause(page, 500);
+}
+/** Ein Wisch mit dem Finger über die hervorgehobene Stelle, von ihrer Mitte aus */
+async function wischeStelle(page, dx, dy = 0) {
+  const box = await page.locator('[data-zum-dialog]').first().boundingBox();
+  const x = box.x + box.width / 2;
+  const y = box.y + box.height / 2;
+  const cdp = await page.context().newCDPSession(page);
+  const touch = (type, punkte) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: punkte });
+  await touch('touchStart', [{ x, y }]);
+  for (let i = 1; i <= 10; i += 1) await touch('touchMove', [{ x: x + (dx * i) / 10, y: y + (dy * i) / 10 }]);
+  await touch('touchEnd', []);
+}
+// Einführungen der übrigen Seiten: wie man hinkommt, die Schritte, was das Mitglied in jedem tut, damit der nächste kommt, und
+// was danach wieder wie in seed.js sein muss
+const SEITEN_EINFUEHRUNGEN = {
+  // Die App beginnt in der Küche
+  kueche: {
+    oeffne: async () => {},
+    schritte: ['karussell', 'leiste'],
+    weiter: [(page) => wischeStelle(page, -140)],
+  },
+  // Das Testkonto hat keine Favoriten: Nach dem ersten Tipp steht die Festtafel leer da
+  festtafel: {
+    oeffne: (page) => openMenuItem(page, 'Festtafel'),
+    schritte: ['favoriten', 'alle', 'menue'],
+    weiter: [
+      (page) => page.locator('[data-einfuehrung="festtafel-favoriten"]').click(),
+      (page) => page.locator('[data-einfuehrung="festtafel-favoriten"]').click(),
+    ],
+  },
+  // Über das Menü: Der Reiter der unteren Leiste zeigte im Testmodus zuerst das Swipe-Training. Der Wisch nach rechts parkt
+  // die oberste Karte wirklich, sie steht danach in „Meine Auswahl“.
+  atelier: {
+    oeffne: (page) => openMenuItem(page, 'Kochatelier'),
+    schritte: ['stapel', 'auswahl', 'zurueck', 'filter'],
+    weiter: [
+      (page) => wischeStelle(page, 160),
+      (page) => page.locator('[data-einfuehrung="atelier-auswahl"]').click(),
+      (page) => page.locator('[data-einfuehrung="atelier-auswahl"]').click(),
+    ],
+    danach: async () => {
+      const uid = await accountUid();
+      for (const id of ['rezept-aglio-olio', 'rezept-thai-curry']) await deleteDoc(`recipeSwipeFlags/${uid}_inspiration_${id}`);
+    },
+  },
+  chefkoch: {
+    oeffne: (page) => openMenuItem(page, 'Chefkoch & mehr'),
+    schritte: ['zeitleiste', 'zu', 'profil'],
+    weiter: [
+      (page) => page.locator('[data-einfuehrung="chefkoch-kochbuch"]').click(),
+      (page) => page.locator('[data-einfuehrung="chefkoch-kochbuch"]').click(),
+    ],
+  },
+};
+async function mitEinfuehrungDer(page, seite, schritt, run) {
+  const { oeffne, schritte, weiter, danach } = SEITEN_EINFUEHRUNGEN[seite];
+  try {
+    await nurEinfuehrungVon(seite);
+    await oeffneAppNeu(page);
+    await oeffne(page);
+    const ziel = schritte.indexOf(schritt);
+    for (let i = 0; i <= ziel; i += 1) {
+      await warteAufSchritt(page, i + 1, schritte.length);
+      if (i < ziel) await weiter[i](page);
+    }
+    await run();
+  } finally {
+    await ohneEinfuehrungen();
+    await danach?.();
+  }
+}
+async function mitEinfuehrung(page, bis, run) {
+  const vorher = {};
+  for (const id of EINFUEHRUNG_FRISCH) vorher[id] = (await getDoc(`recipes/${id}`)).fields.createdAt.stringValue;
+  const kulinarik = (await getDoc(`recipes/${EINFUEHRUNG_ITALIENISCH}`)).fields.kulinarik.arrayValue.values.map((wert) => wert.stringValue);
+  const wische = async () => {
+    const box = await page.locator('[data-einfuehrung="kachel"][data-zum-dialog] .recipe-card').boundingBox();
+    // Unterhalb des Bildes, wie in „kochbuch-karte-aufgedeckt“
+    const x = box.x + 40;
+    const y = box.y + box.height - 30;
+    const cdp = await page.context().newCDPSession(page);
+    const touch = (type, punkte) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: punkte });
+    await touch('touchStart', [{ x, y }]);
+    for (let i = 1; i <= 10; i += 1) await touch('touchMove', [{ x: x + i * 12, y }]);
+    await touch('touchEnd', []);
+  };
+  // Was das Mitglied in jedem Schritt tut, damit der nächste kommt
+  const weiter = [
+    () => page.locator('[data-sortierung="newest"]').click(),
+    wische,
+    () => page.locator('[data-aufgedeckt] .recipe-card-list-reveal-select').selectOption({ label: 'Familienrezepte' }, { force: true }),
+    () => page.locator('[data-einfuehrung="suche"]').click(),
+  ];
+  try {
+    await nurEinfuehrungVon('kochbuch');
+    for (const [i, id] of EINFUEHRUNG_FRISCH.entries()) {
+      await patchDoc(`recipes/${id}`, { createdAt: new Date(Date.now() - (i + 1) * 86400000).toISOString() });
+    }
+    await patchDoc(`recipes/${EINFUEHRUNG_ITALIENISCH}`, { kulinarik: ['Italienische Küche'] });
+    await oeffneAppNeu(page);
+    await openMenuItem(page, 'Kochbuch');
+    const ziel = EINFUEHRUNG_SCHRITTE.indexOf(bis);
+    for (let i = 0; i <= ziel; i += 1) {
+      await warteAufSchritt(page, i + 1, 5);
+      if (i < ziel) await weiter[i]();
+    }
+    await run();
+  } finally {
+    await ohneEinfuehrungen();
+    for (const id of EINFUEHRUNG_FRISCH) await patchDoc(`recipes/${id}`, { createdAt: vorher[id] });
+    await patchDoc(`recipes/${EINFUEHRUNG_ITALIENISCH}`, { kulinarik });
+    await patchDoc('groups/familie', { recipeIds: ['rezept-linsensuppe', 'rezept-apfelkuchen'] });
+  }
+}
+
 // Buchstabenleiste der alphabetischen Rezeptübersicht (Rückmeldung 18.12.2026): erscheint erst ab 10 Rezepten
 // (RecipeList.js, BUCHSTABENLEISTE_AB), die Testdaten haben sechs. Fünf weitere nur für „kochbuch-buchstabenleiste“;
 // danach sind die Rezepte wieder wie in seed.js.
@@ -840,6 +990,20 @@ const SCREENS = [
       await shot();
     },
   },
+  // Einführung des Kochbuchs, Schritt für Schritt (Onboarding in der App, 31.12.2026): Der Rest der Seite ist
+  // abgedunkelt und unscharf, die Stelle scharf im Rahmen, die Karte mit dem Satz steht daneben. Sortier-Pille,
+  // Kachel mit Wisch-Hinweis, freigelegtes Symbol, Such-Knopf, Filter-Pille im Suchfenster
+  ...EINFUEHRUNG_SCHRITTE.map((schritt) => ({
+    name: `kochbuch-einfuehrung-${schritt}`,
+    variants: ['handy-hell', 'handy-dunkel'],
+    run: (page, shot) => mitEinfuehrung(page, schritt, shot),
+  })),
+  // Einführungen der übrigen Seiten, je Schritt ein Bildschirm (`kueche-einfuehrung-karussell`, …)
+  ...Object.entries(SEITEN_EINFUEHRUNGEN).flatMap(([seite, { schritte }]) => schritte.map((schritt) => ({
+    name: `${seite}-einfuehrung-${schritt}`,
+    variants: ['handy-hell', 'handy-dunkel'],
+    run: (page, shot) => mitEinfuehrungDer(page, seite, schritt, shot),
+  }))),
   // Rezept aus der Liste nehmen, zu der es über groupId fest gehört (Tech-Check S40): Rückfrage vor dem
   // Veröffentlichen; wer es nicht darf (hier: fremdes Rezept in fremder Liste, gelesen als Mitglied mit
   // Rolle edit), liest stattdessen den Hinweis der App (HinweisAnzeige)
@@ -1850,6 +2014,24 @@ const SCREENS = [
       await page.locator('.favicon-preview').nth(1).waitFor();
       await page.locator('.favicon-image-section').first().scrollIntoViewIfNeeded();
       await pause(page, 700);
+      await shot();
+    },
+  },
+  {
+    // Sätze der Einführungen einrichten (Vorhaben Onboarding, regeln.md R6): die Schritte des Kochbuchs aufgeklappt, ein Satz ist
+    // eingetragen, in den anderen Feldern steht grau die Vorgabe der App
+    name: 'einstellungen-einfuehrung-saetze',
+    run: async (page, shot) => {
+      await openMenuItem(page, 'Einstellungen');
+      const saetze = page.locator('.einfuehrung-texte');
+      await saetze.waitFor();
+      // Jede Seite hat ihren eigenen „Schritt 1“
+      const kochbuch = saetze.locator('details').filter({ has: page.locator('summary', { hasText: 'Kochbuch' }) });
+      await kochbuch.locator('summary').click();
+      await kochbuch.getByRole('group', { name: 'Schritt 1' }).getByLabel('Deutsch').fill('Mit „{name}“ siehst du zuerst, was neu ist.');
+      await saetze.scrollIntoViewIfNeeded();
+      await saetze.evaluate((el) => window.scrollBy(0, el.getBoundingClientRect().top - 90));
+      await pause(page, 500);
       await shot();
     },
   },
@@ -3248,4 +3430,5 @@ if (require.main === module) {
   });
 }
 
-module.exports = { SCREENS, VARIANTS, main };
+// Anmeldung, Dev-Server und der Ablauf der Linsensuppe auch für die Videos (scripts/videos/)
+module.exports = { SCREENS, VARIANTS, main, login, startVite, stopVite, assertPortFree, waitForServer, ablaufprofilLinsensuppe };

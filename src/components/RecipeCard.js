@@ -6,7 +6,7 @@ import './RecipeList.css';
 import RecipeImageCarousel from './RecipeImageCarousel';
 import RecipeRating from './RecipeRating';
 import ConfirmDialog from './ConfirmDialog';
-import { isBase64Image } from '../utils/imageUtils';
+import { isBase64Image } from '../utils/bildArt';
 import { useListenwerte, useRezeptTitel, useTexte } from '../contexts/SpracheContext';
 import kochbuchTexte from '../i18n/texte/kochbuch';
 import useListenName from '../hooks/useListenName';
@@ -67,6 +67,10 @@ const RecipeCard = memo(function RecipeCard({ recipe, onClick, isFavorite, favor
   const [herausnehmenAus, setHerausnehmenAus] = useState(null);
 
   const hasSwipeAction = Boolean(privateLists && privateLists.length > 0);
+  // Für die Einführung des Kochbuchs (components/einfuehrung/kochbuch.js): eine Kachel, bei der jede Liste der Auswahl das Rezept
+  // einfach aufnimmt. Ein privates Rezept bleibt in seiner Liste, und liegt es schon in einer Liste, nähme die Auswahl es dort wieder
+  // heraus (mit Rückfrage, wenn es fest zu ihr gehört): Das soll in einer Einführung nicht geschehen.
+  const freiWaehlbar = hasSwipeAction && recipe.isPrivate !== true && !privateLists.some((list) => liegtInListe(recipe, list));
   // Langer Druck und Wischen teilen sich die Berührung: Wischen oder Scrollen bewegt den Finger um mehr
   // als 10 px, das bricht den langen Druck ab (useLangerDruck)
   const druck = langerDruck ? langerDruck.binden(recipe) : null;
@@ -228,9 +232,12 @@ const RecipeCard = memo(function RecipeCard({ recipe, onClick, isFavorite, favor
 
   return (
     // data-buchstabenanker: erste Karte ihres Anfangsbuchstabens, Sprungziel der Buchstabenleiste (Buchstabenleiste.js)
+    // data-einfuehrung, data-aufgedeckt: Daran erkennt die Einführung des Kochbuchs die Kachel und dass ihr Symbol freiliegt
     <div
       className={`recipe-card-swipe-wrapper${swipeOffset > 0 ? ' recipe-card-swipe-wrapper--verschoben' : ''}${langerDruck ? ' recipe-card-swipe-wrapper--vorschau' : ''}`}
       data-buchstabenanker={buchstabenAnker}
+      data-einfuehrung={freiWaehlbar ? 'kachel' : undefined}
+      data-aufgedeckt={swipeRevealed ? '' : undefined}
     >
       {privateLists && privateLists.length > 0 && (
         <div className="recipe-card-list-reveal-button" aria-label={t('zuListe')}>

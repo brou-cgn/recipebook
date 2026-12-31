@@ -31,10 +31,12 @@ import useNavigation, { ohneRezept } from './useNavigation';
 import usePushAnmeldung from './usePushAnmeldung';
 import useRezeptAktionen from './useRezeptAktionen';
 import useRezeptformular from './useRezeptformular';
+import useSeitenEinfuehrung from './useSeitenEinfuehrung';
 import useTutorialFormular from './useTutorialFormular';
 import useUngespeicherteEingaben from './useUngespeicherteEingaben';
 import useWiederherstellung from './useWiederherstellung';
 
+const Einfuehrung = lazy(() => import('../components/einfuehrung/Einfuehrung'));
 const PasswordChangeModal = lazy(() => import('../components/PasswordChangeModal'));
 const UniversalImportModal = lazy(() => import('../components/UniversalImportModal'));
 
@@ -102,6 +104,18 @@ export default function Hauptapp({ anmeldung, startlinks, weiterImKochbuch, onSt
   useEffect(() => {
     if (startBereit) onStartBereit();
   }, [startBereit, onStartBereit]);
+
+  // Welche Seite mit einer Einführung gerade offen dasteht (components/einfuehrung/seiten.js). Jede beginnt erst, wenn ihre Seite geladen
+  // ist. Die des Kochbuchs gilt dem Kochbuch selbst, nicht einer Liste oder den saisonalen Rezepten in derselben Ansicht. Die des
+  // Ateliers wartet, bis dessen eigene Einführung davor durch ist (Swipe-Training, AtelierEinfuehrung.js).
+  const offeneSeite = [
+    ['kueche', aufStartseite && startBereit],
+    ['kochbuch', nav.kochbuchSichtbar && currentView === 'recipes' && !filter.activePrivateListId && daten.recipesLoaded],
+    ['festtafel', nav.bereichSichtbar && currentView === 'menus' && daten.menusLoaded],
+    ['atelier', nav.bereichSichtbar && currentView === 'tagesmenu' && atelier.einfuehrung === null],
+    ['chefkoch', nav.bereichSichtbar && currentView === 'kueche' && !nav.isKuechePersonalDataOpen],
+  ].find(([, offen]) => offen)?.[0] ?? null;
+  const einfuehrung = useSeitenEinfuehrung({ currentUser, aendereNutzer, testmodus: atelier.testmodus, seite: offeneSeite });
 
   const headerRef = useRef(null);
   const [headerVisible, setHeaderVisible] = useState(true);
@@ -230,6 +244,18 @@ export default function Hauptapp({ anmeldung, startlinks, weiterImKochbuch, onSt
             />
           )}
           <AtelierEinfuehrung atelier={atelier} />
+          {einfuehrung.seite && (
+            <Suspense fallback={null}>
+              <Einfuehrung
+                key={einfuehrung.seite}
+                seite={einfuehrung.seite}
+                currentUser={currentUser}
+                listen={daten.assignableLists}
+                menues={daten.menus}
+                onEnde={einfuehrung.beende}
+              />
+            </Suspense>
+          )}
           {rezeptformular.rueckfrage}
           <UndoLeisten banners={eingaben.banners} onUndo={eingaben.undoDelete} />
         </div>

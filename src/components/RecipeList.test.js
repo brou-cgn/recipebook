@@ -1135,6 +1135,25 @@ describe('RecipeList - SortCarousel persistence', () => {
 
     expect(sessionStorage.getItem(SORT_STORAGE_KEY)).toBe('alphabetical');
   });
+
+  test('sagt der Einführung des Kochbuchs, ob „Neue Rezepte“ gerade ein Rezept zeigt, und welcher Knopf die Suche öffnet', () => {
+    const zeige = (createdAt) => (
+      <RecipeList
+        recipes={[{ id: '1', title: 'Recipe A', createdAt }]}
+        onSelectRecipe={() => {}}
+        onAddRecipe={() => {}}
+        currentUser={userWithPermission}
+      />
+    );
+    const neue = () => screen.getByRole('tab', { name: 'Neue Rezepte' });
+    const { rerender } = render(zeige('2020-01-01T00:00:00.000Z'));
+    expect(neue()).toHaveAttribute('data-leer');
+    expect(neue()).toHaveAttribute('data-sortierung', 'newest');
+    expect(document.querySelector('[data-einfuehrung="suche"]')).toHaveClass('filter-button');
+
+    rerender(zeige(new Date().toISOString()));
+    expect(neue()).not.toHaveAttribute('data-leer');
+  });
 });
 
 describe('RecipeList - Filter Button Visibility', () => {

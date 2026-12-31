@@ -30,6 +30,8 @@ module.exports = {
         // Auswege des Abendplaners: fertig und getestet, die Oberfläche kommt mit Paket 10, PR 4 (docs/vorhaben/abendplaner.md)
         'src/utils/ablauf/auswege.js!',
         'src/**/*.test.js', 'scripts/*.js', 'scripts/screenshots/*.js', 'config/*.js', 'config/jest/*.js',
+        // Videos (scripts/videos/run.sh): die beiden Befehle und die Drehbücher, die dreh.js nach Namen lädt
+        'scripts/videos/{dreh,demoDaten}.js', 'scripts/videos/filme/*.js',
       ],
       project: ['src/**/*.js!', 'scripts/**/*.js', 'config/**/*.js', '!src/**/__fixtures__/**!', '!src/test-utils.js!', '!src/setupTests.js!'],
       // Playwright bringt die Umgebung mit, in der die Bildschirmfotos entstehen (scripts/screenshots/run.sh), puppeteer-core

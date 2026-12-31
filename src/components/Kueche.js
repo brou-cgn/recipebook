@@ -158,10 +158,10 @@ function EventCalibrationBarChart({ snapshots }) {
  * Überschrift; sein Klickbereich deckt per ::after die ganze Kachel ab. Der Inhalt (Zahlen)
  * beschreibt den Knopf (aria-describedby), Diagramme sind nur Schmuck.
  */
-function Kachel({ art, titel, onOeffnen, testId, breit = false, ausgeklappt, steuert, zusatz, children }) {
+function Kachel({ art, titel, onOeffnen, testId, breit = false, ausgeklappt, steuert, zusatz, stelle, children }) {
   const inhaltId = useId();
   return (
-    <div className={`kueche-tile kueche-tile--${art}${breit ? ' kueche-tile--breit' : ''}`} data-testid={testId}>
+    <div className={`kueche-tile kueche-tile--${art}${breit ? ' kueche-tile--breit' : ''}`} data-testid={testId} data-einfuehrung={stelle}>
       <div className="kueche-tile__kopf">
         <h3 className="kueche-tile__titel">
           <button
@@ -417,7 +417,7 @@ function Kueche({ followRequestCount = 0, recipes, menus = [], groups = [], onSe
             <h2>{tB('chefkochUndMehr')}</h2>
           </div>
           <div className="kueche-raster">
-            <div className="kueche-tile kueche-tile--chefkoch kueche-profil">
+            <div className="kueche-tile kueche-tile--chefkoch kueche-profil" data-einfuehrung="chefkoch-profil">
               <MitgliedFoto
                 // Gäste haben kein Profil und dürfen Profilfotos nicht lesen
                 userId={currentUser?.isGuest ? undefined : currentUser?.id}
@@ -448,6 +448,7 @@ function Kueche({ followRequestCount = 0, recipes, menus = [], groups = [], onSe
             <Kachel
               art="meinkochbuch"
               breit
+              stelle="chefkoch-kochbuch"
               titel={t('meinKochbuch')}
               onOeffnen={() => setShowTimeline(prev => !prev)}
               ausgeklappt={showTimeline}

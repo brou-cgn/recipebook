@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import KnopfSymbol from '../icons/KnopfSymbol';
 import StarIcon from '../icons/StarIcon';
 import { rezeptBilderGeordnet } from '../../utils/rezeptBilder';
@@ -44,11 +44,18 @@ function stilDahinter(tiefe, { fortschritt, rueckenNach }) {
  * @param {Array<object>} props.recipes - alle Rezepte
  */
 export default function Stapel({ karten, nurNochEine, onStimme, anzeige, recipes }) {
-  const wisch = useWischkarte(karten, (recipe, richtung) => onStimme(recipe, STIMMEN[richtung]));
+  // Wie oft hier schon abgestimmt wurde: Daran liest die Einführung der Seite ab, dass eine Karte gewischt ist (einfuehrung/atelier.js)
+  const [gestimmt, setGestimmt] = useState(0);
+  const wisch = useWischkarte(karten, (recipe, richtung) => {
+    setGestimmt((bisher) => bisher + 1);
+    onStimme(recipe, STIMMEN[richtung]);
+  });
   const zeichen = wisch.zeichen && ZEICHEN[wisch.zeichen.richtung];
 
   return (
-    <div className="tagesmenu-stack">
+    <div className="tagesmenu-stack" data-einfuehrung="stapel" data-gestimmt={gestimmt}>
+      {/* Der Platz der obersten Karte bis über die untere Leiste: Die Karte bewegt sich beim Wischen, der Rahmen der Einführung nicht */}
+      <div className="tagesmenu-card-platz" data-einfuehrung="stapel-karte" aria-hidden="true" />
       {/* Von hinten nach vorn, damit die oberste Karte auch im Dokument zuletzt kommt */}
       {wisch.karten.slice(0, nurNochEine ? 1 : SICHTBAR).map((recipe, tiefe) => {
         const oben = tiefe === 0;

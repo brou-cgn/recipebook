@@ -122,6 +122,7 @@ export default function useAppDaten(currentUser) {
     recipesLoaded: rezepte.geladen,
     tutorials: tutorials.daten,
     menus: menus.daten,
+    menusLoaded: menus.geladen,
     groups,
     setGroups: listen.setDaten,
     groupsLoading: !listen.geladen,

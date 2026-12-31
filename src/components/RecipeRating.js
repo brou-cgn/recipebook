@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import './RecipeRating.css';
 import { getUserRating } from '../utils/recipeRatings';
 import useButtonIcons from '../hooks/useButtonIcons';
-import { isBase64Image } from '../utils/imageUtils';
+import { isBase64Image } from '../utils/bildArt';
 import { useSprache, useTexte } from '../contexts/SpracheContext';
 import { formatiereZahl } from '../i18n/format';
 import bewertungTexte from '../i18n/texte/bewertung';

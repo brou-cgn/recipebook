@@ -139,6 +139,7 @@ function MenuList({ menus, recipes, onSelectMenu, onAddMenu, currentUser, allUse
               <div
                 key={menu.id}
                 className="menu-card"
+                data-einfuehrung="festtafel-menue"
                 onClick={() => onSelectMenu(menu)}
               >
                 {(() => {
@@ -198,6 +199,7 @@ function MenuList({ menus, recipes, onSelectMenu, onAddMenu, currentUser, allUse
       {onAddMenu && (
         <button
           className={`add-menu-fab-button ${addPressed ? 'pressed' : ''}`}
+          data-einfuehrung="festtafel-neu"
           onClick={onAddMenu}
           onTouchStart={() => setAddPressed(true)}
           onTouchEnd={() => setAddPressed(false)}
@@ -217,6 +219,8 @@ function MenuList({ menus, recipes, onSelectMenu, onAddMenu, currentUser, allUse
       )}
       <button
         className={`menu-favorites-filter-button ${showFavoritesOnly ? 'active' : ''} ${favPressed ? 'pressed' : ''}`}
+        data-einfuehrung="festtafel-favoriten"
+        data-gewaehlt={showFavoritesOnly ? 'ja' : 'nein'}
         onClick={() => setShowFavoritesOnly(!showFavoritesOnly)}
         onTouchStart={() => setFavPressed(true)}
         onTouchEnd={() => setFavPressed(false)}

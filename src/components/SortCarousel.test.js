@@ -25,6 +25,13 @@ describe('SortCarousel', () => {
     expect(inactiveItem).not.toHaveClass('sort-carousel-item--active');
   });
 
+  test('sagt der Einführung des Kochbuchs, welche Pille welche Sortierung ist und welche gerade kein Rezept zeigt', () => {
+    render(<SortCarousel activeSort="alphabetical" onSortChange={() => {}} leer={['newest']} />);
+    expect(screen.getAllByRole('tab').map((pille) => pille.dataset.sortierung)).toEqual(SORT_OPTIONS.map((o) => o.id));
+    expect(screen.getByRole('tab', { name: 'Neue Rezepte' })).toHaveAttribute('data-leer');
+    expect(screen.getByRole('tab', { name: 'Nach Bewertung' })).not.toHaveAttribute('data-leer');
+  });
+
   test('clicking an option selects it directly', () => {
     const handleChange = jest.fn();
     render(<SortCarousel activeSort="alphabetical" onSortChange={handleChange} />);

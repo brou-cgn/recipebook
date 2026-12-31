@@ -29,6 +29,7 @@ jest.mock('./components/Startseite', () => function MockStartseite(props) {
       <button type="button" onClick={() => props.onViewChange?.('groups')}>startseite-go-groups</button>
       <button type="button" onClick={() => props.onOpenSeasonalRecipes?.()}>startseite-go-seasonal</button>
       {props.onAddRecipe && <button type="button" onClick={() => props.onAddRecipe()}>startseite-add-recipe</button>}
+      <button type="button" onClick={() => props.onCarouselsLoadedChange?.(true)}>startseite-geladen</button>
       <button
         type="button"
         onClick={() => props.onViewChange?.('appCalls', {
@@ -270,9 +271,21 @@ jest.mock('./utils/userManagement', () => ({
   getRolePermissions: jest.fn(() => Promise.resolve({})),
   ROLE_PERMISSIONS_DEFAULT: {},
   saveFcmToken: () => Promise.resolve(),
+  merkeEinfuehrungGesehen: jest.fn(),
 }));
 
-const { getRolePermissions: mockGetRolePermissions, canEditMenu: mockCanEditMenu } = jest.requireMock('./utils/userManagement');
+const {
+  getRolePermissions: mockGetRolePermissions, canEditMenu: mockCanEditMenu, merkeEinfuehrungGesehen: mockMerkeEinfuehrungGesehen,
+} = jest.requireMock('./utils/userManagement');
+
+// Die Einführung einer Seite selbst prüft components/einfuehrung/; hier zählt, wann die App sie zeigt
+jest.mock('./components/einfuehrung/Einfuehrung', () => function MockEinfuehrung({ seite, menues, onEnde }) {
+  return (
+    <div data-testid="einfuehrung" data-seite={seite} data-menues={menues.length}>
+      <button type="button" onClick={() => onEnde('fertig')}>einfuehrung-fertig</button>
+    </div>
+  );
+});
 const { subscribeToRecipes: mockSubscribeToRecipes } = jest.requireMock('./utils/recipeFirestore');
 const { subscribeToGroups: mockSubscribeToGroups } = jest.requireMock('./utils/groupFirestore');
 const { subscribeToMenus: mockSubscribeToMenus, updateMenuPortionCount: mockUpdateMenuPortionCount } = jest.requireMock('./utils/menuFirestore');
@@ -1407,6 +1420,128 @@ describe('App authentication view handling', () => {
         klicke('go-recipes'); // noch einmal derselbe Bereich
         expect(window.scrollY).toBe(0);
       });
+    });
+  });
+
+  describe('Einführungen der Seiten (Onboarding in der App)', () => {
+    const anna = { id: 'user-einfuehrung', vorname: 'Anna', role: 'user' };
+    const breite = window.innerWidth;
+    const starte = async ({ testmodus = true, berechtigt = true, handy = true, startseite = false, profil = {} } = {}) => {
+      mockGetOnboardingTestmodeActive.mockResolvedValue(testmodus);
+      mockGetRolePermissions.mockResolvedValue({ user: { onboardingTestmode: berechtigt, startseite } });
+      mockMerkeEinfuehrungGesehen.mockResolvedValue();
+      mockSubscribeToRecipes.mockImplementation((melde) => {
+        melde([{ id: 'recipe-1', title: 'Recipe 1' }]);
+        return () => {};
+      });
+      // Die Listen sind da: Die Startseite gilt erst dann als geladen
+      mockSubscribeToGroups.mockImplementation((_userId, melde) => {
+        melde([]);
+        return () => {};
+      });
+      window.innerWidth = handy ? 390 : 1280;
+      window.matchMedia = jest.fn().mockImplementation((query) => ({
+        matches: handy && query === '(pointer: coarse)', media: query, addEventListener: jest.fn(), removeEventListener: jest.fn(),
+      }));
+      mockAngemeldet = { ...anna, ...profil };
+      render(<App />);
+      await screen.findByTestId(startseite ? 'startseite-view' : 'recipe-list-view');
+      // Der Testmodus ist geladen und angekommen
+      await waitFor(() => expect(mockGetOnboardingTestmodeActive).toHaveBeenCalled());
+      await act(async () => {});
+    };
+    afterEach(() => { window.innerWidth = breite; });
+
+    test('erscheint beim ersten Öffnen des Kochbuchs; beendet, gilt sie als gesehen und ist weg', async () => {
+      await starte();
+      expect(await screen.findByTestId('einfuehrung')).toHaveAttribute('data-seite', 'kochbuch');
+
+      fireEvent.click(screen.getByRole('button', { name: 'einfuehrung-fertig' }));
+      expect(screen.queryByTestId('einfuehrung')).not.toBeInTheDocument();
+      expect(mockMerkeEinfuehrungGesehen).toHaveBeenCalledWith('user-einfuehrung', 'kochbuch');
+    });
+
+    test.each([
+      ['der Onboarding-Testmodus ist aus (Einstellungen › Allgemein)', { testmodus: false }],
+      ['der Rolle fehlt die Berechtigung „Onboarding-Testmodus“', { berechtigt: false }],
+      ['am Rechner', { handy: false }],
+      ['das Mitglied hat sie schon gesehen', { profil: { einfuehrungenGesehen: ['kochbuch'] } }],
+    ])('erscheint nicht: %s', async (_warum, lage) => {
+      // Der Baustein ist da schon geladen: Fehlt er hier, dann nicht, weil er noch unterwegs wäre
+      await starte();
+      expect(await screen.findByTestId('einfuehrung')).toBeInTheDocument();
+      cleanup();
+
+      await starte(lage);
+      expect(screen.queryByTestId('einfuehrung')).not.toBeInTheDocument();
+    });
+
+    test('jede Seite hat ihre eigene: auf der Startseite die der Küche, sobald die Seite geladen ist, im Kochbuch danach dessen', async () => {
+      await starte({ startseite: true });
+      expect(screen.queryByTestId('einfuehrung')).not.toBeInTheDocument();
+      fireEvent.click(screen.getByRole('button', { name: 'startseite-geladen' }));
+      expect(await screen.findByTestId('einfuehrung')).toHaveAttribute('data-seite', 'kueche');
+      fireEvent.click(screen.getByRole('button', { name: 'einfuehrung-fertig' }));
+      expect(screen.queryByTestId('einfuehrung')).not.toBeInTheDocument();
+      expect(mockMerkeEinfuehrungGesehen).toHaveBeenCalledWith('user-einfuehrung', 'kueche');
+      mockMerkeEinfuehrungGesehen.mockClear();
+
+      fireEvent.click(screen.getByRole('button', { name: 'go-recipes' }));
+      expect(await screen.findByTestId('einfuehrung')).toHaveAttribute('data-seite', 'kochbuch');
+      // In einem Rezept ist das Kochbuch nicht zu sehen: Die Einführung wartet, als gesehen gilt sie nicht
+      fireEvent.click(screen.getByRole('button', { name: 'open-recipe' }));
+      expect(await screen.findByTestId('recipe-detail-view')).toBeInTheDocument();
+      expect(screen.queryByTestId('einfuehrung')).not.toBeInTheDocument();
+      expect(mockMerkeEinfuehrungGesehen).not.toHaveBeenCalled();
+    });
+
+    test('die der Festtafel beginnt, sobald die Menüs geladen sind: Von ihnen hängt ab, welche Schritte es gibt', async () => {
+      let meldeMenues;
+      mockSubscribeToMenus.mockImplementation((_uid, _admin, melde) => {
+        meldeMenues = melde;
+        return () => {};
+      });
+      await starte({ startseite: true, profil: { einfuehrungenGesehen: ['kueche'] } });
+      fireEvent.click(within(screen.getByRole('navigation', { name: 'Hauptnavigation' })).getByRole('button', { name: 'Festtafel' }));
+      expect(await screen.findByTestId('menu-list-view')).toBeInTheDocument();
+      expect(screen.queryByTestId('einfuehrung')).not.toBeInTheDocument();
+
+      await act(async () => { meldeMenues([{ id: 'menu-1', title: 'Menu 1' }]); });
+      const einfuehrung = await screen.findByTestId('einfuehrung');
+      expect(einfuehrung).toHaveAttribute('data-seite', 'festtafel');
+      expect(einfuehrung).toHaveAttribute('data-menues', '1');
+    });
+
+    test('die von „Chefkoch & mehr“ zeigt die Kacheln: Stehen die persönlichen Daten da, wartet sie', async () => {
+      await starte({ startseite: true, profil: { einfuehrungenGesehen: ['kueche'] } });
+      fireEvent.click(within(screen.getByRole('navigation', { name: 'Hauptnavigation' })).getByRole('button', { name: 'Chefkoch' }));
+      expect(await screen.findByTestId('kueche-view')).toBeInTheDocument();
+      expect(await screen.findByTestId('einfuehrung')).toHaveAttribute('data-seite', 'chefkoch');
+
+      fireEvent.click(screen.getByRole('button', { name: 'open-personal-data' }));
+      expect(screen.queryByTestId('einfuehrung')).not.toBeInTheDocument();
+      expect(mockMerkeEinfuehrungGesehen).not.toHaveBeenCalled();
+
+      fireEvent.click(screen.getByRole('button', { name: 'close-personal-data' }));
+      expect(await screen.findByTestId('einfuehrung')).toHaveAttribute('data-seite', 'chefkoch');
+    });
+
+    test('die des Kochateliers wartet, bis dessen eigene Einführung davor durch ist (Swipe-Training)', async () => {
+      await starte({ startseite: true, profil: { einfuehrungenGesehen: ['kueche'] } });
+      fireEvent.click(within(screen.getByRole('navigation', { name: 'Hauptnavigation' })).getByRole('button', { name: 'Atelier' }));
+      expect(await screen.findByRole('dialog', { name: 'Atelier Onboarding' })).toBeInTheDocument();
+      fireEvent.click(screen.getByRole('button', { name: 'Weiter' }));
+      expect(await screen.findByTestId('atelier-category-selection-view')).toBeInTheDocument();
+      fireEvent.click(screen.getByRole('button', { name: 'Kochatelier öffnen' }));
+      expect(await screen.findByRole('dialog', { name: 'Swipe-Training' })).toBeInTheDocument();
+      expect(screen.queryByTestId('einfuehrung')).not.toBeInTheDocument();
+
+      swipeTrainerRight();
+      swipeTrainerLeft();
+      swipeTrainerUp();
+      swipeTrainerLeft();
+      expect(await screen.findByTestId('tagesmenu-view')).toBeInTheDocument();
+      expect(await screen.findByTestId('einfuehrung')).toHaveAttribute('data-seite', 'atelier');
     });
   });
 

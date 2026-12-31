@@ -26,6 +26,8 @@ const SCHREIBWEGE = {
   'Menü merken (setzeMenueFavorit)': { favoriteMenus: arrayUnion('m1') },
   'Rezept angelegt (addRecipe)': { recipe_count: increment(1) },
   'Rezept gelöscht (deleteRecipe)': { recipe_count: increment(-1) },
+  'Einführung gesehen (merkeEinfuehrungGesehen)': { einfuehrungenGesehen: arrayUnion('kochbuch') },
+  'Einführungen wieder zeigen (vergissEinfuehrungen)': { einfuehrungenGesehen: [] },
 };
 
 // Schreiben nur Admins oder Cloud Functions
@@ -74,6 +76,14 @@ test('eigenes Profil: der verlangte Passwortwechsel lässt sich abhaken, aber ni
   await seed(env, (db) => db.doc('users/reader').update({ requiresPasswordChange: true }));
   await assertFails(mitglied('reader').doc('users/reader').update({ requiresPasswordChange: entfernen() }));
   await assertSucceeds(mitglied('reader').doc('users/reader').update({ requiresPasswordChange: false }));
+});
+
+test('eigenes Profil: gesehene Einführungen sind eine kurze Liste, nichts anderes', async () => {
+  const lang = Array.from({ length: 51 }, (_, i) => `seite${i}`);
+  for (const wert of ['kochbuch', { kochbuch: true }, true, lang]) {
+    await assertFails(mitglied('reader').doc('users/reader').update({ einfuehrungenGesehen: wert }));
+  }
+  await assertSucceeds(mitglied('reader').doc('users/reader').update({ einfuehrungenGesehen: lang.slice(0, 50) }));
 });
 
 test('eigenes Profil: die Adresse ist nur die der Anmeldung', async () => {

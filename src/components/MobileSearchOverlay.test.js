@@ -54,6 +54,23 @@ function renderOverlay(props = {}) {
   );
 }
 
+describe('MobileSearchOverlay – Markierungen für die Einführung des Kochbuchs', () => {
+  test('Kulinarik und Speisekategorien sagen, was sie filtern; Autoren und Listen in derselben Reihe nicht', () => {
+    renderOverlay({
+      recipes: [{ id: '1', title: 'Pizza', kulinarik: ['Italienische Küche'], speisekategorie: ['Hauptspeisen'], authorId: 'a1' }],
+      mealCategories: ['Hauptspeisen'],
+      availableAuthors: [{ id: 'a1', name: 'Marc' }],
+      privateLists: [{ id: 'l1', name: 'Familienrezepte', recipeIds: ['1'] }],
+      currentUser: { id: 'u1' },
+    });
+    expect(screen.getByRole('button', { name: 'Italienische Küche' })).toHaveAttribute('data-kulinarik', 'Italienische Küche');
+    expect(screen.getByRole('button', { name: 'Hauptspeisen' })).toHaveAttribute('data-speisekategorie', 'Hauptspeisen');
+    // Die Einführung hebt nie eine Liste hervor: Sie öffnete eine andere Ansicht (components/einfuehrung/kochbuch.js)
+    const andere = [...document.querySelectorAll('.mobile-search-cuisine-pill:not([data-kulinarik]):not([data-speisekategorie])')];
+    expect(andere.map((pille) => pille.textContent)).toEqual(['Marc', 'Familienrezepte']);
+  });
+});
+
 describe('MobileSearchOverlay – cuisine group children in search', () => {
   beforeEach(() => {
     localStorage.clear();

@@ -1,0 +1,109 @@
+/* Einstellungen › Allgemein › Onboarding: die Sätze der Einführungen je Seite, Schritt und Sprache (EinfuehrungTexte.js) */
+
+.einfuehrung-texte {
+  margin-top: 1.5rem;
+}
+
+.einfuehrung-texte code {
+  font-size: inherit;
+}
+
+.einfuehrung-texte__seite {
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-m);
+  background: var(--color-surface);
+}
+
+.einfuehrung-texte__seite + .einfuehrung-texte__seite {
+  margin-top: 0.5rem;
+}
+
+.einfuehrung-texte__seite summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.25rem 0.75rem;
+  min-height: 44px;
+  padding: 0.6rem 0.9rem;
+  box-sizing: border-box;
+  cursor: pointer;
+}
+
+.einfuehrung-texte__name {
+  font-size: var(--font-size-xl);
+  font-weight: 600;
+  color: var(--color-text-strong);
+}
+
+.einfuehrung-texte__stand {
+  font-size: var(--font-size-s);
+  color: var(--color-text-muted);
+}
+
+.einfuehrung-texte__schritt {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.75rem;
+  margin: 0;
+  padding: 0.75rem 0.9rem 0.9rem;
+  border: 0;
+  border-top: 1px solid var(--color-border);
+}
+
+.einfuehrung-texte__schritt legend {
+  float: left;
+  grid-column: 1 / -1;
+  width: 100%;
+  padding: 0;
+  font-size: var(--font-size-m);
+  font-weight: 600;
+  color: var(--color-text-body);
+}
+
+.einfuehrung-texte__feld {
+  min-width: 0;
+}
+
+.einfuehrung-texte__feld label {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.einfuehrung-texte__vorgabe {
+  margin: 0.35rem 0 0;
+  font-size: var(--font-size-s);
+  line-height: 1.4;
+  color: var(--color-text-muted);
+}
+
+.einfuehrung-texte__sprache {
+  font-size: var(--font-size-s);
+  font-weight: 600;
+  color: var(--color-text-muted);
+}
+
+.einfuehrung-texte__feld textarea {
+  min-height: 4.4em;
+  padding: 0.6rem 0.75rem;
+  border: 2px solid var(--color-border);
+  border-radius: var(--radius-m);
+  box-sizing: border-box;
+  background: var(--color-surface);
+  color: var(--color-text-strong);
+  font: inherit;
+  font-size: var(--font-size-xl);
+  line-height: 1.4;
+  resize: vertical;
+}
+
+.einfuehrung-texte__feld textarea:focus {
+  outline: none;
+  border-color: var(--color-brand);
+}
+
+@media (max-width: 900px) {
+  .einfuehrung-texte__schritt {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

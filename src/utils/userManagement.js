@@ -27,6 +27,7 @@ import {
   writeBatch,
   limit,
   query,
+  arrayUnion,
 } from 'firebase/firestore';
 import { httpsCallable } from 'firebase/functions';
 import { logAppCall } from './appCallsFirestore';
@@ -1124,6 +1125,38 @@ export const setUserSprache = async (userId, sprache) => {
   await updateDoc(doc(db, 'users', userId), { sprache });
   if (currentUserCache && currentUserCache.id === userId) {
     currentUserCache = { ...currentUserCache, sprache };
+  }
+};
+
+/**
+ * Merkt am eigenen Profil, dass jemand die Einführung einer Seite gesehen hat (`users/{uid}.einfuehrungenGesehen`,
+ * docs/vorhaben/onboarding-videos.md). Sie erscheint dann auf keinem seiner Geräte noch einmal.
+ *
+ * @param {string} userId
+ * @param {string} seite - Schlüssel der Seite, z. B. 'kochbuch'
+ * @returns {Promise<void>}
+ */
+export const merkeEinfuehrungGesehen = async (userId, seite) => {
+  if (!userId || !seite) return;
+  await updateDoc(doc(db, 'users', userId), { einfuehrungenGesehen: arrayUnion(seite) });
+  if (currentUserCache && currentUserCache.id === userId) {
+    const bisher = currentUserCache.einfuehrungenGesehen || [];
+    currentUserCache = { ...currentUserCache, einfuehrungenGesehen: bisher.includes(seite) ? bisher : [...bisher, seite] };
+  }
+};
+
+/**
+ * Vergisst, welche Einführungen jemand gesehen hat: Jede erscheint beim nächsten Öffnen ihrer Seite wieder (zum Testen,
+ * Einstellungen › Allgemein).
+ *
+ * @param {string} userId
+ * @returns {Promise<void>}
+ */
+export const vergissEinfuehrungen = async (userId) => {
+  if (!userId) return;
+  await updateDoc(doc(db, 'users', userId), { einfuehrungenGesehen: [] });
+  if (currentUserCache && currentUserCache.id === userId) {
+    currentUserCache = { ...currentUserCache, einfuehrungenGesehen: [] };
   }
 };
 

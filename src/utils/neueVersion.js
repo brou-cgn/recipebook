@@ -12,9 +12,12 @@ const merkeFeld = ({ target }) => {
 };
 const stehtNochDa = (feld) => feld.isConnected && Boolean(feld.value);
 
-/** Unterbräche ein Neuladen gerade jemanden: beim Kochen, in einem Fenster, vor einem „Rückgängig“ oder bei einer Eingabe? */
+/**
+ * Unterbräche ein Neuladen gerade jemanden: beim Kochen, in einem Fenster, in der Einführung einer Seite
+ * (components/einfuehrung/SeitenEinfuehrung.js), vor einem „Rückgängig“ oder bei einer Eingabe?
+ */
 const stoert = () => istWach()
-  || Boolean(document.querySelector('[aria-modal="true"], .undo-snackbar'))
+  || Boolean(document.querySelector('[aria-modal="true"], [data-einfuehrung-laeuft], .undo-snackbar'))
   || [...document.forms].some(({ elements }) => [...elements].some(stehtNochDa))
   || [...felder].some(stehtNochDa);
 

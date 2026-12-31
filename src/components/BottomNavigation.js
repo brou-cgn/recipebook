@@ -3,7 +3,7 @@ import { flaecheLesen, kannMorphen, morphStarten, morphTiming, tabsLesen, ueberg
 import './BottomNavigation.css';
 import { getEffectiveIcon } from '../utils/customLists';
 import useButtonIcons from '../hooks/useButtonIcons';
-import { isBase64Image } from '../utils/imageUtils';
+import { isBase64Image } from '../utils/bildArt';
 import { useTexte } from '../contexts/SpracheContext';
 import navigationTexte from '../i18n/texte/navigation';
 
@@ -315,6 +315,8 @@ function BottomNavigation({ tabs, activeKey, isVisible, onSelect, badgeCounts })
         aria-label={t('hauptnavigation')}
         data-visible={isVisible ? 'true' : 'false'}
         data-scrollbalken-leiste="unten"
+        // Stelle der Einführung der Küche (components/einfuehrung/kueche.js)
+        data-einfuehrung="leiste"
       >
         {tabs.map((tab) => {
           const isActive = tab.key === activeKey;

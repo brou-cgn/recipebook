@@ -95,6 +95,13 @@ describe('useAppDaten', () => {
     expect(result.current).toMatchObject({ recipes: [{ id: 'r1' }], recipesLoaded: true });
   });
 
+  test('die Menüs gelten als geladen, sobald ihr erster Stand da ist, auch ein leerer', async () => {
+    const { result } = await starte(anna);
+    expect(result.current).toMatchObject({ menus: [], menusLoaded: false });
+    await melde(subscribeToMenus, []);
+    expect(result.current).toMatchObject({ menus: [], menusLoaded: true });
+  });
+
   test('neue Listen filtern die geladenen Rezepte neu', async () => {
     const { result } = await starte(anna);
     await melde(subscribeToRecipes, [{ id: 'r1', authorId: 'ben', groupId: 'g1', groupType: 'private' }]);

@@ -91,6 +91,16 @@
   cursor: grab;
 }
 
+/* Der Platz der obersten Karte, soweit sie zu sehen ist, unsichtbar: Dorthin zeigt die Einführung der Seite (Stapel.js).
+   Er endet über der unteren Leiste und den runden Knöpfen, die über der Karte schweben (BottomNavigation.css: 16px Abstand
+   zum Rand, 64px hoch): Sonst stünden sie im Rahmen der Einführung. */
+.tagesmenu-card-platz {
+  position: absolute;
+  inset: 0.75rem 0.75rem calc(6.25rem + env(safe-area-inset-bottom, 0px));
+  border-radius: var(--radius-xl);
+  pointer-events: none;
+}
+
 .tagesmenu-card-top:active {
   cursor: grabbing;
 }

@@ -1,0 +1,255 @@
+# Regeln für die Onboarding-Videos
+
+Was der Eigentümer für alle Videos entschieden hat. Gepflegt nach `SKILL.md`, Abschnitt „Aus Anpassungswünschen
+lernen“: Ein Wunsch, der mehr als ein einzelnes Video betrifft, steht hier, sobald er geäußert ist.
+
+So ist ein Eintrag aufgebaut:
+
+- **Wunsch**: Datum und Wortlaut des Eigentümers, wörtlich, damit sich die Auslegung prüfen lässt.
+- **Heißt**: was das für die Videos bedeutet.
+- **Deutung** (nur wenn nötig): was über den Wortlaut hinaus angenommen ist – von Claude, vom Eigentümer nicht
+  bestätigt. Bestätigt er sie, wandert sie nach „Heißt“; verwirft er sie, wird sie gestrichen.
+- **Umgesetzt**: wo es im Code steht oder woran es hängt.
+- **Prüfen**: woran man im Bild erkennt, dass die Regel eingehalten ist. „Der Lauf prüft“ heißt: Der Text oder der
+  Knopf steht in `scripts/videos/regelpruefung.js`, und eine Aufnahme, in der er vorkommt, bricht ab.
+
+Eine neue Regel bekommt die nächste freie Nummer. Die Nummer eines Eintrags bleibt, der Code verweist darauf (`R1`
+in `scripts/videos/demoDaten.js`). Ändert der Eigentümer seine Meinung, wird der Eintrag geändert und bekommt
+„geändert am“ samt dem früheren Wortlaut; ein zweiter Eintrag zum selben Thema entsteht nicht.
+
+## Regeln aus AGENTS.md
+
+Zwei Regeln für die Videos stehen in `AGENTS.md` (Abschnitt „Arbeitsweise“), weil sie auch für Mockups und Entwürfe
+gelten. Der Eigentümer hat sie am 31.12.2026 in einer anderen Sitzung geäußert, von dort kamen sie nach `main`
+(PR #4095, von ihm gemergt). Geändert werden sie dort, nicht hier. Sein Wortlaut steht hier so, wie jene Sitzung
+ihn übermittelt hat; nachprüfen lässt er sich von hier aus nicht.
+
+- **Echte Icons und Logos, keine Platzhalter.**
+  - **Wunsch** (31.12.2026, übermittelt): „Claude Code erstellt immer wieder Onboarding Videos. Dafür sollen die
+    Original Icons und Logos etc verwendet werden. Da nutzt Code gerade nur Platzhalter“ und „Ergänze im Video die
+    Original Icons und Bilder (z.B. Logo)“
+  - **Deutung**: Das Logo steht dort, wo die App es zeigt, in der Kopfzeile. Zusätzlich auf die Bühne über dem
+    Handy gesetzt ist es nicht.
+  - **Umgesetzt**: `scripts/videos/run.sh` lädt vor jeder Aufnahme den Bestand des echten Projekts
+    (`scripts/ladeIcons.js`), `demoDaten.js` legt Icon-Paket und Logo in die Emulatoren (`ICONS`). Ohne Bestand wird
+    nicht aufgenommen.
+  - **Prüfen**: Kopfzeile mit dem Logo der App, untere Leiste und Knöpfe mit den eingerichteten Symbolen, nirgends
+    ein Emoji oder ein Buchstabe im Kreis als Ersatz.
+- **Kein Ton: Was zu erklären ist, steht als Text im Bild.**
+  - **Wunsch** (31.12.2026, übermittelt): „Bitte ohne Ton dafür mit In-Screen-Beschreibungen“
+  - **Deutung**: Die Beschreibungen sind die Einblendungen über dem Handy, also Text im Bild des Videos. Text, der
+    auf dem Bildschirm der App selbst liegt (Sprechblasen, Pfeile), gibt es nicht. Die Fassung ohne Rahmen trägt
+    keinen Text: Sie ist Rohmaterial, kein fertiges Video.
+  - **Umgesetzt**: `schnitt.js` schreibt keine Tonspur, `dreh.js` gibt jedem Text Zeit zum Lesen (Ausgangswerte
+    unten).
+  - **Prüfen**: Das Video hat nur eine Bildspur; jede Szene ist an ihrer Einblendung allein zu verstehen.
+
+## Regeln
+
+### R1 · Die App aus Sicht der Rolle Edit
+
+- **Wunsch** (31.12.2026): „die Sicht auf alle Pages soll in der Rolle Edit sein. Aktuell zeigst du auch bspweise
+  Index und Ablauf prüfen, was nur für Admins ist“
+- **Heißt**: Das Konto der Aufnahme hat die Rolle `edit`. Im Bild steht nichts, was nur Admins oder Moderatoren
+  sehen: kein Rezeptindex („INDEX“), kein „Ablauf prüfen“, keine Verwaltung, keine Testmodus-Schalter. Die beiden
+  genannten sind Beispiele; gemeint ist alles dieser Art.
+- **Deutung**:
+  - Welche Funktionen die Rolle Edit im echten Projekt hat (`rolePermissions/edit`), ist von hier aus nicht
+    lesbar. Angenommen ist: Ein ist, was die FAQ der App (`public/FAQ.md`) ohne Einschränkung beschreibt – die Küche
+    als Startseite samt unterer Leiste, das Sortier-Karussell im Kochbuch, Webimport, Scan, Diktieren bei der
+    eigenen Version. Aus bleibt, was die FAQ „wenn für dich freigeschaltet“ nennt (Für dich entdeckt, Folgen,
+    Eventplanung) oder gar nicht erwähnt (Sprachwahl, paralleles Kochen, Einstellungen). Die echten Schalter sind
+    beim Eigentümer erfragt (Tracker, offene Fragen); bis zur Antwort gilt für einen neuen Schalter dieselbe Probe an
+    der FAQ.
+  - „Ablauf prüfen“ zeigt die App auch dem Autor eines Rezepts, solange dessen Ablauf nicht berechnet ist
+    (Entscheidung vom 21.12.2026 in `docs/vorhaben/abendplaner.md`). Im Bestand sind die Abläufe berechnet. Die
+    Demo-Daten bilden das nach: Das eigene Rezept des Kontos hat einen berechneten Ablauf, die übrigen Rezepte
+    gehören anderen Mitgliedern.
+- **Umgesetzt**: `scripts/videos/demoDaten.js` (`ROLLE`, `SCHALTER`, `EIGENES_REZEPT`, `MITGLIEDER`).
+- **Prüfen**: Der Lauf prüft „Index:“ und „Ablauf prüfen“. Am Bild: In der Rezeptansicht steht neben Dauer, Sternen
+  und kcal kein „INDEX“, unter „Passenden Wein finden“ kein „Ablauf prüfen“. Kommt ein Bildschirm zum ersten Mal in
+  einem Video vor, im Code nachsehen, was Rolle und Schalter dort steuern, und was nur Admins sehen, in die Prüfung
+  aufnehmen.
+
+### R2 · Der Teilen-Knopf ist das Share-Symbol
+
+- **Wunsch** (31.12.2026): „Teilen Button soll bereits das Share Icon sein“
+- **Heißt**: Rezepte und Menüs sind in den Videos schon geteilt. Die App zeigt dann statt des Textknopfs
+  „↑ Teilen“ das Symbol (Icon-Schlüssel `copyLink`).
+- **Deutung**:
+  - Gemeint ist der Zustand im Video, nicht eine Änderung der App (dort bleibt „↑ Teilen“, solange ein Rezept
+    keinen Freigabe-Link hat). Das ist auch der Alltag der App, am Code geprüft am 31.12.2026: Sie legt den Link
+    selbst an, sobald ein neues Rezept gespeichert wird (`macheBekannt` in `src/app/useRezeptformular.js`) und
+    sobald ein Menü entsteht (`addMenu` in `src/utils/menuFirestore.js`, Entscheidung des Eigentümers vom
+    28.12.2026). Den Textknopf zeigen dort nur ältere Einträge ohne Link – und die Testdaten der Sichtprüfung.
+  - Das Symbol selbst kommt wie alle Icons aus dem echten Projekt (Regel aus `AGENTS.md`, oben). Eingerichtet ist
+    dort unter `copyLink` das übliche Teilen-Zeichen, ein Kasten mit Pfeil nach oben (gesehen am 31.12.2026). Ohne
+    den Bestand zeigte die App ihr eingebautes Ersatzbild, ein Kettenglied (`copyLink: 'link'` in
+    `src/utils/defaultButtonIcons.js`).
+  - Dahinter steht vermutlich mehr als dieser eine Knopf: Die Videos sollen die App im eingelebten Zustand zeigen,
+    wie Mitglieder sie täglich sehen, nicht im Zustand frischer Testdaten.
+- **Umgesetzt**: `scripts/videos/demoDaten.js` (`shareId` an Rezepten und Menü; das Symbol über `ICONS`).
+- **Prüfen**: Der Lauf prüft „↑ Teilen“. Am Bild: In der Rezeptansicht steht rechts in der Knopfzeile unter dem
+  Foto das Symbol.
+
+### R3 · Ein Video zeigt kurz, was auf einer Seite zu sehen ist
+
+- **Wunsch** (31.12.2026): „Videos sollen immer nur kurz das zeigen, was auf einer Seite zu sehen ist. Beispiel: Bei
+  Klick auf Kochbuch soll nur die Rezepteübersicht erklärt werden: - Suchfilter - Sortierungskarussell - Links-Swipe
+  zum Hinzufügen eines Rezepts zu einer eigenen privaten Liste“, gleich darauf: „Und Erstellen eines neuen Rezepts“
+  Bekräftigt am selben Tag, als er die nächsten Seiten nannte (Tracker, „Entschieden“): „jeweils einzelne Videos“
+- **Heißt**: Ein Video erklärt genau eine Seite der App und nur das, was dort zu sehen und zu tun ist. Es führt
+  nicht über mehrere Seiten (kein Weg „vom Rezept in den Kochmodus“), und es ist kurz. Für das Kochbuch hat er die
+  vier Punkte selbst genannt; sie sind der Inhalt von `kochbuch`.
+- **Deutung**:
+  - „Seite“ ist ein Bildschirm der App, wie er nach einem Tipp in der unteren Leiste, auf eine Kachel oder auf einen
+    Knopf dasteht: Küche, Kochbuch, Rezeptansicht, Kochmodus, Rezeptformular. Was sich auf der Seite über sie legt
+    (die Suche mit ihren Filtern), gehört zu ihr.
+  - Das Video beginnt auf der Seite; der Weg dorthin liegt vor der Aufnahme (`vorher` im Drehbuch). Führt ein Knopf
+    der Seite woandershin („neues Rezept“, „Kochmodus beenden“), ist er der letzte Handgriff, und die neue Seite
+    steht nur als Schlussbild da. Erklärt wird sie in ihrem eigenen Video.
+  - „Kurz“ hat er nicht beziffert. Angenommen: eine Szene je Punkt und höchstens rund 30 Sekunden; `kochbuch` hat
+    mit vier Punkten 24.
+  - Welche Punkte eine Seite bekommt, hat er nur für das Kochbuch vorgegeben. Für jede weitere Seite schlägt Claude
+    die Punkte vor (Tracker), er entscheidet.
+  - Reihenfolge in `kochbuch`: von oben nach unten auf der Seite (Karussell, Kachel, Lupe, neues Rezept), nicht die
+    seiner Aufzählung. So bleibt nach dem Filtern nichts aufzuräumen.
+  - „Links-Swipe“: In der App wischt man die Kachel nach rechts, das Symbol erscheint dann links (`RecipeCard.js`).
+    Das Video zeigt, was die App tut, und die Einblendung sagt „nach rechts“.
+  - Das Hinzufügen selbst zeigt `kochbuch` nicht, nur den Wisch und das Symbol: Die Wahl der Liste ist ein
+    Auswahlfenster des Handys, das die Aufnahme nicht wiedergibt (`docs/setup/videos.md`, „Fallen“). Die Einblendung
+    nennt, wozu das Symbol da ist. Nachgestellt oder hineinmontiert wird nichts.
+- **Umgesetzt**: `scripts/videos/filme/kochbuch.js`. `filme/kochmodus.js` zeigt seit dem 31.12.2026 nur noch den
+  Kochmodus; vorher führte es über vier Seiten. `dreh.js` warnt bei einem Video über 30 Sekunden (`KURZ`).
+- **Prüfen**: Jede Einblendung nennt etwas, das auf dieser einen Seite liegt. Die Seite wechselt höchstens mit dem
+  letzten Handgriff. Der Lauf nennt die Länge und warnt über 30 Sekunden.
+
+### R4 · Der erklärte Bereich ist hervorgehoben
+
+- **Wunsch** (31.12.2026): „bitte mache 3 Vorschläge, wie der relevante Bereich (zum Beispiel der Button der erklärt
+  werden soll) besser hervorgehoben werden kann. Ideen: Minimalistisch moderner Rahmen mit oder ohne Lupe, den Rest
+  der Seite temporär abdunkeln oder blurred darstellen etc“
+  Nach den Vorschlägen, am selben Tag: „Baue in die Blurred Variante den Rahmen aus Variante B ein“
+  Gewählt, am selben Tag: „Ich möchte die abgedunkelte blurred Variante mit Rahmen“
+- **Heißt**: Wer zusieht oder sich durchklickt, soll sehen, welcher Bereich der Seite gemeint ist. Gewählt ist aus
+  drei Vorschlägen der dritte: Der Rest der Seite ist abgedunkelt und unscharf, das Ziel bleibt hell und scharf und
+  trägt einen Rahmen.
+- **Deutung**:
+  - Die Wahl gilt für das Onboarding in der App (R5); ein aufgenommener Film zeigt sie, weil er die App zeigt.
+  - Maße und Farbe sind die Vorgaben des Entwurfs, auf den er sich bezieht: Rahmen in der Akzentfarbe, Grund zur
+    Hälfte abgedunkelt und leicht weichgezeichnet. Die Vergrößerung war dort ausgeschaltet und ist nicht gewählt.
+  - Die drei Vorschläge lagen als Entwurf auf echten Bildern aus `kochbuch` vor
+    (https://claude.ai/artifact/XnVCEsb4mqafSv7xsd2p31, privat beim Eigentümer):
+    1 Rahmen mit weichem Schein, 2 Rahmen mit vergrößertem Ausschnitt, 3 der Rest der Seite abgedunkelt und unscharf,
+    seit seinem zweiten Satz mit dem Rahmen um das Ziel. „Lupe“ ist als vergrößerter Ausschnitt verstanden, nicht als
+    Bild einer Lupe.
+  - „Variante B“ ist als der zweite Vorschlag verstanden. Sein Rahmen ist derselbe wie in Vorschlag 1. Eingebaut ist
+    der Rahmen; die Vergrößerung ist im Entwurf nur ein Schalter (aus), weil er „Rahmen“ schrieb und nicht „Lupe“.
+  - „Temporär“: Die Hervorhebung steht, bis der Anwender die Stelle bedient hat, und wandert dann zur nächsten.
+  - Die App zeichnet den Grund hinter jedem Fenster ebenfalls weich (`src/components/DialogGrund.css`). Der Rahmen
+    unterscheidet die Einführung davon; den Einwand hat Claude genannt, gewählt hat er trotzdem so.
+- **Umgesetzt**: `src/components/einfuehrung/SeitenEinfuehrung.css` (Farben in `src/tokens.css`:
+  `--color-einfuehrung-grund`, `--shadow-einfuehrung-schein`). Die Filme `kochbuch` und `kochmodus` zeigen sie nicht.
+- **Prüfen**: Vor jedem Handgriff ist zu erkennen, welche Stelle gemeint ist: Sie ist hell und scharf und trägt den
+  Rahmen, alles andere ist abgedunkelt und unscharf, und der Text spricht von genau dieser Stelle. Am Bild: die
+  Bildschirme `kochbuch-einfuehrung-…` der Sichtprüfung (`scripts/screenshots/capture.js`), hell und dunkel.
+
+### R5 · Das Onboarding läuft in der App, und der Anwender klickt sich selbst durch
+
+- **Wunsch** (31.12.2026): „Das Video soll starten, wenn ein Anwender das erste Mal eine Seite öffnet und das
+  Onboarding Video noch nie gesehen hat. Er soll durch eigene Klickgesten selbst durch das Video navigieren, soll
+  aber immer nur auf die hervorgehobenen Stellen Klicken können. Also: Video highlighted Neue Rezepte im
+  Sortierkarussell, das Video sortiert die Rezepteübersicht und signalisiert als Nächstes dass der Anwender eine
+  Kachel seinen soll, dann soll Anwender das freigelegte Icon tippen und eine private Liste auswählen. Als Nächstes
+  wird Dach Such Icon hervorgehoben, Anwender muss wieder klicken, die Suche öffnet sich und hebt zum Beispiel
+  Italienische Küche hervor, Anwender klickt die Filterpille und schließt das Video ab“
+  Gleich darauf: „Beachte die bestehende Logik in den Einstellungen: Testmodus im Reiter Allgemein und Funktionen
+  nach Berechtigungen“
+- **Heißt**: Das Onboarding einer Seite ist eine geführte Folge von Handgriffen auf der Seite selbst. Sie beginnt,
+  wenn ein Mitglied die Seite zum ersten Mal öffnet und die Einführung dieser Seite noch nicht gesehen hat. Weiter
+  geht es nur durch den eigenen Tipp oder Wisch, und bedienen lässt sich nur die hervorgehobene Stelle (R4). Für
+  das Kochbuch hat er die Folge genannt: „Neue Rezepte“ im Sortier-Karussell, eine Kachel wischen, das freigelegte
+  Symbol antippen und eine eigene Liste wählen, die Lupe, eine Filterpille der Suche. Zu sehen ist die Einführung
+  nur, wo die Einstellungen es heute schon für jedes Onboarding verlangen: Der „Onboarding-Testmodus“ ist an
+  (Reiter Allgemein), und die Rolle hat die Berechtigung „Onboarding-Testmodus“ (Funktionen nach Berechtigung).
+- **Deutung**:
+  - „Video“ ist hier die Einführung in der App, kein abgespielter Film: Ein Film lässt sich nicht bedienen, und die
+    Einstellungen der App nennen so etwas „Onboarding-Overlay“. Sie läuft auf der echten Seite mit den echten
+    Daten des Mitglieds. Die Handgriffe wirken deshalb wirklich: Das Kochbuch ist danach neu sortiert, das Rezept
+    liegt in der gewählten Liste, der Filter ist gesetzt.
+  - „seinen“ ist als „wischen“ gelesen, „Dach Such Icon“ als „das Such-Icon“.
+  - „Nur auf die hervorgehobenen Stellen“: Daneben gibt es einen einzigen weiteren Knopf, „Überspringen“. Ohne ihn
+    säße fest, wer die Einführung nicht will oder bei wem ein Schritt nicht gelingt.
+  - „Noch nie gesehen“ gilt je Mitglied und Seite, nicht je Gerät (Feld im Profil). Gesehen ist sie, wenn das
+    Mitglied sie beendet oder überspringt; bricht es mittendrin ab, beginnt sie beim nächsten Öffnen von vorn.
+  - „Funktionen nach Berechtigungen“ ist doppelt gelesen: Die Einführung erscheint nur mit der Berechtigung
+    „Onboarding-Testmodus“, und einen Schritt, dessen Funktion die Rolle nicht hat (Sortier-Karussell) oder für den
+    etwas fehlt (keine eigene Liste, keine Kulinarik-Filter), lässt sie aus.
+  - „Neue Rezepte“ und „Italienische Küche“ sind seine Beispiele. Fehlt die Pille oder ist sie schon gewählt, nimmt
+    die Einführung die nächste.
+  - Vorerst nur auf dem Handy: Den Wisch auf der Kachel gibt es nur mit dem Finger, und am Rechner sieht das
+    Kochbuch anders aus (Filter links statt Lupe).
+  - Die aufgenommenen Filme (R1 bis R3) sind damit nicht mehr das Onboarding in der App. Ob sie für außerhalb der
+    App weiterlaufen, ist offen (Tracker).
+  - Die Kachel zum Wischen ist die erste, deren Rezept noch in keiner seiner Listen liegt: Bei den anderen nähme
+    die Auswahl das Rezept wieder heraus. Gibt es keine, entfallen der Wisch und die Wahl der Liste.
+  - Steht gerade eine Meldung der App am unteren Rand („Rückgängig“, „OK“), bleibt auch sie bedienbar.
+  - Ein Fenster der App, das nicht zum Schritt gehört (eine Rückfrage), geht vor: Solange es offen ist, tritt die
+    Einführung zurück.
+- **Umgesetzt**: `src/components/einfuehrung/` (`SeitenEinfuehrung.js` führt durch die Schritte, `sperre.js` sperrt
+  den Rest der Seite, je Seite eine Datei mit ihren Schritten: `kueche.js`, `kochbuch.js`, `festtafel.js`,
+  `atelier.js`, `chefkoch.js`), Sätze in
+  `src/i18n/texte/einfuehrung.js`. Wer sie bekommt, entscheidet `src/app/useSeitenEinfuehrung.js`; „gesehen“ steht
+  am Profil (`einfuehrungenGesehen`). Einstellungen › Allgemein hat „Einführungen für mich wieder zeigen“. Stand
+  je Seite: Tracker, Abschnitt „Einführung in der App“.
+- **Prüfen**: In der laufenden App mit eingeschaltetem Testmodus, am Handy: Die Einführung erscheint beim ersten
+  Öffnen der Seite. Ein Tipp neben die hervorgehobene Stelle bewirkt nichts, auch das Menü geht nicht auf. Jeder
+  Schritt geht erst weiter, wenn der Handgriff getan ist. Nach dem Ende oder nach „Überspringen“ kommt sie nicht
+  wieder, auch nicht nach dem Neuladen. Am Rechner und ohne Testmodus oder Berechtigung erscheint sie nie.
+
+### R6 · Die Erklärungstexte sind einrichtbar
+
+- **Wunsch** (31.12.2026): „Baue die Erklärungstexte einrichtbar.“
+- **Heißt**: Den Satz, der zu einem Schritt einer Einführung im Bild steht, ändert der Eigentümer selbst in der App,
+  ohne dass jemand Code anfasst.
+- **Deutung**:
+  - „Einrichtbar“ ist als „in den Einstellungen der App“ gelesen, dort, wo auch der Onboarding-Testmodus steht, und
+    nur für Admins.
+  - Einrichtbar ist der Satz, nicht die Folge der Stellen: Welche Stelle hervorgehoben ist und woran die Einführung
+    erkennt, dass ein Schritt getan ist, bleibt Code. Eine andere Folge ist ein Wunsch an Claude.
+  - Je Sprache der App ein Satz (Deutsch, Englisch, Französisch), wie beim Header-Slogan. Ein leeres Feld heißt: Es
+    gilt der Satz, den Claude vorgegeben hat.
+  - Im Satz steht `{name}` für die Beschriftung der hervorgehobenen Stelle („Neue Rezepte“), weil die Einführung
+    je nach Stand der Seite eine andere Pille nimmt (R5). Ersetzt wird es nur in Schritten, deren Vorgabe es
+    auch nutzt; in den anderen bliebe es wörtlich stehen.
+  - Ein eigener Satz ist höchstens 160 Zeichen lang (rund vier Zeilen in der Karte); empfohlen sind zwei Zeilen.
+  - Geändert wird mit „Einstellungen speichern“ wie alles im Reiter, nicht sofort beim Tippen. Der neue Satz gilt
+    für jede Einführung, die danach beginnt.
+- **Umgesetzt**: Einstellungen › Allgemein › Onboarding, „Sätze der Einführungen“
+  (`src/components/einstellungen/EinfuehrungTexte.js`): je Seite ihre Schritte, je Schritt ein Feld je Sprache. Im
+  leeren Feld steht grau die Vorgabe, unter einem gefüllten bleibt sie lesbar. Gespeichert wird neben dem
+  Testmodus (`appSettings/onboarding`, `src/utils/einfuehrungSaetze.js`); die Einführung lädt die eigenen Sätze,
+  bevor sie beginnt (`src/components/einfuehrung/Einfuehrung.js`). Die Felder entstehen aus
+  `src/components/einfuehrung/seiten.js`: Eine neue Einführung steht dort von selbst. Die Vorgaben bleiben in
+  `src/i18n/texte/einfuehrung.js`.
+- **Prüfen**: In Einstellungen › Allgemein einen Satz eintragen und speichern: Er steht in der Einführung der Seite
+  statt der Vorgabe, für Mitglieder dieser Sprache, und `{name}` ist durch die Beschriftung der Stelle ersetzt.
+  Feld leeren und speichern: Die Vorgabe gilt wieder. Jeder Schritt jeder Einführung hat dort seine drei Felder.
+
+## Ausgangswerte
+
+Von Claude gewählt, vom Eigentümer weder bestätigt noch beanstandet. Äußert er sich zu einem, wird daraus eine
+Regel oben.
+
+- Bild: Hochformat 1080 × 1920, Handy im Rahmen auf hellem Grund, oben der Titel des Videos, darunter je Szene eine
+  Einblendung. Dazu als Rohmaterial eine zweite Fassung ohne Rahmen und Einblendungen.
+- App: Handy-Ansicht (390 × 844), hell, deutsch.
+- Texte: Du-Form, kurze Sätze, höchstens zwei Zeilen (rund 65 Zeichen).
+- Tempo: eine Aussage je Szene; wie viele Szenen und wie lang, regelt R3. Weil es keinen Ton gibt, liest der
+  Zuschauer erst und sieht dann zu: Ein Text steht still, bevor sich etwas bewegt (die halbe Lesezeit, höchstens
+  2 Sekunden), und eine Szene dauert mindestens ihre Lesezeit (1 Sekunde und 14 Zeichen je Sekunde).
+- Finger: ein grauer, halb durchsichtiger Punkt mit weißem Ring, zu sehen, solange der Finger aufliegt.
+- Demo-Daten: Konto „Anna Beispiel“, drei Autoren im Kochbuch (Anna, Marc, Sophie), sechs Rezepte mit
+  KI-erzeugten Fotos. Ein Foto, auf dem die Rezeptansicht gezeigt wird, hat oben dunklen Grund: Dort liegen das
+  Kochmodus-Symbol und das Kreuz, beide weiß. Speisekategorien und Kulinarik sind die des echten Projekts (sonst
+  blieben die Filter der Suche leer), die Bewertungen der Rezepte sind erfunden.

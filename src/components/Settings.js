@@ -20,9 +20,11 @@ import { applyFaviconSettings } from '../utils/faviconUtils';
 import { zeigeHinweis } from '../utils/hinweis';
 import { invalidateUnitsCache } from '../utils/ingredientUtils';
 import { getOnboardingTestmodeActive, saveOnboardingTestmodeActive } from '../utils/onboardingSettings';
+import { getEinfuehrungTexte, saveEinfuehrungTexte } from '../utils/einfuehrungSaetze';
 import { canManageDrinkWeights, canManageSeasonMatrix, isCurrentUserAdmin, ROLES } from '../utils/userManagement';
 
 const nurAdmins = (currentUser, isAdmin) => isAdmin;
+const KEINE_TEXTE = {};
 
 // In der Reihenfolge der Seitenleiste. `breit`: Tabellen nutzen die ganze Breite.
 const REITER = [
@@ -65,7 +67,7 @@ function Seitenleiste({ reiter, aktiv, onWaehle }) {
  * Kategorien“ ändern `werte`; „Einstellungen speichern“ schreibt immer alles, was in einem von ihnen offen ist. Alle
  * anderen Reiter laden und speichern für sich.
  */
-function Settings({ onBack, currentUser, allUsers = [], allRecipes = [] }) {
+function Settings({ onBack, currentUser, aendereNutzer, allUsers = [], allRecipes = [] }) {
   const isAdmin = isCurrentUserAdmin();
   const [aktiv, setAktiv] = useState(currentUser?.role === ROLES.MODERATOR ? 'lists' : 'general');
   const { werte, setWerte, setze, speichere, setzeListenZurueck } = useEinstellungen(isAdmin);
@@ -73,6 +75,9 @@ function Settings({ onBack, currentUser, allUsers = [], allRecipes = [] }) {
   const [speichert, setSpeichert] = useState(false);
   const [onboardingTestmodeActive, setOnboardingTestmodeActive] = useState(false);
   const [onboardingTestmodeGespeichert, setOnboardingTestmodeGespeichert] = useState(false);
+  // Eigene Sätze der Einführungen (einstellungen/EinfuehrungTexte.js), daneben der Stand, der gespeichert ist
+  const [einfuehrungTexte, setEinfuehrungTexte] = useState(KEINE_TEXTE);
+  const [einfuehrungTexteGespeichert, setEinfuehrungTexteGespeichert] = useState(KEINE_TEXTE);
   const mitSeitenleiste = isAdmin || currentUser?.role === ROLES.MODERATOR;
   const breit = REITER.find(({ id }) => id === aktiv).breit;
 
@@ -80,6 +85,10 @@ function Settings({ onBack, currentUser, allUsers = [], allRecipes = [] }) {
     getOnboardingTestmodeActive().then((an) => {
       setOnboardingTestmodeActive(an);
       setOnboardingTestmodeGespeichert(an);
+    });
+    getEinfuehrungTexte().then((texte) => {
+      setEinfuehrungTexte(texte);
+      setEinfuehrungTexteGespeichert(texte);
     });
   }, []);
 
@@ -92,6 +101,10 @@ function Settings({ onBack, currentUser, allUsers = [], allRecipes = [] }) {
       if (onboardingTestmodeActive !== onboardingTestmodeGespeichert) {
         await saveOnboardingTestmodeActive(onboardingTestmodeActive);
         setOnboardingTestmodeGespeichert(onboardingTestmodeActive);
+      }
+      if (einfuehrungTexte !== einfuehrungTexteGespeichert) {
+        await saveEinfuehrungTexte(einfuehrungTexte, einfuehrungTexteGespeichert);
+        setEinfuehrungTexteGespeichert(einfuehrungTexte);
       }
       await applyFaviconSettings();
       zeigeHinweis('Einstellungen gespeichert.', { art: 'fertig' });
@@ -156,6 +169,10 @@ function Settings({ onBack, currentUser, allUsers = [], allRecipes = [] }) {
                 allRecipes={allRecipes}
                 onboardingTestmodeActive={onboardingTestmodeActive}
                 onOnboardingTestmodeChange={setOnboardingTestmodeActive}
+                einfuehrungTexte={einfuehrungTexte}
+                onEinfuehrungTexteChange={setEinfuehrungTexte}
+                currentUser={currentUser}
+                aendereNutzer={aendereNutzer}
                 onSave={handleSave}
                 speichert={speichert}
               />

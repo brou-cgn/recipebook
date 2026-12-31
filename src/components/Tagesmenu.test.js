@@ -292,6 +292,20 @@ describe('Tagesmenu – swipe card consistency', () => {
     );
   });
 
+  test('der Stapel zählt mit, wie oft abgestimmt wurde: Daran liest die Einführung der Seite ab, dass eine Karte gewischt ist', async () => {
+    await act(async () => { renderMenu(); });
+    const stapel = document.querySelector('[data-einfuehrung="stapel"]');
+    expect(stapel).toHaveAttribute('data-gestimmt', '0');
+    // Der Platz der obersten Karte steht fest, während sie selbst wegfliegt
+    expect(stapel.querySelector('[data-einfuehrung="stapel-karte"]')).toBeInTheDocument();
+
+    const topCard = document.querySelector('.tagesmenu-card-top');
+    swipeLeft(topCard);
+    expect(stapel).toHaveAttribute('data-gestimmt', '0');
+    finishSwipeAnimation(topCard);
+    expect(stapel).toHaveAttribute('data-gestimmt', '1');
+  });
+
   test('swipe metadata includes all list member ids for calculated flag updates', async () => {
     const { setRecipeSwipeFlag } = require('../utils/recipeSwipeFlags');
     await act(async () => {

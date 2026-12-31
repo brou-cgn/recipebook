@@ -2,10 +2,12 @@ import React from 'react';
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import Settings from './Settings';
 import { getSettings, getSettingsImages, saveSettings } from '../utils/settingsFirestore';
+import { mitVorgaben } from '../utils/settingsDefaults';
 import { getAIRecipePrompt, getAIRecipePromptHistory } from '../utils/aiRecipePromptFirestore';
-import { getRolePermissions } from '../utils/userManagement';
+import { getRolePermissions, vergissEinfuehrungen } from '../utils/userManagement';
 import { subscribeToFaqs, deleteFaq } from '../utils/faqFirestore';
 import { getOnboardingTestmodeActive } from '../utils/onboardingSettings';
+import { getEinfuehrungTexte } from '../utils/einfuehrungSaetze';
 import { aktuellerHinweis } from '../utils/hinweis';
 import { uebernimmListenAenderungen } from '../utils/listenAenderungen';
 import { trageTitelUebersetzungenNach } from '../utils/uebersetzungCallables';
@@ -16,6 +18,7 @@ jest.mock('../utils/settingsFirestore');
 jest.mock('../utils/buttonIconsFirestore');
 jest.mock('../utils/aiRecipePromptFirestore');
 jest.mock('../utils/onboardingSettings');
+jest.mock('../utils/einfuehrungSaetze');
 jest.mock('../utils/categoryImages');
 jest.mock('../utils/listenAenderungen');
 jest.mock('../utils/uebersetzungCallables');
@@ -26,6 +29,7 @@ jest.mock('../utils/userManagement', () => ({
   getRolePermissions: jest.fn(() => Promise.resolve({})),
   canManageSeasonMatrix: () => false,
   canManageDrinkWeights: () => false,
+  vergissEinfuehrungen: jest.fn(),
 }));
 jest.mock('../utils/faqFirestore', () => ({
   addFaq: jest.fn(), updateFaq: jest.fn(), deleteFaq: jest.fn(),
@@ -56,7 +60,10 @@ beforeEach(() => {
   getRolePermissions.mockResolvedValue({});
   subscribeToFaqs.mockImplementation((callback) => { callback(FAQS); return () => {}; });
   getOnboardingTestmodeActive.mockResolvedValue(false);
-  getSettings.mockResolvedValue(LISTEN);
+  getEinfuehrungTexte.mockResolvedValue({});
+  // Wie getSettings sie wirklich liefert, mit den Vorgaben für alles, was fehlt: Sonst verlöre ein Feld in „Allgemein“ seinen Wert,
+  // sobald die Einstellungen ankommen, während der Reiter noch offen ist
+  getSettings.mockResolvedValue(mitVorgaben(LISTEN));
   getSettingsImages.mockResolvedValue({ faviconImage: null, appLogoImage: null, appLogoImageUrl: null });
   saveSettings.mockResolvedValue();
   getAIRecipePrompt.mockResolvedValue('Gespeicherte Anweisung');
@@ -68,6 +75,18 @@ const zeige = async () => {
   await screen.findByRole('heading', { name: 'Allgemein' });
 };
 const oeffne = (name) => act(async () => fireEvent.click(screen.getByRole('button', { name })));
+
+test('Allgemein › Onboarding: „Einführungen für mich wieder zeigen“ wirkt für das eigene Konto, sofort und ohne „Speichern“', async () => {
+  vergissEinfuehrungen.mockResolvedValue();
+  const aendereNutzer = jest.fn();
+  render(<Settings onBack={jest.fn()} currentUser={{ id: 'u1', role: 'admin', einfuehrungenGesehen: ['kochbuch'] }} aendereNutzer={aendereNutzer} />);
+  await screen.findByRole('heading', { name: 'Allgemein' });
+  await oeffne('Einführungen für mich wieder zeigen');
+  expect(vergissEinfuehrungen).toHaveBeenCalledWith('u1');
+  expect(aendereNutzer).toHaveBeenCalledWith({ einfuehrungenGesehen: [] });
+  expect(saveSettings).not.toHaveBeenCalled();
+  expect(aktuellerHinweis().text).toMatch(/erscheinen für dich wieder/);
+});
 
 test('lädt KI-Anweisung und Kochschule erst mit ihrem Reiter', async () => {
   await zeige();

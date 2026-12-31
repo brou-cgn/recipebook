@@ -1,7 +1,8 @@
 import { db } from '../firebase';
 import { doc, getDoc, setDoc } from 'firebase/firestore';
 
-const ONBOARDING_SETTINGS_REF = ['appSettings', 'onboarding'];
+/** Das Dokument mit dem Testmodus und den eigenen Sätzen der Einführungen (utils/einfuehrungSaetze.js) */
+export const ONBOARDING_SETTINGS_REF = ['appSettings', 'onboarding'];
 
 export function shouldShowOnboardingOverlay(currentUser, onboardingTestmodeActive) {
   return Boolean(onboardingTestmodeActive && currentUser?.onboardingTestmode);

@@ -1,6 +1,10 @@
 import { erstelleT } from '../i18n/texte';
 import allgemeinTexte from '../i18n/texte/allgemein';
 import { rezeptHauptbild, rezeptHauptbildUrl } from './rezeptBilder';
+import { isBase64Image } from './bildArt';
+
+// Wer imageUtils ohnehin lädt, findet die Prüfung weiter hier; was beim Start der App läuft, holt sie aus bildArt.js
+export { isBase64Image };
 
 const tAllgemeinDeutsch = erstelleT(allgemeinTexte, 'de');
 
@@ -65,15 +69,6 @@ export function fileToBase64(file) {
     
     reader.readAsDataURL(file);
   });
-}
-
-/**
- * Check if a string is a base64 data URL
- * @param {string} imageStr - The image string to check
- * @returns {boolean} - True if it's a base64 data URL
- */
-export function isBase64Image(imageStr) {
-  return imageStr && imageStr.startsWith('data:image/');
 }
 
 /**
