@@ -486,8 +486,70 @@ async function mitAtelier(page, run) {
 const EINFUEHRUNG_SCHRITTE = ['sortieren', 'wischen', 'liste', 'suche', 'filter'];
 const EINFUEHRUNG_FRISCH = ['rezept-shakshuka', 'rezept-spargel', 'rezept-aglio-olio'];
 const EINFUEHRUNG_ITALIENISCH = 'rezept-aglio-olio';
+// Alle Seiten mit einer Einführung (src/components/einfuehrung/seiten.js). Die App beginnt auf der Startseite: Liefe dort
+// die Einführung der Küche, käme kein Bildschirm an ihr vorbei zu seiner eigenen Seite.
+const EINFUEHRUNG_SEITEN = ['kueche', 'kochbuch'];
+/** Testmodus an, und nur die Einführung dieser einen Seite steht noch aus */
+async function nurEinfuehrungVon(seite) {
+  await setDoc('appSettings/onboarding', { testmodeActive: true });
+  await patchDoc(`users/${await accountUid()}`, { einfuehrungenGesehen: EINFUEHRUNG_SEITEN.filter((andere) => andere !== seite) });
+}
+async function ohneEinfuehrungen() {
+  await deleteDoc('appSettings/onboarding');
+  await patchDoc(`users/${await accountUid()}`, { einfuehrungenGesehen: undefined });
+}
+/**
+ * Öffnet die App neu, sie beginnt in der Küche. Kein Neuladen: Danach machte sie dort weiter, wo sie war (`bestimmeStart` in
+ * src/app/Hauptapp.js), und stünde das auf der Seite der Einführung, läge diese schon über dem Menü.
+ */
+async function oeffneAppNeu(page) {
+  await page.goto('about:blank');
+  await page.goto(URL, { waitUntil: 'load' });
+  await page.locator('.hamburger-btn').waitFor({ timeout: 30000 });
+  await pause(page, 1200);
+}
+/** Wartet, bis der Rahmen der Einführung bei der Stelle des Schritts angekommen ist */
+async function warteAufSchritt(page, nummer, gesamt) {
+  await page.locator('.seiten-einfuehrung[data-stelle="ja"] .seiten-einfuehrung__fortschritt', { hasText: `Schritt ${nummer} von ${gesamt}` }).waitFor();
+  await pause(page, 500);
+}
+/** Ein Wisch mit dem Finger über die hervorgehobene Stelle, von ihrer Mitte aus */
+async function wischeStelle(page, dx, dy = 0) {
+  const box = await page.locator('[data-zum-dialog]').first().boundingBox();
+  const x = box.x + box.width / 2;
+  const y = box.y + box.height / 2;
+  const cdp = await page.context().newCDPSession(page);
+  const touch = (type, punkte) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: punkte });
+  await touch('touchStart', [{ x, y }]);
+  for (let i = 1; i <= 10; i += 1) await touch('touchMove', [{ x: x + (dx * i) / 10, y: y + (dy * i) / 10 }]);
+  await touch('touchEnd', []);
+}
+// Einführungen der übrigen Seiten: wie man hinkommt, die Schritte und was das Mitglied in jedem tut, damit der nächste kommt
+const SEITEN_EINFUEHRUNGEN = {
+  // Die App beginnt in der Küche
+  kueche: {
+    oeffne: async () => {},
+    schritte: ['karussell', 'leiste'],
+    weiter: [(page) => wischeStelle(page, -140)],
+  },
+};
+async function mitEinfuehrungDer(page, seite, schritt, run) {
+  const { oeffne, schritte, weiter } = SEITEN_EINFUEHRUNGEN[seite];
+  try {
+    await nurEinfuehrungVon(seite);
+    await oeffneAppNeu(page);
+    await oeffne(page);
+    const ziel = schritte.indexOf(schritt);
+    for (let i = 0; i <= ziel; i += 1) {
+      await warteAufSchritt(page, i + 1, schritte.length);
+      if (i < ziel) await weiter[i](page);
+    }
+    await run();
+  } finally {
+    await ohneEinfuehrungen();
+  }
+}
 async function mitEinfuehrung(page, bis, run) {
-  const uid = await accountUid();
   const vorher = {};
   for (const id of EINFUEHRUNG_FRISCH) vorher[id] = (await getDoc(`recipes/${id}`)).fields.createdAt.stringValue;
   const kulinarik = (await getDoc(`recipes/${EINFUEHRUNG_ITALIENISCH}`)).fields.kulinarik.arrayValue.values.map((wert) => wert.stringValue);
@@ -510,27 +572,24 @@ async function mitEinfuehrung(page, bis, run) {
     () => page.locator('[data-einfuehrung="suche"]').click(),
   ];
   try {
-    await setDoc('appSettings/onboarding', { testmodeActive: true });
+    await nurEinfuehrungVon('kochbuch');
     for (const [i, id] of EINFUEHRUNG_FRISCH.entries()) {
       await patchDoc(`recipes/${id}`, { createdAt: new Date(Date.now() - (i + 1) * 86400000).toISOString() });
     }
     await patchDoc(`recipes/${EINFUEHRUNG_ITALIENISCH}`, { kulinarik: ['Italienische Küche'] });
-    await page.reload();
+    await oeffneAppNeu(page);
     await openMenuItem(page, 'Kochbuch');
     const ziel = EINFUEHRUNG_SCHRITTE.indexOf(bis);
     for (let i = 0; i <= ziel; i += 1) {
-      // Hervorgehoben ist die Stelle erst, wenn der Rahmen bei ihr angekommen ist
-      await page.locator('.seiten-einfuehrung[data-stelle="ja"] .seiten-einfuehrung__fortschritt', { hasText: `Schritt ${i + 1} von 5` }).waitFor();
-      await pause(page, 500);
+      await warteAufSchritt(page, i + 1, 5);
       if (i < ziel) await weiter[i]();
     }
     await run();
   } finally {
-    await deleteDoc('appSettings/onboarding');
+    await ohneEinfuehrungen();
     for (const id of EINFUEHRUNG_FRISCH) await patchDoc(`recipes/${id}`, { createdAt: vorher[id] });
     await patchDoc(`recipes/${EINFUEHRUNG_ITALIENISCH}`, { kulinarik });
     await patchDoc('groups/familie', { recipeIds: ['rezept-linsensuppe', 'rezept-apfelkuchen'] });
-    await patchDoc(`users/${uid}`, { einfuehrungenGesehen: undefined });
   }
 }
 
@@ -905,6 +964,12 @@ const SCREENS = [
     variants: ['handy-hell', 'handy-dunkel'],
     run: (page, shot) => mitEinfuehrung(page, schritt, shot),
   })),
+  // Einführungen der übrigen Seiten, je Schritt ein Bildschirm (`kueche-einfuehrung-karussell`, …)
+  ...Object.entries(SEITEN_EINFUEHRUNGEN).flatMap(([seite, { schritte }]) => schritte.map((schritt) => ({
+    name: `${seite}-einfuehrung-${schritt}`,
+    variants: ['handy-hell', 'handy-dunkel'],
+    run: (page, shot) => mitEinfuehrungDer(page, seite, schritt, shot),
+  }))),
   // Rezept aus der Liste nehmen, zu der es über groupId fest gehört (Tech-Check S40): Rückfrage vor dem
   // Veröffentlichen; wer es nicht darf (hier: fremdes Rezept in fremder Liste, gelesen als Mitglied mit
   // Rolle edit), liest stattdessen den Hinweis der App (HinweisAnzeige)
@@ -1926,8 +1991,10 @@ const SCREENS = [
       await openMenuItem(page, 'Einstellungen');
       const saetze = page.locator('.einfuehrung-texte');
       await saetze.waitFor();
-      await saetze.locator('summary', { hasText: 'Kochbuch' }).click();
-      await saetze.getByRole('group', { name: 'Schritt 1' }).getByLabel('Deutsch').fill('Mit „{name}“ siehst du zuerst, was neu ist.');
+      // Jede Seite hat ihren eigenen „Schritt 1“
+      const kochbuch = saetze.locator('details').filter({ has: page.locator('summary', { hasText: 'Kochbuch' }) });
+      await kochbuch.locator('summary').click();
+      await kochbuch.getByRole('group', { name: 'Schritt 1' }).getByLabel('Deutsch').fill('Mit „{name}“ siehst du zuerst, was neu ist.');
       await saetze.scrollIntoViewIfNeeded();
       await saetze.evaluate((el) => window.scrollBy(0, el.getBoundingClientRect().top - 90));
       await pause(page, 500);

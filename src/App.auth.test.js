@@ -29,6 +29,7 @@ jest.mock('./components/Startseite', () => function MockStartseite(props) {
       <button type="button" onClick={() => props.onViewChange?.('groups')}>startseite-go-groups</button>
       <button type="button" onClick={() => props.onOpenSeasonalRecipes?.()}>startseite-go-seasonal</button>
       {props.onAddRecipe && <button type="button" onClick={() => props.onAddRecipe()}>startseite-add-recipe</button>}
+      <button type="button" onClick={() => props.onCarouselsLoadedChange?.(true)}>startseite-geladen</button>
       <button
         type="button"
         onClick={() => props.onViewChange?.('appCalls', {
@@ -1422,7 +1423,7 @@ describe('App authentication view handling', () => {
     });
   });
 
-  describe('Einführung des Kochbuchs (Onboarding in der App)', () => {
+  describe('Einführungen der Seiten (Onboarding in der App)', () => {
     const anna = { id: 'user-einfuehrung', vorname: 'Anna', role: 'user' };
     const breite = window.innerWidth;
     const starte = async ({ testmodus = true, berechtigt = true, handy = true, startseite = false, profil = {} } = {}) => {
@@ -1431,6 +1432,11 @@ describe('App authentication view handling', () => {
       mockMerkeEinfuehrungGesehen.mockResolvedValue();
       mockSubscribeToRecipes.mockImplementation((melde) => {
         melde([{ id: 'recipe-1', title: 'Recipe 1' }]);
+        return () => {};
+      });
+      // Die Listen sind da: Die Startseite gilt erst dann als geladen
+      mockSubscribeToGroups.mockImplementation((_userId, melde) => {
+        melde([]);
         return () => {};
       });
       window.innerWidth = handy ? 390 : 1280;
@@ -1470,9 +1476,15 @@ describe('App authentication view handling', () => {
       expect(screen.queryByTestId('einfuehrung')).not.toBeInTheDocument();
     });
 
-    test('beginnt die App auf der Startseite, erscheint sie erst im Kochbuch', async () => {
+    test('jede Seite hat ihre eigene: auf der Startseite die der Küche, sobald die Seite geladen ist, im Kochbuch danach dessen', async () => {
       await starte({ startseite: true });
       expect(screen.queryByTestId('einfuehrung')).not.toBeInTheDocument();
+      fireEvent.click(screen.getByRole('button', { name: 'startseite-geladen' }));
+      expect(await screen.findByTestId('einfuehrung')).toHaveAttribute('data-seite', 'kueche');
+      fireEvent.click(screen.getByRole('button', { name: 'einfuehrung-fertig' }));
+      expect(screen.queryByTestId('einfuehrung')).not.toBeInTheDocument();
+      expect(mockMerkeEinfuehrungGesehen).toHaveBeenCalledWith('user-einfuehrung', 'kueche');
+      mockMerkeEinfuehrungGesehen.mockClear();
 
       fireEvent.click(screen.getByRole('button', { name: 'go-recipes' }));
       expect(await screen.findByTestId('einfuehrung')).toHaveAttribute('data-seite', 'kochbuch');

@@ -347,3 +347,42 @@ describe('eigene Sätze aus den Einstellungen (Einstellungen › Allgemein)', ()
     expect(karte()).toHaveTextContent('Wische „{name}“ nach rechts.');
   });
 });
+
+describe('ein Handgriff, der von der Seite wegführt', () => {
+  const LEISTE = {
+    text: 'kuecheLeiste',
+    ziel: () => document.querySelector('main'),
+    ereignis: 'click',
+    trifft: (el) => Boolean(el.closest('button')),
+    verlaesst: true,
+  };
+
+  test('beendet die Einführung im selben Augenblick: Danach steht die Seite nicht mehr da, auf der sie es melden könnte', () => {
+    oeffne([TIPPEN, LEISTE]);
+    fireEvent.click(document.getElementById('pille'));
+    vor(1000);
+    expect(karte()).toHaveTextContent('Schritt 2 von 2');
+    expect(onEnde).not.toHaveBeenCalled();
+
+    fireEvent.click(document.getElementById('daneben'));
+    // Ohne ein weiteres Bild abzuwarten, und der Tipp kam bei der Seite an
+    expect(onEnde).toHaveBeenCalledWith('fertig');
+    expect(geklickt).toHaveBeenCalledWith('daneben');
+    vor(2000);
+    expect(onEnde).toHaveBeenCalledTimes(1);
+  });
+
+  test('zählt nur, wo der Schritt es sagt: Ein Tipp auf den Rand der Stelle beendet nichts', () => {
+    oeffne([LEISTE]);
+    fireEvent.click(document.getElementById('kachel'));
+    vor(1000);
+    expect(onEnde).not.toHaveBeenCalled();
+    expect(karte()).toHaveTextContent('Schritt 1 von 1');
+  });
+});
+
+test('der Punkt zum Wischen kennt die Richtung des Schritts', () => {
+  oeffne([{ ...WISCHEN, richtung: 'links' }]);
+  expect(wurzel()).toHaveAttribute('data-geste', 'wischen');
+  expect(wurzel()).toHaveAttribute('data-richtung', 'links');
+});

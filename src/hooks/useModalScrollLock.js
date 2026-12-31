@@ -39,8 +39,10 @@ const blockTouchScroll = (e) => {
   }
 
   // Nur der Dialog selbst und Bereiche darin dürfen scrollen – nie Vorfahren des Overlays
-  // (die Seite dahinter) und nie der Hintergrund selbst.
-  const dialog = e.target.closest ? e.target.closest('[aria-modal="true"]') : null;
+  // (die Seite dahinter) und nie der Hintergrund selbst. Zum Dialog gehört auch, was er auf der
+  // Seite dahinter als seins markiert (data-zum-dialog, wie in useDialog): die Stelle, die eine
+  // Einführung hervorhebt, etwa ein Karussell zum Wischen.
+  const dialog = e.target.closest ? (e.target.closest('[aria-modal="true"]') || e.target.closest('[data-zum-dialog]')) : null;
   if (dialog) {
     if (istScrollbar(e.target, dialog, 'y')) return;
     if (richtung !== 'y' && istScrollbar(e.target, dialog, 'x')) return;
@@ -86,6 +88,8 @@ function gibFrei() {
  * Bis der Finger RICHTUNG_PX weit gezogen hat, ist die Richtung offen; so lange darf das
  * Karussell die Geste haben, sonst bliebe es auf iOS schon beim ersten Zucken stehen
  * (Rückmeldung 19.12.2026: Rezeptkarussell der Suche ließ sich nicht wischen).
+ * Dasselbe gilt für eine Stelle der Seite dahinter, die der Dialog mit `data-zum-dialog` als
+ * seine markiert (Einführung einer Seite, components/einfuehrung/SeitenEinfuehrung.js).
  * Der Handler hängt am document, weil React touchmove passiv am Root registriert und
  * preventDefault() dort wirkungslos wäre.
  *

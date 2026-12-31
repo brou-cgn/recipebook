@@ -82,7 +82,7 @@
   }
 }
 
-/* „Hier wischen“: Ein Punkt zieht wie ein Finger nach rechts */
+/* „Hier wischen“: Ein Punkt zieht wie ein Finger nach rechts, mit data-richtung nach links oder nach oben */
 .seiten-einfuehrung__finger {
   display: none;
 }
@@ -93,6 +93,7 @@
 
 .seiten-einfuehrung[data-geste='wischen'] .seiten-einfuehrung__finger {
   --weg: min(96px, calc(var(--w) * 0.45));
+  --weg-hoch: 0px;
   display: block;
   position: absolute;
   top: calc(50% - 22px);
@@ -105,23 +106,38 @@
   animation: seiten-einfuehrung-wisch 1.7s ease-in-out infinite;
 }
 
+/* Nach links beginnt der Punkt rechts */
+.seiten-einfuehrung[data-geste='wischen'][data-richtung='links'] .seiten-einfuehrung__finger {
+  --weg: max(-96px, calc(var(--w) * -0.45));
+  left: auto;
+  right: 14%;
+}
+
+/* Nach oben beginnt er in der Mitte, etwas unter ihr */
+.seiten-einfuehrung[data-geste='wischen'][data-richtung='hoch'] .seiten-einfuehrung__finger {
+  --weg: 0px;
+  --weg-hoch: max(-96px, calc(var(--h) * -0.3));
+  top: 55%;
+  left: calc(50% - 22px);
+}
+
 @keyframes seiten-einfuehrung-wisch {
   0% {
     opacity: 0;
-    transform: translateX(0) scale(0.85);
+    transform: translate(0, 0) scale(0.85);
   }
   15% {
     opacity: 1;
-    transform: translateX(0) scale(1);
+    transform: translate(0, 0) scale(1);
   }
   65% {
     opacity: 1;
-    transform: translateX(var(--weg)) scale(1);
+    transform: translate(var(--weg), var(--weg-hoch)) scale(1);
   }
   85%,
   100% {
     opacity: 0;
-    transform: translateX(var(--weg)) scale(1);
+    transform: translate(var(--weg), var(--weg-hoch)) scale(1);
   }
 }
 

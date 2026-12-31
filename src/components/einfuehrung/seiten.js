@@ -1,4 +1,5 @@
 import kochbuch from './kochbuch';
+import kueche from './kueche';
 
 /**
  * Die Seiten mit einer Einführung, in der Reihenfolge der unteren Leiste, je Seite `bereich` (ihr Name in i18n/texte/bereiche.js) und
@@ -8,7 +9,7 @@ import kochbuch from './kochbuch';
  * Eine neue Seite braucht hier ihren Eintrag, ihre Sätze in i18n/texte/einfuehrung.js und in app/Hauptapp.js die Angabe, wann sie offen
  * dasteht. Die Felder in Einstellungen › Allgemein entstehen daraus von selbst.
  */
-const SEITEN = { kochbuch };
+const SEITEN = { kueche, kochbuch };
 
 export default SEITEN;
 

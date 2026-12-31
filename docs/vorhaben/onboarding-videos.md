@@ -3,9 +3,9 @@
 Tracker nach `CLAUDE.md`. Hier steht, was entschieden, was erledigt und was offen ist.
 Zu Beginn jeder Arbeit daran zuerst lesen, nicht auf alte Chats verlassen. Stand: 31.12.2026 (Der Eigentümer hat
 am 31.12.2026 entschieden, dass das Onboarding in der App läuft: Es startet beim ersten Öffnen einer Seite, und der
-Anwender klickt sich selbst durch, `regeln.md`, R5. Die Hervorhebung ist gewählt, R4. Die Einführung des Kochbuchs
-ist gebaut, ihre Sätze sind in den Einstellungen einrichtbar, R6; als Nächstes folgen Küche, Kochatelier, Festtafel
-und Chefkoch, Abschnitt „Einführung in der App“. Daneben stehen Technik und Skill für aufgenommene Filme, es gibt zwei, Kochbuch
+Anwender klickt sich selbst durch, `regeln.md`, R5. Die Hervorhebung ist gewählt, R4. Die Einführungen des Kochbuchs
+und der Küche sind gebaut, ihre Sätze sind in den Einstellungen einrichtbar, R6; als Nächstes folgen Kochatelier,
+Festtafel und Chefkoch, Abschnitt „Einführung in der App“. Daneben stehen Technik und Skill für aufgenommene Filme, es gibt zwei, Kochbuch
 und Kochmodus, beide nicht abgenommen; ob sie weiterlaufen, ist offen, Frage 9).
 
 **Ziel:** Mitglieder lernen die App kennen, je Seite eine kurze Einführung (`regeln.md`, R3 und R5): in der App
@@ -61,7 +61,10 @@ steht am Profil (`einfuehrungenGesehen`, eigenes Profil in `firestore.rules`). D
 und kennt keine Daten: Sie findet ihre Stellen über Attribute, die die Seite setzt (`data-einfuehrung` u. a.), und
 liest an der Seite ab, dass ein Handgriff getan ist. Eine neue Seite braucht also ihre Schritte-Datei, einen Eintrag
 in `seiten.js`, die Sätze, in `src/app/Hauptapp.js` die Angabe, wann die Seite offen dasteht, und Bildschirme in
-der Sichtprüfung (`scripts/screenshots/capture.js`, `mitEinfuehrung`).
+der Sichtprüfung (`scripts/screenshots/capture.js`: `SEITEN_EINFUEHRUNGEN` und `EINFUEHRUNG_SEITEN`; das Kochbuch
+geht mit `mitEinfuehrung` einen eigenen Weg, weil es Testdaten umstellt). Was ein Schritt angeben kann, steht am
+Kopf von `SeitenEinfuehrung.js`. Ist die Stelle ein Karussell, lässt sie sich wischen, obwohl die Seite sonst
+feststeht: Die Scroll-Sperre der Dialoge nimmt die hervorgehobene Stelle aus (`src/hooks/useModalScrollLock.js`).
 
 **Sätze einrichten (R6, gebaut am 31.12.2026):** Einstellungen › Allgemein › Onboarding, „Sätze der Einführungen“
 (`src/components/einstellungen/EinfuehrungTexte.js`), je Seite, Schritt und Sprache ein Feld; leer heißt Vorgabe.
@@ -74,7 +77,7 @@ Sprache und ein geleerter Schritt verschwinden aus dem Speicher, der Testmodus b
 | Seite | Schritte | Stand |
 |---|---|---|
 | Kochbuch | Vom Eigentümer genannt (R5): Sortier-Pille („Neue Rezepte“; kam zuletzt kein Rezept dazu, „Nach Bewertung“), eine Kachel nach rechts wischen, das freigelegte Symbol antippen und eine Liste wählen, Such-Knopf, Filter-Pille („Italienische Küche“, sonst die erste freie) | gebaut am 31.12.2026, nicht abgenommen |
-| Küche (Startseite) | noch kein Vorschlag | als Nächstes |
+| Küche (Startseite) | Vorschlag von Claude: im ersten Karussell, in dem mehr Kacheln stehen, als nebeneinander passen, nach links wischen; dann die untere Leiste, ein Tipp auf einen Bereich führt dorthin und beendet die Einführung | gebaut am 31.12.2026, nicht abgenommen |
 | Kochatelier | noch kein Vorschlag; dort gibt es schon eine Einführung hinter demselben Testmodus (Wisch-Trainer) | offen |
 | Festtafel | noch kein Vorschlag | offen |
 | Chefkoch & mehr | noch kein Vorschlag | offen |
@@ -86,16 +89,25 @@ nicht wieder; „Einführungen für mich wieder zeigen“ bringt sie ohne Neulad
 (`kochbuch-einfuehrung-…`). Automatisch: die Tests in `src/components/einfuehrung/`, `src/app/`, `src/App.auth.test.js`
 und die Regel-Tests des Profils.
 
-**Nicht geprüft, weil hier kein iPhone läuft:** Safari (der Weichzeichner, die Berührungen), die Bildschirmtastatur
-im Suchfenster (die Karte soll über der Pille stehen) und das Auswahlfenster der Listen, das dem Handy gehört. Das
-prüft der Eigentümer im Testmodus.
+**Geprüft an der Küche** (31.12.2026, ebenso): Der Wisch im Karussell „Im Trend“ bewegt es und bringt Schritt 2;
+ein Tipp auf eine Kachel öffnet kein Rezept, ein Tipp aufs Menü oder (in Schritt 1) auf die Leiste bewirkt nichts;
+der Tipp auf „Kochbuch“ in der Leiste führt hin, die Küche gilt als gesehen, und die Einführung des Kochbuchs
+beginnt. Am Bild: `kueche-einfuehrung-karussell`, `kueche-einfuehrung-leiste`, hell und dunkel.
 
-**Was die Einführung des Kochbuchs nach sich zieht:**
+**Nicht geprüft, weil hier kein iPhone läuft:** Safari (der Weichzeichner, die Berührungen, das Wischen im
+Karussell), die Bildschirmtastatur im Suchfenster (die Karte soll über der Pille stehen) und das Auswahlfenster der
+Listen, das dem Handy gehört. Das prüft der Eigentümer im Testmodus.
 
-- Die Handgriffe sind echt. Danach ist das Kochbuch so sortiert und gefiltert, wie das Mitglied es getan hat, die
-  Suche steht offen, und das Rezept liegt in der gewählten Liste; die Kachel bleibt verschoben (Nebenbefunde).
-- Wer keine eigene Liste hat, bekommt drei statt fünf Schritte; ohne die Funktion „Sortier-Karussell“ fehlt der
-  erste; hat das Kochbuch weder Kulinarik noch Speisekategorie, endet sie nach dem Öffnen der Suche.
+**Was die Einführungen nach sich ziehen:**
+
+- Die Handgriffe sind echt. Nach der des Kochbuchs ist es so sortiert und gefiltert, wie das Mitglied es getan hat,
+  die Suche steht offen, und das Rezept liegt in der gewählten Liste; die Kachel bleibt verschoben (Nebenbefunde).
+- Kochbuch: Wer keine eigene Liste hat, bekommt drei statt fünf Schritte; ohne die Funktion „Sortier-Karussell“ fehlt
+  der erste; hat das Kochbuch weder Kulinarik noch Speisekategorie, endet sie nach dem Öffnen der Suche.
+- Küche: Passen in jedem Karussell alle Kacheln nebeneinander, gibt es nichts zu wischen, und nach kurzem Warten
+  kommt gleich die Leiste. Der Tipp auf die Leiste führt in einen anderen Bereich; hat das Mitglied dessen
+  Einführung noch nicht gesehen, beginnt sie dort sofort (eine neue Person sieht also Küche und Kochbuch
+  hintereinander, zusammen sieben Schritte).
 - Sobald die Einführungen über den Testmodus hinaus freigegeben werden, sehen sie auch alle bestehenden Mitglieder
   einmal je Seite. Dafür gibt es noch keinen Schalter; er wäre eine eigene Entscheidung.
 

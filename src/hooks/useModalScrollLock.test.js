@@ -128,5 +128,35 @@ describe('useModalScrollLock', () => {
       touch(kachel, 'touchstart', 200, 100);
       expect(touch(kachel, 'touchmove', 150, 100).defaultPrevented).toBe(true);
     });
+
+    // Einführung einer Seite: Der Dialog ist nur die Karte mit dem Satz, die hervorgehobene Stelle liegt auf der Seite dahinter
+    test('ein Karussell der Seite dahinter lässt sich wischen, solange der Dialog es als seine Stelle markiert', () => {
+      const { container } = render(
+        <>
+          <Probe active />
+          <div data-testid="karussell" data-zum-dialog="" style={{ overflowX: 'auto', overflowY: 'hidden' }}>
+            <button type="button" data-testid="kachel">Maronensuppe</button>
+          </div>
+          <div data-testid="anderes" style={{ overflowX: 'auto', overflowY: 'hidden' }}>
+            <button type="button" data-testid="andere-kachel">Linsensuppe</button>
+          </div>
+        </>
+      );
+      const [karussell, anderes] = ['karussell', 'anderes'].map((id) => container.querySelector(`[data-testid="${id}"]`));
+      [karussell, anderes].forEach((el) => {
+        Object.defineProperty(el, 'scrollWidth', { value: 900, configurable: true });
+        Object.defineProperty(el, 'clientWidth', { value: 360, configurable: true });
+      });
+      const kachel = container.querySelector('[data-testid="kachel"]');
+      const andereKachel = container.querySelector('[data-testid="andere-kachel"]');
+
+      touch(kachel, 'touchstart', 200, 100);
+      expect(touch(kachel, 'touchmove', 150, 102).defaultPrevented).toBe(false);
+      // Senkrecht bleibt die Seite stehen, und jedes andere Karussell bleibt gesperrt
+      touch(kachel, 'touchstart', 200, 100);
+      expect(touch(kachel, 'touchmove', 201, 140).defaultPrevented).toBe(true);
+      touch(andereKachel, 'touchstart', 200, 100);
+      expect(touch(andereKachel, 'touchmove', 150, 102).defaultPrevented).toBe(true);
+    });
   });
 });

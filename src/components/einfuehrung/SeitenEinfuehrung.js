@@ -40,12 +40,12 @@ function rechteckUm(ziel, rand) {
 }
 
 /** Der Rahmen nimmt die Rundung der Stelle auf: eine Pille bleibt eine Pille, eine Kachel ein Rechteck mit runden Ecken */
-function rundungVon(ziel, rund) {
+function rundungVon(ziel, rund, rand) {
   if (rund) return 9999;
   const roh = window.getComputedStyle(ziel).borderTopLeftRadius || '';
   const r = ziel.getBoundingClientRect();
   const eigene = roh.endsWith('%') ? (parseFloat(roh) / 100) * Math.min(r.width, r.height) : parseFloat(roh) || 0;
-  return eigene + RAND;
+  return eigene + rand;
 }
 
 const mische = (von, nach, anteil) => ({
@@ -95,8 +95,12 @@ function gehtEtwasVor(schritt, ziel) {
  * - `ziel()`: das Element, das hervorgehoben wird, oder null, solange es fehlt. Fehlt es länger als `geduld` (Standard 2,5 s), entfällt
  *   der Schritt.
  * - `erledigt(ziel)`: an der Seite abgelesen, in jedem Bild geprüft. Oder `ereignis`: der Name eines Ereignisses an der Stelle
- *   (`change` einer Auswahl).
+ *   (`change` einer Auswahl, `click` auf einen Knopf); `trifft(element)` grenzt ein, wo in der Stelle es zählt (ein Reiter der Leiste,
+ *   nicht der Rand dazwischen).
+ * - `verlaesst`: Der Handgriff führt von der Seite weg (nur mit `ereignis`). Mit ihm ist die Einführung zu Ende, sofort: Die Seite,
+ *   auf der sie weiterginge, steht danach nicht mehr da. Nur als letzter Schritt sinnvoll.
  * - `geste`: 'tippen' (Standard) oder 'wischen'. Beim Wischen zeigt ein Punkt die Bewegung, und ein Tipp löst nichts aus.
+ *   `richtung` des Punkts: 'rechts' (Standard), 'links' oder 'hoch'.
  * - `bedienbar(ziel)`: das Element, das die Berührung bekommt, wenn es nicht das hervorgehobene ist (ein Symbol unter einer Auswahl).
  * - `fenster`: Selektor eines Dialogs der App, in dem die Stelle liegt. Jedes andere offene Fenster geht vor: Solange es offen ist,
  *   tritt die Einführung zurück.
@@ -189,12 +193,18 @@ export default function SeitenEinfuehrung({ schritte: anfangs, eigeneTexte, onEn
       if (l.markiert) l.bedienbar.setAttribute('data-zum-dialog', '');
       if (schritt.ereignis) {
         const merke = (ereignis) => {
-          if (l.bedienbar?.contains(ereignis.target)) ereignisKam = true;
+          if (!l.bedienbar?.contains(ereignis.target) || (schritt.trifft && !schritt.trifft(ereignis.target))) return;
+          ereignisKam = true;
+          // Führt der Handgriff von der Seite weg, gibt es kein nächstes Bild mehr, in dem sich das Ende melden ließe
+          if (schritt.verlaesst) {
+            aus = true;
+            endeRef.current('fertig');
+          }
         };
         lauscht = { art: schritt.ereignis, merke };
         window.addEventListener(schritt.ereignis, merke, true);
       }
-      rundung = rundungVon(ziel, schritt.rund);
+      rundung = rundungVon(ziel, schritt.rund, schritt.rand ?? RAND);
       von = wurzel.dataset.stelle === 'ja' && l.rechteck && !wenigerBewegung() ? l.rechteck : null;
       wandertAb = jetzt;
       holeInsBild(ziel);
@@ -318,6 +328,7 @@ export default function SeitenEinfuehrung({ schritte: anfangs, eigeneTexte, onEn
       className="seiten-einfuehrung"
       data-einfuehrung-laeuft={zeigt ? '' : undefined}
       data-geste={schritt.geste || 'tippen'}
+      data-richtung={schritt.richtung}
       hidden={!zeigt}
     >
       <div className="seiten-einfuehrung__unscharf seiten-einfuehrung__unscharf--oben" />

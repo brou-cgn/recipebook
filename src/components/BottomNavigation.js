@@ -315,6 +315,8 @@ function BottomNavigation({ tabs, activeKey, isVisible, onSelect, badgeCounts })
         aria-label={t('hauptnavigation')}
         data-visible={isVisible ? 'true' : 'false'}
         data-scrollbalken-leiste="unten"
+        // Stelle der Einführung der Küche (components/einfuehrung/kueche.js)
+        data-einfuehrung="leiste"
       >
         {tabs.map((tab) => {
           const isActive = tab.key === activeKey;

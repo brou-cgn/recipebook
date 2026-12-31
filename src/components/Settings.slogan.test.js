@@ -119,8 +119,9 @@ describe('Settings – Übersetzungen des Header-Slogans (Mehrsprachigkeit)', ()
 });
 
 describe('Settings – Sätze der Einführungen (Onboarding in der App)', () => {
-  const schritt = (nummer) => within(screen.getByText('Sätze der Einführungen').closest('.einfuehrung-texte'))
-    .getByRole('group', { name: `Schritt ${nummer}` });
+  // Jede Seite hat ihren eigenen „Schritt 1“: hier die des Kochbuchs
+  const kochbuch = () => within(screen.getByText('Sätze der Einführungen').closest('.einfuehrung-texte')).getByText('Kochbuch').closest('details');
+  const schritt = (nummer) => within(kochbuch()).getByRole('group', { name: `Schritt ${nummer}` });
 
   test('ein eigener Satz wird mit „Einstellungen speichern“ gespeichert, zusammen mit den schon eingerichteten', async () => {
     getEinfuehrungTexte.mockResolvedValue({ kochbuchSuche: { de: 'Hier findest du jedes Rezept.' } });

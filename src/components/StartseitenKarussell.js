@@ -86,7 +86,8 @@ function StartseitenKarussell({
           emptyContent || <div className="startseite-empty">{emptyText}</div>
         ) : (
           <>
-            <div className="startseite-carousel" ref={carouselRef} onScroll={kantenPruefen}>
+            {/* data-einfuehrung: Stelle der Einführung der Küche (components/einfuehrung/kueche.js) */}
+            <div className="startseite-carousel" ref={carouselRef} onScroll={kantenPruefen} data-einfuehrung="karussell">
               {items.map((item, index) => (
                 <div key={item.id ?? index} className="startseite-carousel-item">
                   {renderItem(item)}

@@ -83,10 +83,6 @@ export default function Hauptapp({ anmeldung, startlinks, weiterImKochbuch, onSt
   const listen = useListenAktionen(currentUser, aendereNutzer, daten, nav);
   const atelier = useAtelier(currentUser, daten, nav);
   const { geteilt, verwirf: verwirfGeteiltes } = useGeteilteInhalte(links.geteilteInhalte);
-  // Die Einführung des Kochbuchs gilt dem Kochbuch selbst, nicht einer Liste oder den saisonalen Rezepten in derselben Ansicht,
-  // und sie beginnt erst, wenn die Rezepte da sind
-  const imKochbuch = nav.kochbuchSichtbar && currentView === 'recipes' && !filter.activePrivateListId && daten.recipesLoaded;
-  const einfuehrung = useSeitenEinfuehrung({ currentUser, aendereNutzer, testmodus: atelier.testmodus, seite: imKochbuch ? 'kochbuch' : null });
   useWiederherstellung(start.vorher, daten, nav);
   usePushAnmeldung(currentUser);
 
@@ -108,6 +104,12 @@ export default function Hauptapp({ anmeldung, startlinks, weiterImKochbuch, onSt
   useEffect(() => {
     if (startBereit) onStartBereit();
   }, [startBereit, onStartBereit]);
+
+  // Welche Seite mit einer Einführung gerade offen dasteht (components/einfuehrung/seiten.js). Jede beginnt erst, wenn ihre Seite geladen
+  // ist. Die des Kochbuchs gilt dem Kochbuch selbst, nicht einer Liste oder den saisonalen Rezepten in derselben Ansicht.
+  const imKochbuch = nav.kochbuchSichtbar && currentView === 'recipes' && !filter.activePrivateListId && daten.recipesLoaded;
+  const offeneSeite = (aufStartseite && startBereit && 'kueche') || (imKochbuch && 'kochbuch') || null;
+  const einfuehrung = useSeitenEinfuehrung({ currentUser, aendereNutzer, testmodus: atelier.testmodus, seite: offeneSeite });
 
   const headerRef = useRef(null);
   const [headerVisible, setHeaderVisible] = useState(true);
