@@ -150,7 +150,7 @@ This application is deployed to **Firebase Hosting**. A merge into `main` trigge
 ### 📚 Zugriffsanleitungen:
 - **[Zugriff: Schnellhilfe](docs/user/zugriff.md)** - 🚨 **Schnellhilfe**: Top 5 Probleme & Sofortlösungen (START HIER!)
 - **[Zugriff: Anleitung](docs/user/zugriff.md)** - 📖 **Benutzer-Anleitung**: Wie Sie auf das System zugreifen (für Nicht-Techniker)
-- **[Zugriff: Analyse](docs/architecture/security.md)** - 🔍 **Technische Analyse**: Fehlerbehebung und Diagnostik (für Entwickler/Admins)
+- **[Zugriffsregeln](docs/architecture/security.md)** - Rollen und wer was lesen und schreiben darf (für Entwickler/Admins)
 
 ### 📋 Deployment & Setup:
 - **[Deployment](docs/setup/deployment.md)** - 🇩🇪 Die Deploy-Kette, benötigte Secrets, Rollback (Deutsch)
@@ -161,7 +161,7 @@ This application is deployed to **Firebase Hosting**. A merge into `main` trigge
 
 ### Prerequisites
 
-- Node.js (version 14 or higher)
+- Node.js 24 (as in the CI)
 - npm or yarn
 - A Firebase account (for database and authentication)
 
@@ -175,13 +175,14 @@ Quick setup:
 1. Create a Firebase project at [Firebase Console](https://console.firebase.google.com/)
 2. Register a web app and get your configuration
 3. Copy `.env.example` to `.env.local` and fill in your Firebase credentials
-4. Enable Firestore Database and Email/Password Authentication in Firebase Console
+4. Enable Firestore Database and Authentication (Email/Password and Anonymous) in Firebase Console
+5. Deploy the Cloud Functions and rules; registration does not work without them
 
 ### Installation
 
 1. Clone the repository:
    ```bash
-   git clone https://github.com/brou-fob/recipebook.git
+   git clone https://github.com/brou-cgn/recipebook.git
    cd recipebook
    ```
 
@@ -399,7 +400,7 @@ For detailed instructions on setting up Firebase, see **[Firebase Setup](docs/se
 3. **Security**
    - Environment variables for sensitive configuration
    - Firestore security rules
-   - Client-side password hashing
+   - Passwords are handled by Firebase Authentication; the app never stores them
 
 ### Environment Variables
 
@@ -416,38 +417,8 @@ REACT_APP_FIREBASE_PROJECT_ID=your_project_id
 
 ## Firebase Storage CORS Setup
 
-Nach dem initialen Setup muss die CORS-Konfiguration auf den Firebase Storage Bucket angewendet werden, damit Bilder korrekt geladen und Menüs gespeichert werden können.
-
-**Siehe:** [CORS-Fix](docs/setup/firebase.md) für detaillierte Anweisungen.
-
-**Kurzversion:**
-```bash
-# Google Cloud SDK authentifizieren
-gcloud auth login
-gcloud config set project [DEIN-PROJEKT-ID]
-
-# CORS-Konfiguration anwenden
-gcloud storage buckets update gs://[DEIN-PROJEKT-ID].appspot.com --cors-file=storage-cors.json
-
-# Storage Rules deployen
-firebase deploy --only storage
-```
-
-### Verify Configuration
-
-```bash
-gcloud storage buckets describe gs://broubook.firebasestorage.app --format="default(cors_config)"
-```
-
-### Troubleshooting
-If images fail to load with CORS errors:
-1. Check browser console for the specific origin in the error message
-2. Add the missing origin to `storage-cors.json`
-3. Reapply the configuration with `gcloud storage buckets update ... --cors-file=storage-cors.json` (or `scripts/deploy-cors.sh`)
-4. Clear browser cache
-
-For development, you can temporarily use `"origin": ["*"]` in `storage-cors.json`.
-For production, restrict to the specific domains listed in the file.
+Damit Bilder überall laden, braucht der Storage-Bucket einmalig eine CORS-Konfiguration (`storage-cors.json`, gesetzt mit
+`scripts/deploy-cors.sh`). Anleitung: [CORS für Storage](docs/setup/firebase.md#cors-für-storage).
 
 ## Testing Node.js Updates
 

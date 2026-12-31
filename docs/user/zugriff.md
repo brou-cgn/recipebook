@@ -444,7 +444,7 @@ Als Administrator können Sie:
    > - Jeder kann damit alle Daten lesen, ändern oder löschen, einschließlich Benutzerkonten und Admin-Zugänge.
    > - Sie darf weder in Produktion noch in öffentlich zugänglichen Umgebungen eingesetzt werden.
    >
-   > Nutzen Sie ausschließlich die sicheren Rules aus der Datei [`firestore.rules`](../../firestore.rules). Weitere Informationen: [FIRESTORE_RULES.md](../architecture/security.md)
+   > Nutzen Sie ausschließlich die sicheren Rules aus der Datei [`firestore.rules`](../../firestore.rules). Weitere Informationen: [Zugriffsregeln](../architecture/security.md)
 
    c) **"Publish"** (Veröffentlichen) klicken
 
@@ -529,7 +529,7 @@ Die RecipeBook-App kann wie eine normale App installiert werden!
 - **[FIREBASE_SETUP.md](../setup/firebase.md)** - Firebase einrichten (technisch)
 - **[GITHUB_SECRETS_SETUP.md](../setup/deployment.md)** - Secrets konfigurieren
 - **[DEPLOYMENT.md](../setup/deployment.md)** - Deployment-Infos (technisch)
-- **[ZUGRIFFSPROBLEME_ANALYSE.md](../architecture/security.md)** - Technische Analyse
+- **[Zugriffsregeln](../architecture/security.md)** - Wer was lesen und schreiben darf (technisch)
 
 #### Kontakt:
 
@@ -690,7 +690,7 @@ _Quelle: `ZUGRIFF_SCHNELLHILFE.md` (zusammengeführt)._
 
 > 🚨 **SICHERHEITSWARNUNG:** Verwenden Sie **NIEMALS** `allow create: if true` oder `allow read, write: if true` in den Firestore Rules. Diese Regeln geben jedem weltweit vollen Zugriff auf Ihre Datenbank. Nutzen Sie ausschließlich die authentifizierungsbasierten Rules aus [`firestore.rules`](../../firestore.rules).
 
-**📖 Details:** [ZUGRIFFSPROBLEME_ANALYSE.md](../architecture/security.md#problem-e2-erste-registrierung-unmöglich)
+**📖 Details:** [Firebase einrichten](../setup/firebase.md#erstes-konto)
 
 ---
 
@@ -751,7 +751,7 @@ console.log(firebase.apps.length > 0 ? 'Connected' : 'Not initialized')
 - **[ZUGRIFF_ANLEITUNG.md](#)** - Komplette Anleitung mit allen Problemen
 
 #### Für Admins/Entwickler (technisch):
-- **[ZUGRIFFSPROBLEME_ANALYSE.md](../architecture/security.md)** - Technische Analyse
+- **[Zugriffsregeln](../architecture/security.md)** - Wer was lesen und schreiben darf (technisch)
 - **[FIREBASE_SETUP.md](../setup/firebase.md)** - Firebase einrichten
 - **[GITHUB_SECRETS_SETUP.md](../setup/deployment.md)** - Secrets konfigurieren
 - **[DEPLOYMENT.md](../setup/deployment.md)** - Deployment-Details
@@ -763,7 +763,7 @@ console.log(firebase.apps.length > 0 ? 'Connected' : 'Not initialized')
 **Problem nicht gelöst?**
 
 1. 📖 Vollständige Anleitung lesen: [ZUGRIFF_ANLEITUNG.md](#)
-2. 🔍 Technische Analyse checken: [ZUGRIFFSPROBLEME_ANALYSE.md](../architecture/security.md)
+2. 🔍 Fehlermeldungen und ihre Ursache: [Firebase einrichten](../setup/firebase.md#wenn-etwas-nicht-geht)
 3. 💬 GitHub Issue erstellen: https://github.com/brou-cgn/recipebook/issues
 4. 👨‍💻 Administrator kontaktieren
 
