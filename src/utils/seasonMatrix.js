@@ -17,6 +17,7 @@ import {
   orderBy,
   limit,
 } from 'firebase/firestore';
+import { aboFehler } from './aboFehler';
 import { removeUndefinedFields } from './firestoreUtils';
 
 // Eine Zeile je Zutat mit Saison, rund 180 im Dezember 2026.
@@ -39,14 +40,14 @@ export const subscribeToSeasonMatrix = (callback) => {
       });
     });
     callback(entries);
-  }, (error) => {
+  }, aboFehler('seasonMatrix', (error) => {
     if (error?.code === 'permission-denied') {
       console.warn('Season matrix subscription skipped: permission denied');
     } else {
       console.error('Error subscribing to season matrix:', error);
     }
     callback([]);
-  });
+  }));
 };
 
 /**

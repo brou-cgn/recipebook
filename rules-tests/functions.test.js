@@ -69,6 +69,9 @@ test.before(async () => {
     'appCalls/alt': { userId: 'chef', timestamp: vorTagen(20) },
     'bringExports/alt': { items: [], expiresAt: vorTagen(2).toMillis() },
     [`importTage/${GESTERN}`]: { tag: GESTERN, erfolg: { web: { jsonld: 2 } } },
+    [`fehlerTage/${GESTERN}`]: { tag: GESTERN, anzahl: 2, faelle: 1, fehler: { absturz: { rezept: 2 } } },
+    'fehlerFaelle/gestern': { tag: GESTERN, ansicht: 'rezept', text: 'Error: Testfehler', geraet: 'iPhone', version: '1.2.3', stelle: [], anzahl: 2, loeschenAb: vorTagen(-29) },
+    'fehlerFaelle/alt': { tag: '2026-01-01', text: 'Error: alt', loeschenAb: vorTagen(1) },
     'nutritionReferences/moehre': { ingredientID: 'moehre', recalc: true, kalorien: 41 },
     'recipes/suppe': { title: 'Suppe', authorId: 'chef', ingredients: [{ text: '500 g Möhren', ingredientID: 'moehre' }], naehrwerte: { calcCompletedAt: 1000 } },
     'recipes/haengt': { authorId: 'chef', isTemp: true, importStatus: 'processing', importHeartbeatAt: vorTagen(1).toMillis(), importAttempts: 3, importSource: { type: 'web' } },
@@ -89,19 +92,47 @@ test('jeder Zeitplan läuft ohne Fehler durch', async (t) => {
     assert.equal((await lies('recipeSwipeFlags/f1')).flag, null);
     assert.equal(await lies('appCalls/alt'), undefined);
     assert.equal(await lies('bringExports/alt'), undefined);
+    assert.equal(await lies('fehlerFaelle/alt'), undefined);
     assert.equal((await lies('nutritionReferences/moehre')).recalc, false);
     assert.equal((await lies('recipes/suppe')).naehrwerte.kalorien, 205);
     assert.equal((await lies('recipes/haengt')).importStatus, 'error');
     assert.equal((await db.collection('nutzungTage').get()).size, 7);
     assert.equal((await bucket.file('recipes/mitOrt.jpg').getMetadata())[0].metadata.ohneMetadaten, '1');
   });
-  await t.test('die Recalc-Mail nennt Importe und Bestand', () => {
+  await t.test('die Recalc-Mail nennt Gerätefehler, Importe und Bestand', () => {
     const [mail] = mails;
     assert.equal(mail?.bcc, 'chef@example.test');
+    assert.match(mail.subject, / · ⚠️ 2 Gerätefehler /);
+    assert.match(mail.text, /Ansicht abgestürzt \| Rezept \| 2 \| 2\n[^]*2× Error: Testfehler\n {3}Rezept · iPhone · v1\.2\.3\n/);
     assert.match(mail.text, /Suppe/);
     assert.match(mail.text, /Webseite \| Rezeptdaten der Seite \| 2 \| 2\n/);
     assert.match(mail.text, /nutritionReferences/);
   });
+});
+
+test('ein Fehler auf einem Gerät: gezählt und bereinigt gespeichert, ohne Anmeldung', async () => {
+  const melde = async (text) => {
+    const antwort = {};
+    await functions.meldeFehler({
+      method: 'POST', headers: { 'user-agent': 'iPhone', 'x-forwarded-for': '80.187.1.2' },
+      rawBody: Buffer.from(JSON.stringify({ art: 'zugriff', ansicht: 'recipes', text, version: '1.2.3' })),
+    }, {
+      status(code) { antwort.status = code; return this; },
+      send(inhalt) { antwort.inhalt = inhalt; },
+    });
+    assert.deepEqual(antwort, { status: 204, inhalt: '' });
+  };
+  assert.deepEqual(await fehlerBei(async () => {
+    await melde('Error: recipes/8fKq2LmZpX0aBcDeFgHi: permission-denied');
+    await melde('Error: recipes/8fKq2LmZpX0aBcDeFgHi: permission-denied');
+    await melde('kein Fehler'.repeat(1000));
+  }), []);
+  const tage = await db.collection('fehlerTage').where('anzahl', '==', 2).where('fehler.zugriff.recipes', '==', 2).get();
+  assert.equal(tage.size, 1);
+  const faelle = await db.collection('fehlerFaelle').where('tag', '==', tage.docs[0].id).get();
+  const [{ text, anzahl, geraet, loeschenAb }] = faelle.docs.map((fall) => fall.data());
+  assert.deepEqual([faelle.size, text, anzahl, geraet], [1, 'Error: recipes/[ID]: permission-denied', 2, 'iPhone']);
+  assert.ok(loeschenAb.toMillis() > Date.now());
 });
 
 test('Konto: anlegen, Einladung einlösen, Passwort setzen, löschen samt Login', async () => {

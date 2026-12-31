@@ -13,6 +13,7 @@
  */
 import { db } from '../firebase';
 import { deleteDoc, doc, onSnapshot, serverTimestamp, setDoc } from 'firebase/firestore';
+import { aboFehler } from './aboFehler';
 
 const ref = (uid, listeId) => doc(db, 'users', uid, 'einkaufslisten', listeId);
 const texte = (werte) => (Array.isArray(werte) ? werte.filter((wert) => typeof wert === 'string') : []);
@@ -42,7 +43,7 @@ function standAus(snapshot) {
  * @returns {() => void} Abmelden
  */
 export function subscribeEinkaufsliste(uid, listeId, callback, onError) {
-  return onSnapshot(ref(uid, listeId), (snapshot) => callback(standAus(snapshot)), onError);
+  return onSnapshot(ref(uid, listeId), (snapshot) => callback(standAus(snapshot)), aboFehler('einkaufslisten', onError));
 }
 
 /**
@@ -64,10 +65,10 @@ export function ladeEinkaufsliste(uid, listeId, callback, hoechstensMs = 800) {
   abmelden = onSnapshot(ref(uid, listeId), { includeMetadataChanges: true }, (snapshot) => {
     stand = standAus(snapshot);
     if (!snapshot.metadata.fromCache) schliesseAb();
-  }, (error) => {
+  }, aboFehler('einkaufslisten', (error) => {
     console.error('Angefangene Einkaufsliste laden:', error);
     schliesseAb();
-  });
+  }));
   if (fertig) abmelden();
 }
 

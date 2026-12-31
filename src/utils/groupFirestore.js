@@ -32,6 +32,7 @@ import {
   FieldPath,
   limit,
 } from 'firebase/firestore';
+import { aboFehler } from './aboFehler';
 import { removeUndefinedFields } from './firestoreUtils';
 
 export const PUBLIC_GROUP_NAME = 'Öffentlich';
@@ -111,11 +112,11 @@ export const subscribeToGroups = (userId, callback) => {
   const unsubscribes = queries.map((q, index) => onSnapshot(q, (snapshot) => {
     results[index] = snapshot.docs.map((docSnap) => ({ id: docSnap.id, ...docSnap.data() }));
     emit();
-  }, (error) => {
+  }, aboFehler('groups', (error) => {
     console.error('Error subscribing to groups:', error);
     results[index] = [];
     emit();
-  }));
+  })));
 
   return () => unsubscribes.forEach((unsubscribe) => unsubscribe());
 };

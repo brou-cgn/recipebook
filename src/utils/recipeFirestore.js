@@ -25,6 +25,7 @@ import {
   getCountFromServer,
 } from 'firebase/firestore';
 import { httpsCallable } from 'firebase/functions';
+import { aboFehler } from './aboFehler';
 import { removeUndefinedFields } from './firestoreUtils';
 import { istOffenerImport } from './importJobSchreiber';
 import { legeImportFotosAb, loescheImportFotos, verwerfeImportFotos } from './importFotosFirestore';
@@ -117,10 +118,10 @@ export const subscribeToRecipes = (callback) => {
     // only surface in the "Neues Rezept hinzufügen" pending-imports review
     // list (see subscribeToTempRecipes), never in the main recipe list.
     callback(snapshot.docs.map((rezeptDoc) => rezeptJeId.get(rezeptDoc.id)).filter((recipe) => !recipe.isTemp));
-  }, (error) => {
+  }, aboFehler('recipes', (error) => {
     console.error('Error subscribing to recipes:', error);
     callback([]);
-  });
+  }));
 };
 
 /**
@@ -146,10 +147,10 @@ export const subscribeToTempRecipes = (userId, callback) => {
       recipes.push({ id: doc.id, ...doc.data() });
     });
     callback(recipes);
-  }, (error) => {
+  }, aboFehler('recipes (Importe)', (error) => {
     console.error('Error subscribing to temp recipes:', error);
     callback([]);
-  });
+  }));
 };
 
 /** Import-Job und seine Fotos in einem Schreibvorgang: entweder beides oder nichts. */

@@ -20,6 +20,7 @@ import {
   limit,
 } from 'firebase/firestore';
 import { httpsCallable } from 'firebase/functions';
+import { aboFehler } from './aboFehler';
 import { mergeDrinkUnitAdditions } from './drinkCategories';
 import {
   bindFirestoreRecoveryTriggers,
@@ -101,6 +102,7 @@ let nextListenerId = 0;
 // delivered, a failed token refresh and every other error keep the retry
 // below. Callers without the callback behave exactly as before.
 const isPermissionDenied = (error) => error?.code === 'permission-denied';
+const FAILURES_WORTH_REPORTING = 3;
 
 const subscribeWithRetry = (label, quelle, onData, { onPermissionDenied = null } = {}) => {
   const listenerId = `${label}#${(nextListenerId += 1)}`;
@@ -110,6 +112,8 @@ const subscribeWithRetry = (label, quelle, onData, { onPermissionDenied = null }
   let currentUnsubscribe = null;
   let hasDeliveredServerData = false;
   let recheckedWithFreshToken = false;
+  let failuresSinceServerData = 0;
+  const reportFailure = aboFehler(label);
 
   bindFirestoreRecoveryTriggers();
 
@@ -131,6 +135,7 @@ const subscribeWithRetry = (label, quelle, onData, { onPermissionDenied = null }
     } else {
       reportServerSnapshot(listenerId);
       hasDeliveredServerData = true;
+      failuresSinceServerData = 0;
     }
 
     onData(snapshot);
@@ -154,7 +159,10 @@ const subscribeWithRetry = (label, quelle, onData, { onPermissionDenied = null }
     currentUnsubscribe = onSnapshot(quelle, { includeMetadataChanges: true }, handleSnapshot, handleError);
   };
 
-  const scheduleRetry = () => {
+  const scheduleRetry = (error) => {
+    // A single denial is the token refresh described above and heals by itself; the third in a row does not
+    failuresSinceServerData += 1;
+    if (failuresSinceServerData === FAILURES_WORTH_REPORTING) reportFailure(error);
     const delay = RETRY_DELAYS_MS[Math.min(attempt, RETRY_DELAYS_MS.length - 1)];
     attempt += 1;
     retryTimer = setTimeout(start, delay);
@@ -179,7 +187,7 @@ const subscribeWithRetry = (label, quelle, onData, { onPermissionDenied = null }
       () => {
         // Refresh failed (offline, …): cannot tell, so treat it as transient
         recheckedWithFreshToken = false;
-        if (!stopped) scheduleRetry();
+        if (!stopped) scheduleRetry(error);
       },
     );
   };
@@ -192,7 +200,7 @@ const subscribeWithRetry = (label, quelle, onData, { onPermissionDenied = null }
       else recheckWithFreshToken(error);
       return;
     }
-    scheduleRetry();
+    scheduleRetry(error);
   }
 
   // The most common trigger for a terminal error here is the ID token being

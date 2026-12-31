@@ -42,6 +42,7 @@ const EXPECTED_EXPORTS = [
   'importRecipeCallable',
   'importRecipeShortcut',
   'manageGuestProfile',
+  'meldeFehler',
   'nightlyCallLogConsolidation',
   'nightlyLoeschfristen',
   'nightlyNutritionRecalc',

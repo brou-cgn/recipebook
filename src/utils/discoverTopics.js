@@ -50,6 +50,7 @@ import {
   limit,
   query,
 } from 'firebase/firestore';
+import { aboFehler } from './aboFehler';
 import { removeUndefinedFields } from './firestoreUtils';
 
 const COLLECTION = 'discoverTopics';
@@ -318,14 +319,14 @@ const MAX_THEMEN = 500;
 export const subscribeToDiscoverTopics = (callback) =>
   onSnapshot(query(collection(db, COLLECTION), limit(MAX_THEMEN)), (snapshot) => {
     callback(snapshot.docs.map((d) => ({ id: d.id, ...d.data() })));
-  }, (error) => {
+  }, aboFehler(COLLECTION, (error) => {
     if (error?.code === 'permission-denied') {
       console.warn('Discover topics subscription skipped: permission denied');
     } else {
       console.error('Error subscribing to discover topics:', error);
     }
     callback([]);
-  });
+  }));
 
 const toDocData = (topic, updatedBy) => removeUndefinedFields({
   rubrik: String(topic.rubrik).trim(),

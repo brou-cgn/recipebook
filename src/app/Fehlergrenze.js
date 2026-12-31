@@ -3,6 +3,7 @@ import Button from '../components/Button';
 import { useTexte } from '../contexts/SpracheContext';
 import appMeldungenTexte from '../i18n/texte/appMeldungen';
 import bereicheTexte from '../i18n/texte/bereiche';
+import { melde } from '../utils/fehlerMeldung';
 import { ladeSeiteNeu } from '../utils/seiteNeuLaden';
 import './Fehlergrenze.css';
 
@@ -32,7 +33,7 @@ function Meldung({ ladefehler, onKochbuch }) {
 
 /**
  * Fängt ab, was beim Zeichnen schiefgeht, und zeigt stattdessen eine Meldung mit einem Weg heraus. Ohne sie nimmt React die ganze App
- * von der Seite, und sie bleibt weiß (Tech-Check P74).
+ * von der Seite, und sie bleibt weiß (Tech-Check P74). Was hier ankommt, meldet sie (Tech-Check M29).
  *
  * @param {object} props
  * @param {string} [props.ort] - wo man gerade ist (`nav.ort`): Geht es woanders weiter, verschwindet die Meldung
@@ -44,6 +45,10 @@ export default class Fehlergrenze extends React.Component {
 
   static getDerivedStateFromError(fehler) {
     return { fehler: true, ladefehler: nichtGeladen.has(fehler) };
+  }
+
+  componentDidCatch(fehler) {
+    melde('absturz', fehler);
   }
 
   componentDidUpdate({ ort }) {

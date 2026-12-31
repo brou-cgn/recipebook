@@ -28,7 +28,7 @@ test('nicht angekündigt und frisch geprüft: keine Warnung', () => {
     aufgabe: 'text', name: 'gemini-test', zweck: 'Tests', abschaltung: null, geprueftAm: '2026-12-21', warnungen: [],
   });
   const abschnitt = buildModellHinweisSection(am('2026-12-21'), modell());
-  assert.equal(abschnitt.warnung, false);
+  assert.equal(abschnitt.betreff, undefined);
   assert.match(abschnitt.text, /- Tests: gemini-test – Abschaltung: nicht angekündigt \(geprüft am 21\.12\.2026\)/);
   assert.match(abschnitt.html, /<h3>KI-Modelle<\/h3>/);
   assert.doesNotMatch(abschnitt.text, /⚠️/);
@@ -45,7 +45,7 @@ test('Abschaltung: ab 60 Tagen vorher Warnung, davor nicht, danach „abgeschalt
   assert.match(modellHinweise(am('2027-03-02'), daten)[0].warnungen[0], /seit 01\.03\.2027 abgeschaltet/);
 
   const abschnitt = buildModellHinweisSection(am('2027-01-15'), daten);
-  assert.equal(abschnitt.warnung, true);
+  assert.equal(abschnitt.betreff, '⚠️ KI-Modell prüfen');
   assert.match(abschnitt.text, /Abschaltung: 01\.03\.2027/);
   assert.match(abschnitt.text, /\n {2}⚠️ wird am 01\.03\.2027 abgeschaltet/);
   assert.match(abschnitt.html, /color:#c62828">⚠️ wird am 01\.03\.2027 abgeschaltet/);
@@ -56,7 +56,7 @@ test('Prüfdatum: nach mehr als 90 Tagen Warnung, auch ohne angekündigte Abscha
   assert.deepEqual(modellHinweise(am('2027-03-21'), daten)[0].warnungen, [], 'genau 90 Tage');
   const [warnung] = modellHinweise(am('2027-03-22'), daten)[0].warnungen;
   assert.match(warnung, /zuletzt vor 91 Tagen geprüft/);
-  assert.equal(buildModellHinweisSection(am('2027-03-22'), daten).warnung, true);
+  assert.equal(buildModellHinweisSection(am('2027-03-22'), daten).betreff, '⚠️ KI-Modell prüfen');
 });
 
 test('ungültige Daten: Warnung statt Absturz', () => {
@@ -76,5 +76,5 @@ test('HTML maskiert Text aus der Konfiguration', () => {
 test('die eingestellten Modelle: alle in der Mail, heute ohne Warnung', () => {
   const abschnitt = buildModellHinweisSection(am('2026-12-21'));
   for (const {name} of Object.values(GEMINI_MODELLE)) assert.ok(abschnitt.text.includes(name), name);
-  assert.equal(abschnitt.warnung, false);
+  assert.equal(abschnitt.betreff, undefined);
 });

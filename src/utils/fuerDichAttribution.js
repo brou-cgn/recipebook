@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { doc, onSnapshot } from 'firebase/firestore';
 import { db } from '../firebase';
+import { aboFehler } from './aboFehler';
 import { erstelleT } from '../i18n/texte';
 import netzwerkTexte from '../i18n/texte/netzwerk';
 
@@ -110,7 +111,7 @@ export function useFuerDichAttribution(uid, list) {
         const fits = data && data.listId === listId && (!themeId || data.themeId === themeId);
         setRecipes(fits && data.recipes && typeof data.recipes === 'object' ? data.recipes : {});
       },
-      () => setRecipes({}),
+      aboFehler('fuerDichEntdeckt', () => setRecipes({})),
     );
   }, [uid, listId, themeId]);
 

@@ -8,6 +8,7 @@
  */
 import { db } from '../firebase';
 import { doc, onSnapshot, serverTimestamp, setDoc } from 'firebase/firestore';
+import { aboFehler } from './aboFehler';
 
 export const VORRAT = 'vorrat';
 // Dieselbe Grenze wie in firestore.rules
@@ -31,7 +32,7 @@ export function subscribeVorrat(uid, callback, onError) {
       if (snapshot.exists()) callback(bereinigt(snapshot.data().zutaten));
       else if (!snapshot.metadata.fromCache) callback(null);
     },
-    onError
+    aboFehler('vorrat', onError)
   );
 }
 
