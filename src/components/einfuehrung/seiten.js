@@ -1,3 +1,4 @@
+import atelier from './atelier';
 import kochbuch from './kochbuch';
 import kueche from './kueche';
 
@@ -9,7 +10,7 @@ import kueche from './kueche';
  * Eine neue Seite braucht hier ihren Eintrag, ihre Sätze in i18n/texte/einfuehrung.js und in app/Hauptapp.js die Angabe, wann sie offen
  * dasteht. Die Felder in Einstellungen › Allgemein entstehen daraus von selbst.
  */
-const SEITEN = { kueche, kochbuch };
+const SEITEN = { kueche, kochbuch, atelier };
 
 export default SEITEN;
 

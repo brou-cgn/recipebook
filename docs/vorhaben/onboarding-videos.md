@@ -3,8 +3,8 @@
 Tracker nach `CLAUDE.md`. Hier steht, was entschieden, was erledigt und was offen ist.
 Zu Beginn jeder Arbeit daran zuerst lesen, nicht auf alte Chats verlassen. Stand: 31.12.2026 (Der Eigentümer hat
 am 31.12.2026 entschieden, dass das Onboarding in der App läuft: Es startet beim ersten Öffnen einer Seite, und der
-Anwender klickt sich selbst durch, `regeln.md`, R5. Die Hervorhebung ist gewählt, R4. Die Einführungen des Kochbuchs
-und der Küche sind gebaut, ihre Sätze sind in den Einstellungen einrichtbar, R6; als Nächstes folgen Kochatelier,
+Anwender klickt sich selbst durch, `regeln.md`, R5. Die Hervorhebung ist gewählt, R4. Die Einführungen des Kochbuchs,
+der Küche und des Kochateliers sind gebaut, ihre Sätze sind in den Einstellungen einrichtbar, R6; als Nächstes folgen
 Festtafel und Chefkoch, Abschnitt „Einführung in der App“. Daneben stehen Technik und Skill für aufgenommene Filme, es gibt zwei, Kochbuch
 und Kochmodus, beide nicht abgenommen; ob sie weiterlaufen, ist offen, Frage 9).
 
@@ -61,10 +61,12 @@ steht am Profil (`einfuehrungenGesehen`, eigenes Profil in `firestore.rules`). D
 und kennt keine Daten: Sie findet ihre Stellen über Attribute, die die Seite setzt (`data-einfuehrung` u. a.), und
 liest an der Seite ab, dass ein Handgriff getan ist. Eine neue Seite braucht also ihre Schritte-Datei, einen Eintrag
 in `seiten.js`, die Sätze, in `src/app/Hauptapp.js` die Angabe, wann die Seite offen dasteht, und Bildschirme in
-der Sichtprüfung (`scripts/screenshots/capture.js`: `SEITEN_EINFUEHRUNGEN` und `EINFUEHRUNG_SEITEN`; das Kochbuch
-geht mit `mitEinfuehrung` einen eigenen Weg, weil es Testdaten umstellt). Was ein Schritt angeben kann, steht am
-Kopf von `SeitenEinfuehrung.js`. Ist die Stelle ein Karussell, lässt sie sich wischen, obwohl die Seite sonst
-feststeht: Die Scroll-Sperre der Dialoge nimmt die hervorgehobene Stelle aus (`src/hooks/useModalScrollLock.js`).
+der Sichtprüfung (`scripts/screenshots/capture.js`: `SEITEN_EINFUEHRUNGEN` und `EINFUEHRUNG_SEITEN`; hinterlässt
+ein Handgriff etwas in den Testdaten, räumt `danach` es weg; das Kochbuch geht mit `mitEinfuehrung` einen eigenen
+Weg, weil es Testdaten umstellt). Was ein Schritt angeben kann, steht am Kopf von `SeitenEinfuehrung.js`. Ist die
+Stelle ein Karussell, lässt sie sich wischen, obwohl die Seite sonst feststeht: Die Scroll-Sperre der Dialoge nimmt
+die hervorgehobene Stelle aus (`src/hooks/useModalScrollLock.js`). Die Karte mit dem Satz steht über oder unter der
+Stelle; füllt die Stelle den Bildschirm (die Karte im Kochatelier), steht sie unten in ihr.
 
 **Sätze einrichten (R6, gebaut am 31.12.2026):** Einstellungen › Allgemein › Onboarding, „Sätze der Einführungen“
 (`src/components/einstellungen/EinfuehrungTexte.js`), je Seite, Schritt und Sprache ein Feld; leer heißt Vorgabe.
@@ -78,7 +80,7 @@ Sprache und ein geleerter Schritt verschwinden aus dem Speicher, der Testmodus b
 |---|---|---|
 | Kochbuch | Vom Eigentümer genannt (R5): Sortier-Pille („Neue Rezepte“; kam zuletzt kein Rezept dazu, „Nach Bewertung“), eine Kachel nach rechts wischen, das freigelegte Symbol antippen und eine Liste wählen, Such-Knopf, Filter-Pille („Italienische Küche“, sonst die erste freie) | gebaut am 31.12.2026, nicht abgenommen |
 | Küche (Startseite) | Vorschlag von Claude: im ersten Karussell, in dem mehr Kacheln stehen, als nebeneinander passen, nach links wischen; dann die untere Leiste, ein Tipp auf einen Bereich führt dorthin und beendet die Einführung | gebaut am 31.12.2026, nicht abgenommen |
-| Kochatelier | noch kein Vorschlag; dort gibt es schon eine Einführung hinter demselben Testmodus (Wisch-Trainer) | offen |
+| Kochatelier | Vorschlag von Claude: die oberste Karte des Stapels wischen (die Stimme ist echt); „Meine Auswahl“ öffnen und mit demselben Knopf wieder schließen (nur mit der Funktion „Testmodus Tagesmenü“); den Filter öffnen, das beendet die Einführung. „Zum Tagesmenü“ bleibt außen vor. Die bisherige Einführung hinter demselben Testmodus (Willkommen, Kategorien, Wisch-Training) ist unverändert | gebaut am 31.12.2026, nicht abgenommen |
 | Festtafel | noch kein Vorschlag | offen |
 | Chefkoch & mehr | noch kein Vorschlag | offen |
 
@@ -94,9 +96,18 @@ ein Tipp auf eine Kachel öffnet kein Rezept, ein Tipp aufs Menü oder (in Schri
 der Tipp auf „Kochbuch“ in der Leiste führt hin, die Küche gilt als gesehen, und die Einführung des Kochbuchs
 beginnt. Am Bild: `kueche-einfuehrung-karussell`, `kueche-einfuehrung-leiste`, hell und dunkel.
 
+**Geprüft am Kochatelier** (31.12.2026, ebenso): Über den Reiter der unteren Leiste läuft im Testmodus zuerst die
+bisherige Einführung des Ateliers, danach beginnt die neue; über das Menü beginnt sie sofort. Ein Tipp auf die Karte
+öffnet kein Rezept, ein Tipp auf die Leiste wechselt nicht, ein zu kurzer Wisch stimmt nicht ab; der Wisch nach
+rechts parkt das Rezept wirklich und bringt Schritt 2; „Meine Auswahl“ zeigt es, eine Kachel dort lässt sich nicht
+antippen; derselbe Knopf schließt sie; der Tipp auf den Filter öffnet ihn, und das Atelier gilt als gesehen. Am Bild:
+`atelier-einfuehrung-stapel`, `-auswahl`, `-zurueck`, `-filter`, hell und dunkel. Nur per Test, nicht am Gerät: die
+zwei Schritte ohne „Testmodus Tagesmenü“.
+
 **Nicht geprüft, weil hier kein iPhone läuft:** Safari (der Weichzeichner, die Berührungen, das Wischen im
-Karussell), die Bildschirmtastatur im Suchfenster (die Karte soll über der Pille stehen) und das Auswahlfenster der
-Listen, das dem Handy gehört. Das prüft der Eigentümer im Testmodus.
+Karussell und der Karte des Ateliers), die Bildschirmtastatur im Suchfenster (die Karte soll über der Pille stehen),
+das Auswahlfenster der Listen, das dem Handy gehört, und der untere Rand auf Geräten mit Balken (der Rahmen um die
+Karte des Ateliers soll über der unteren Leiste enden). Das prüft der Eigentümer im Testmodus.
 
 **Was die Einführungen nach sich ziehen:**
 
@@ -108,6 +119,11 @@ Listen, das dem Handy gehört. Das prüft der Eigentümer im Testmodus.
   kommt gleich die Leiste. Der Tipp auf die Leiste führt in einen anderen Bereich; hat das Mitglied dessen
   Einführung noch nicht gesehen, beginnt sie dort sofort (eine neue Person sieht also Küche und Kochbuch
   hintereinander, zusammen sieben Schritte).
+- Kochatelier: Der Wisch ist eine echte Stimme, das Rezept steht danach in „Meine Auswahl“ (geparkt, archiviert
+  oder Kandidat). Wessen Rolle die Funktion „Testmodus Tagesmenü“ nicht hat, bekommt zwei statt vier Schritte (Karte
+  und Filter). Ist das Atelier leer, kommt die Einführung nicht und gilt nicht als gesehen; sie kommt, sobald Karten
+  da sind. Über den Reiter „Atelier“ läuft im Testmodus vorher jedes Mal die bisherige Einführung: Wer beide sieht,
+  wischt erst die Übungskarten und dann eine echte (offene Frage 12).
 - Sobald die Einführungen über den Testmodus hinaus freigegeben werden, sehen sie auch alle bestehenden Mitglieder
   einmal je Seite. Dafür gibt es noch keinen Schalter; er wäre eine eigene Entscheidung.
 
@@ -176,6 +192,12 @@ entdeckt. Hier nicht aufnehmbar: Kurzbefehl einrichten, App auf den Home-Bildsch
     „gesehen“ je Mitglied und Seite.
 11. **Freigabe über den Testmodus hinaus:** Wann sehen alle Mitglieder die Einführungen, und sollen bestehende
     Mitglieder sie dann auch bekommen? Bis dahin bleibt alles hinter Testmodus und Berechtigung.
+12. **Kochatelier: zwei Einführungen.** Die bisherige (Willkommen, Kategorien wählen, Wisch-Training mit
+    Übungskarten) läuft im Testmodus bei jedem Tipp auf den Reiter „Atelier“, die neue danach einmal auf der Seite
+    selbst. Bleiben beide, ersetzt die neue das Wisch-Training, oder entfällt ihr erster Schritt? Bis er sich
+    äußert, ist die bisherige unverändert.
+13. **Schritte der Seiten abnehmen:** Nur die des Kochbuchs hat er genannt. Die der übrigen Seiten sind Vorschläge
+    (Tabelle im Abschnitt „Einführung in der App“); er sieht sie im Testmodus und sagt, was anders sein soll.
 
 ## Nebenbefunde
 

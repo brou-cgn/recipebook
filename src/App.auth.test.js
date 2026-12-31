@@ -1494,6 +1494,24 @@ describe('App authentication view handling', () => {
       expect(screen.queryByTestId('einfuehrung')).not.toBeInTheDocument();
       expect(mockMerkeEinfuehrungGesehen).not.toHaveBeenCalled();
     });
+
+    test('die des Kochateliers wartet, bis dessen eigene Einführung davor durch ist (Swipe-Training)', async () => {
+      await starte({ startseite: true, profil: { einfuehrungenGesehen: ['kueche'] } });
+      fireEvent.click(within(screen.getByRole('navigation', { name: 'Hauptnavigation' })).getByRole('button', { name: 'Atelier' }));
+      expect(await screen.findByRole('dialog', { name: 'Atelier Onboarding' })).toBeInTheDocument();
+      fireEvent.click(screen.getByRole('button', { name: 'Weiter' }));
+      expect(await screen.findByTestId('atelier-category-selection-view')).toBeInTheDocument();
+      fireEvent.click(screen.getByRole('button', { name: 'Kochatelier öffnen' }));
+      expect(await screen.findByRole('dialog', { name: 'Swipe-Training' })).toBeInTheDocument();
+      expect(screen.queryByTestId('einfuehrung')).not.toBeInTheDocument();
+
+      swipeTrainerRight();
+      swipeTrainerLeft();
+      swipeTrainerUp();
+      swipeTrainerLeft();
+      expect(await screen.findByTestId('tagesmenu-view')).toBeInTheDocument();
+      expect(await screen.findByTestId('einfuehrung')).toHaveAttribute('data-seite', 'atelier');
+    });
   });
 
   describe('Vom Ablauf eines Menüs in den Kochmodus und zurück (Abendplaner Paket 10)', () => {

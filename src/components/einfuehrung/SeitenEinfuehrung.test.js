@@ -100,6 +100,30 @@ test('der Rahmen steht um die Stelle, mit Abstand und nie über den Bildschirm h
   messen.mockRestore();
 });
 
+test('die Karte mit dem Satz steht, wo Platz ist; füllt die Stelle den Bildschirm, in ihr', () => {
+  const rechteck = { left: 100, top: 200, right: 180, bottom: 240, width: 80, height: 40 };
+  const messen = jest.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function miss() {
+    return this.id === 'pille' ? rechteck : { left: 0, top: 0, right: 0, bottom: 0, width: 0, height: 0 };
+  });
+  const hoehe = jest.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockReturnValue(140);
+  oeffne([TIPPEN]);
+  // Unter der Stelle ist Platz (jsdom: 1024 × 768)
+  expect(wurzel()).toHaveAttribute('data-lage', 'unten');
+  expect(wurzel().style.getPropertyValue('--karte-h')).toBe('140px');
+
+  // Am unteren Rand: darüber
+  Object.assign(rechteck, { top: 700, bottom: 740 });
+  vor(300);
+  expect(wurzel()).toHaveAttribute('data-lage', 'oben');
+
+  // Die Karte im Kochatelier: weder darüber noch darunter ist Platz
+  Object.assign(rechteck, { left: 12, top: 72, right: 1012, bottom: 740 });
+  vor(300);
+  expect(wurzel()).toHaveAttribute('data-lage', 'innen');
+  messen.mockRestore();
+  hoehe.mockRestore();
+});
+
 test('bedienen lässt sich nur die hervorgehobene Stelle', () => {
   oeffne([TIPPEN, WISCHEN]);
   fireEvent.click(screen.getByRole('button', { name: 'Rezept öffnen' }));

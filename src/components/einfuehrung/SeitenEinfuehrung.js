@@ -97,8 +97,8 @@ function gehtEtwasVor(schritt, ziel) {
  * - `erledigt(ziel)`: an der Seite abgelesen, in jedem Bild geprüft. Oder `ereignis`: der Name eines Ereignisses an der Stelle
  *   (`change` einer Auswahl, `click` auf einen Knopf); `trifft(element)` grenzt ein, wo in der Stelle es zählt (ein Reiter der Leiste,
  *   nicht der Rand dazwischen).
- * - `verlaesst`: Der Handgriff führt von der Seite weg (nur mit `ereignis`). Mit ihm ist die Einführung zu Ende, sofort: Die Seite,
- *   auf der sie weiterginge, steht danach nicht mehr da. Nur als letzter Schritt sinnvoll.
+ * - `verlaesst`: Der Handgriff führt von der Seite weg oder öffnet ein Fenster über ihr (nur mit `ereignis`). Mit ihm ist die
+ *   Einführung zu Ende, sofort: Die Seite, auf der sie weiterginge, steht danach nicht mehr da. Nur als letzter Schritt sinnvoll.
  * - `geste`: 'tippen' (Standard) oder 'wischen'. Beim Wischen zeigt ein Punkt die Bewegung, und ein Tipp löst nichts aus.
  *   `richtung` des Punkts: 'rechts' (Standard), 'links' oder 'hoch'.
  * - `bedienbar(ziel)`: das Element, das die Berührung bekommt, wenn es nicht das hervorgehobene ist (ein Symbol unter einer Auswahl).
@@ -232,8 +232,14 @@ export default function SeitenEinfuehrung({ schritte: anfangs, eigeneTexte, onEn
       const sicht = window.visualViewport;
       const obenFrei = stelle.y - (sicht?.offsetTop || 0);
       const untenFrei = (sicht ? sicht.offsetTop + sicht.height : window.innerHeight) - (stelle.y + stelle.h);
-      const hoehe = (karteRef.current?.offsetHeight || 0) + 2 * KARTE_ABSTAND;
-      wurzel.dataset.lage = untenFrei >= hoehe || untenFrei >= obenFrei ? 'unten' : 'oben';
+      const karteHoehe = karteRef.current?.offsetHeight || 0;
+      const hoehe = karteHoehe + 2 * KARTE_ABSTAND;
+      // Füllt die Stelle den Bildschirm (die Karte im Kochatelier), ist weder über noch unter ihr Platz. Dann steht die Karte der
+      // Einführung unten in der Stelle, der Rahmen bleibt um sie herum ganz: Dort verdeckt sie den Text eines Rezepts und nicht
+      // sein Bild.
+      const fuellt = obenFrei < hoehe && untenFrei < hoehe && stelle.h >= 2 * hoehe;
+      wurzel.dataset.lage = (fuellt && 'innen') || (untenFrei >= hoehe || untenFrei >= obenFrei ? 'unten' : 'oben');
+      wurzel.style.setProperty('--karte-h', `${karteHoehe}px`);
     };
 
     const zeichne = (jetzt) => {

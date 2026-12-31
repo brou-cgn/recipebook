@@ -106,9 +106,13 @@ export default function Hauptapp({ anmeldung, startlinks, weiterImKochbuch, onSt
   }, [startBereit, onStartBereit]);
 
   // Welche Seite mit einer Einführung gerade offen dasteht (components/einfuehrung/seiten.js). Jede beginnt erst, wenn ihre Seite geladen
-  // ist. Die des Kochbuchs gilt dem Kochbuch selbst, nicht einer Liste oder den saisonalen Rezepten in derselben Ansicht.
-  const imKochbuch = nav.kochbuchSichtbar && currentView === 'recipes' && !filter.activePrivateListId && daten.recipesLoaded;
-  const offeneSeite = (aufStartseite && startBereit && 'kueche') || (imKochbuch && 'kochbuch') || null;
+  // ist. Die des Kochbuchs gilt dem Kochbuch selbst, nicht einer Liste oder den saisonalen Rezepten in derselben Ansicht. Die des
+  // Ateliers wartet, bis dessen eigene Einführung davor durch ist (Swipe-Training, AtelierEinfuehrung.js).
+  const offeneSeite = [
+    ['kueche', aufStartseite && startBereit],
+    ['kochbuch', nav.kochbuchSichtbar && currentView === 'recipes' && !filter.activePrivateListId && daten.recipesLoaded],
+    ['atelier', nav.bereichSichtbar && currentView === 'tagesmenu' && atelier.einfuehrung === null],
+  ].find(([, offen]) => offen)?.[0] ?? null;
   const einfuehrung = useSeitenEinfuehrung({ currentUser, aendereNutzer, testmodus: atelier.testmodus, seite: offeneSeite });
 
   const headerRef = useRef(null);

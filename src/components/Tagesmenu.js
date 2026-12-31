@@ -161,7 +161,7 @@ export default function Tagesmenu({
         <Stapel key={liste.id} karten={stapel.karten} nurNochEine={stapel.nurNochEine} onStimme={stimmeAb} recipes={recipes} anzeige={anzeige} />
       )}
       {zeigt === 'auswahl' && (
-        <div className="tagesmenu-meine-auswahl">
+        <div className="tagesmenu-meine-auswahl" data-einfuehrung="atelier-auswahl-offen">
           <Seitenkopf titel={t('meineAuswahl')} />
           <EigeneGruppen
             liste={liste}
@@ -189,10 +189,10 @@ export default function Tagesmenu({
       )}
 
       {(interactiveLists.length > 1 || stapel.waehlbareKategorien.length > 0) && (
-        <AtelierKnopf className="tagesmenu-filter-btn" icon={icon('filterButton')} text={t('filterOeffnen')} onClick={() => setFilterOffen(true)} />
+        <AtelierKnopf className="tagesmenu-filter-btn" icon={icon('filterButton')} text={t('filterOeffnen')} onClick={() => setFilterOffen(true)} stelle="atelier-filter" />
       )}
       {bereit && !alleOffen && rezepte.length > 0 && mitAuswahl && (
-        <AtelierKnopf className="tagesmenu-meine-auswahl-btn" icon={icon('tagesmenuMeineAuswahl')} text={t('meineAuswahl')} onClick={ansicht.wechsleAuswahl} />
+        <AtelierKnopf className="tagesmenu-meine-auswahl-btn" icon={icon('tagesmenuMeineAuswahl')} text={t('meineAuswahl')} onClick={ansicht.wechsleAuswahl} stelle="atelier-auswahl" />
       )}
       {bereit && !alleOffen && !ergebnisseDran && gemeinsame.length > 0 && (
         <AtelierKnopf className="tagesmenu-zum-tagesMenu-btn" icon={icon('tagesmenuZumTagesMenu')} text={t('zumTagesmenue')} onClick={ansicht.zeigeErgebnisse} />

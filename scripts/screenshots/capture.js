@@ -488,7 +488,7 @@ const EINFUEHRUNG_FRISCH = ['rezept-shakshuka', 'rezept-spargel', 'rezept-aglio-
 const EINFUEHRUNG_ITALIENISCH = 'rezept-aglio-olio';
 // Alle Seiten mit einer Einführung (src/components/einfuehrung/seiten.js). Die App beginnt auf der Startseite: Liefe dort
 // die Einführung der Küche, käme kein Bildschirm an ihr vorbei zu seiner eigenen Seite.
-const EINFUEHRUNG_SEITEN = ['kueche', 'kochbuch'];
+const EINFUEHRUNG_SEITEN = ['kueche', 'kochbuch', 'atelier'];
 /** Testmodus an, und nur die Einführung dieser einen Seite steht noch aus */
 async function nurEinfuehrungVon(seite) {
   await setDoc('appSettings/onboarding', { testmodeActive: true });
@@ -524,7 +524,8 @@ async function wischeStelle(page, dx, dy = 0) {
   for (let i = 1; i <= 10; i += 1) await touch('touchMove', [{ x: x + (dx * i) / 10, y: y + (dy * i) / 10 }]);
   await touch('touchEnd', []);
 }
-// Einführungen der übrigen Seiten: wie man hinkommt, die Schritte und was das Mitglied in jedem tut, damit der nächste kommt
+// Einführungen der übrigen Seiten: wie man hinkommt, die Schritte, was das Mitglied in jedem tut, damit der nächste kommt, und
+// was danach wieder wie in seed.js sein muss
 const SEITEN_EINFUEHRUNGEN = {
   // Die App beginnt in der Küche
   kueche: {
@@ -532,9 +533,24 @@ const SEITEN_EINFUEHRUNGEN = {
     schritte: ['karussell', 'leiste'],
     weiter: [(page) => wischeStelle(page, -140)],
   },
+  // Über das Menü: Der Reiter der unteren Leiste zeigte im Testmodus zuerst das Swipe-Training. Der Wisch nach rechts parkt
+  // die oberste Karte wirklich, sie steht danach in „Meine Auswahl“.
+  atelier: {
+    oeffne: (page) => openMenuItem(page, 'Kochatelier'),
+    schritte: ['stapel', 'auswahl', 'zurueck', 'filter'],
+    weiter: [
+      (page) => wischeStelle(page, 160),
+      (page) => page.locator('[data-einfuehrung="atelier-auswahl"]').click(),
+      (page) => page.locator('[data-einfuehrung="atelier-auswahl"]').click(),
+    ],
+    danach: async () => {
+      const uid = await accountUid();
+      for (const id of ['rezept-aglio-olio', 'rezept-thai-curry']) await deleteDoc(`recipeSwipeFlags/${uid}_inspiration_${id}`);
+    },
+  },
 };
 async function mitEinfuehrungDer(page, seite, schritt, run) {
-  const { oeffne, schritte, weiter } = SEITEN_EINFUEHRUNGEN[seite];
+  const { oeffne, schritte, weiter, danach } = SEITEN_EINFUEHRUNGEN[seite];
   try {
     await nurEinfuehrungVon(seite);
     await oeffneAppNeu(page);
@@ -547,6 +563,7 @@ async function mitEinfuehrungDer(page, seite, schritt, run) {
     await run();
   } finally {
     await ohneEinfuehrungen();
+    await danach?.();
   }
 }
 async function mitEinfuehrung(page, bis, run) {

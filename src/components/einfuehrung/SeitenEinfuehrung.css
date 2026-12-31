@@ -159,12 +159,18 @@
   outline: none;
 }
 
+/* Nie über den Rand hinaus, auch wenn die Stelle bis dorthin reicht: --karte-h ist die Höhe der Karte, der Satz kann drei Zeilen haben */
 .seiten-einfuehrung[data-lage='unten'] .seiten-einfuehrung__karte {
-  top: min(calc(var(--y) + var(--h) + 16px), calc(100% - 150px));
+  top: min(calc(var(--y) + var(--h) + 16px), calc(100% - var(--karte-h, 150px) - 16px - env(safe-area-inset-bottom, 0px)));
 }
 
 .seiten-einfuehrung[data-lage='oben'] .seiten-einfuehrung__karte {
-  bottom: min(calc(100% - var(--y) + 16px), calc(100% - 150px));
+  bottom: min(calc(100% - var(--y) + 16px), calc(100% - var(--karte-h, 150px) - 16px));
+}
+
+/* Füllt die Stelle den Bildschirm, steht die Karte unten in ihr, mit dem Rahmen um sich: unten so weit von ihm wie an den Seiten */
+.seiten-einfuehrung[data-lage='innen'] .seiten-einfuehrung__karte {
+  top: min(calc(var(--y) + var(--h) - var(--karte-h, 150px) - 8px), calc(100% - var(--karte-h, 150px) - 16px - env(safe-area-inset-bottom, 0px)));
 }
 
 .seiten-einfuehrung__fortschritt {
