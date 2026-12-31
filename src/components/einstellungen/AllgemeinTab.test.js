@@ -17,6 +17,8 @@ describe('„Einführungen für mich wieder zeigen“ (Onboarding in der App)', 
       setze={() => {}}
       allRecipes={[]}
       onOnboardingTestmodeChange={() => {}}
+      einfuehrungTexte={{}}
+      onEinfuehrungTexteChange={() => {}}
       currentUser={{ id: 'admin-1' }}
       aendereNutzer={aendereNutzer}
       onSave={() => {}}
@@ -51,7 +53,7 @@ test('„Testfehler auslösen“ lässt die Ansicht abstürzen, und die Fehlergr
   erwarteMeldung('Testfehler aus den Einstellungen');
   render(
     <Fehlergrenze onKochbuch={() => {}}>
-      <AllgemeinTab werte={{}} setze={() => {}} allRecipes={[]} onOnboardingTestmodeChange={() => {}} onSave={() => {}} />
+      <AllgemeinTab werte={{}} setze={() => {}} allRecipes={[]} onOnboardingTestmodeChange={() => {}} einfuehrungTexte={{}} onSave={() => {}} />
     </Fehlergrenze>
   );
   fireEvent.click(screen.getByRole('button', { name: 'Testfehler auslösen' }));

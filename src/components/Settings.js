@@ -19,10 +19,11 @@ import useListenAenderungen from '../hooks/useListenAenderungen';
 import { applyFaviconSettings } from '../utils/faviconUtils';
 import { zeigeHinweis } from '../utils/hinweis';
 import { invalidateUnitsCache } from '../utils/ingredientUtils';
-import { getOnboardingTestmodeActive, saveOnboardingTestmodeActive } from '../utils/onboardingSettings';
+import { getEinfuehrungTexte, getOnboardingTestmodeActive, saveEinfuehrungTexte, saveOnboardingTestmodeActive } from '../utils/onboardingSettings';
 import { canManageDrinkWeights, canManageSeasonMatrix, isCurrentUserAdmin, ROLES } from '../utils/userManagement';
 
 const nurAdmins = (currentUser, isAdmin) => isAdmin;
+const KEINE_TEXTE = {};
 
 // In der Reihenfolge der Seitenleiste. `breit`: Tabellen nutzen die ganze Breite.
 const REITER = [
@@ -73,6 +74,9 @@ function Settings({ onBack, currentUser, aendereNutzer, allUsers = [], allRecipe
   const [speichert, setSpeichert] = useState(false);
   const [onboardingTestmodeActive, setOnboardingTestmodeActive] = useState(false);
   const [onboardingTestmodeGespeichert, setOnboardingTestmodeGespeichert] = useState(false);
+  // Eigene Sätze der Einführungen (einstellungen/EinfuehrungTexte.js), daneben der Stand, der gespeichert ist
+  const [einfuehrungTexte, setEinfuehrungTexte] = useState(KEINE_TEXTE);
+  const [einfuehrungTexteGespeichert, setEinfuehrungTexteGespeichert] = useState(KEINE_TEXTE);
   const mitSeitenleiste = isAdmin || currentUser?.role === ROLES.MODERATOR;
   const breit = REITER.find(({ id }) => id === aktiv).breit;
 
@@ -80,6 +84,10 @@ function Settings({ onBack, currentUser, aendereNutzer, allUsers = [], allRecipe
     getOnboardingTestmodeActive().then((an) => {
       setOnboardingTestmodeActive(an);
       setOnboardingTestmodeGespeichert(an);
+    });
+    getEinfuehrungTexte().then((texte) => {
+      setEinfuehrungTexte(texte);
+      setEinfuehrungTexteGespeichert(texte);
     });
   }, []);
 
@@ -92,6 +100,10 @@ function Settings({ onBack, currentUser, aendereNutzer, allUsers = [], allRecipe
       if (onboardingTestmodeActive !== onboardingTestmodeGespeichert) {
         await saveOnboardingTestmodeActive(onboardingTestmodeActive);
         setOnboardingTestmodeGespeichert(onboardingTestmodeActive);
+      }
+      if (einfuehrungTexte !== einfuehrungTexteGespeichert) {
+        await saveEinfuehrungTexte(einfuehrungTexte, einfuehrungTexteGespeichert);
+        setEinfuehrungTexteGespeichert(einfuehrungTexte);
       }
       await applyFaviconSettings();
       zeigeHinweis('Einstellungen gespeichert.', { art: 'fertig' });
@@ -156,6 +168,8 @@ function Settings({ onBack, currentUser, aendereNutzer, allUsers = [], allRecipe
                 allRecipes={allRecipes}
                 onboardingTestmodeActive={onboardingTestmodeActive}
                 onOnboardingTestmodeChange={setOnboardingTestmodeActive}
+                einfuehrungTexte={einfuehrungTexte}
+                onEinfuehrungTexteChange={setEinfuehrungTexte}
                 currentUser={currentUser}
                 aendereNutzer={aendereNutzer}
                 onSave={handleSave}

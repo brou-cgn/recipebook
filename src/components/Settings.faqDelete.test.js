@@ -5,7 +5,7 @@ import { getSettings, getSettingsImages } from '../utils/settingsFirestore';
 import { getAIRecipePrompt, getAIRecipePromptHistory } from '../utils/aiRecipePromptFirestore';
 import { getRolePermissions } from '../utils/userManagement';
 import { subscribeToFaqs, deleteFaq } from '../utils/faqFirestore';
-import { getOnboardingTestmodeActive } from '../utils/onboardingSettings';
+import { getEinfuehrungTexte, getOnboardingTestmodeActive } from '../utils/onboardingSettings';
 
 jest.mock('../firebase', () => ({ db: {}, auth: {}, functions: {} }));
 jest.mock('../utils/customLists');
@@ -58,6 +58,7 @@ beforeEach(() => {
   getRolePermissions.mockResolvedValue({});
   subscribeToFaqs.mockImplementation(() => () => {});
   getOnboardingTestmodeActive.mockResolvedValue(false);
+  getEinfuehrungTexte.mockResolvedValue({});
   getSettings.mockResolvedValue(JSON.parse(JSON.stringify(LISTS)));
   getSettingsImages.mockResolvedValue({ faviconImage: null, appLogoImage: null, appLogoImageUrl: null });
   getAIRecipePrompt.mockResolvedValue('');

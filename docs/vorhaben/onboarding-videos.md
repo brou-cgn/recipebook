@@ -4,8 +4,8 @@ Tracker nach `CLAUDE.md`. Hier steht, was entschieden, was erledigt und was offe
 Zu Beginn jeder Arbeit daran zuerst lesen, nicht auf alte Chats verlassen. Stand: 31.12.2026 (Der Eigentümer hat
 am 31.12.2026 entschieden, dass das Onboarding in der App läuft: Es startet beim ersten Öffnen einer Seite, und der
 Anwender klickt sich selbst durch, `regeln.md`, R5. Die Hervorhebung ist gewählt, R4. Die Einführung des Kochbuchs
-ist gebaut; als Nächstes werden die Sätze einrichtbar, R6, dann folgen Küche, Kochatelier, Festtafel und Chefkoch,
-Abschnitt „Einführung in der App“. Daneben stehen Technik und Skill für aufgenommene Filme, es gibt zwei, Kochbuch
+ist gebaut, ihre Sätze sind in den Einstellungen einrichtbar, R6; als Nächstes folgen Küche, Kochatelier, Festtafel
+und Chefkoch, Abschnitt „Einführung in der App“. Daneben stehen Technik und Skill für aufgenommene Filme, es gibt zwei, Kochbuch
 und Kochmodus, beide nicht abgenommen; ob sie weiterlaufen, ist offen, Frage 9).
 
 **Ziel:** Mitglieder lernen die App kennen, je Seite eine kurze Einführung (`regeln.md`, R3 und R5): in der App
@@ -54,13 +54,22 @@ ohne Eintrag), und nur am Handy. Jedes Mitglied sieht eine Einführung einmal; �
 zeigen“ (Einstellungen › Allgemein) setzt das für das eigene Konto zurück.
 
 **Code:** `src/components/einfuehrung/`: `SeitenEinfuehrung.js` führt durch die Schritte und zeichnet die
-Hervorhebung, `sperre.js` sperrt den Rest der Seite, je Seite eine Datei mit ihren Schritten, `Einfuehrung.js` wählt
-sie aus. Sätze in `src/i18n/texte/einfuehrung.js`. Wer sie bekommt: `src/app/useSeitenEinfuehrung.js`. „Gesehen“
+Hervorhebung, `sperre.js` sperrt den Rest der Seite, je Seite eine Datei mit ihren Schritten, `seiten.js` zählt die
+Seiten auf, `Einfuehrung.js` lädt die eigenen Sätze und beginnt. Vorgaben der Sätze in
+`src/i18n/texte/einfuehrung.js`. Wer sie bekommt: `src/app/useSeitenEinfuehrung.js`. „Gesehen“
 steht am Profil (`einfuehrungenGesehen`, eigenes Profil in `firestore.rules`). Die Einführung bedient nichts selbst
 und kennt keine Daten: Sie findet ihre Stellen über Attribute, die die Seite setzt (`data-einfuehrung` u. a.), und
 liest an der Seite ab, dass ein Handgriff getan ist. Eine neue Seite braucht also ihre Schritte-Datei, einen Eintrag
-in `Einfuehrung.js`, die Sätze, in `src/app/Hauptapp.js` die Angabe, wann die Seite offen dasteht, und Bildschirme in
+in `seiten.js`, die Sätze, in `src/app/Hauptapp.js` die Angabe, wann die Seite offen dasteht, und Bildschirme in
 der Sichtprüfung (`scripts/screenshots/capture.js`, `mitEinfuehrung`).
+
+**Sätze einrichten (R6, gebaut am 31.12.2026):** Einstellungen › Allgemein › Onboarding, „Sätze der Einführungen“
+(`src/components/einstellungen/EinfuehrungTexte.js`), je Seite, Schritt und Sprache ein Feld; leer heißt Vorgabe.
+Gespeichert in `appSettings/onboarding` neben dem Testmodus (`src/utils/onboardingSettings.js`; lesen darf jedes
+Mitglied, schreiben nur ein Admin, `firestore.rules` unverändert). Geschrieben werden nur geänderte Schritte.
+Geprüft gegen die Emulatoren: Ein gespeicherter Satz steht in der Einführung, `{name}` ist ersetzt; eine geleerte
+Sprache und ein geleerter Schritt verschwinden aus dem Speicher, der Testmodus bleibt. Am Bild:
+`einstellungen-einfuehrung-saetze`.
 
 | Seite | Schritte | Stand |
 |---|---|---|

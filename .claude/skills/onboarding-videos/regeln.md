@@ -219,9 +219,21 @@ ihn übermittelt hat; nachprüfen lässt er sich von hier aus nicht.
   - Je Sprache der App ein Satz (Deutsch, Englisch, Französisch), wie beim Header-Slogan. Ein leeres Feld heißt: Es
     gilt der Satz, den Claude vorgegeben hat.
   - Im Satz steht `{name}` für die Beschriftung der hervorgehobenen Stelle („Neue Rezepte“), weil die Einführung
-    je nach Stand der Seite eine andere Pille nimmt (R5).
-- **Umgesetzt**: in Arbeit (Stand im Tracker).
-- **Prüfen**: wird mit dem Bau festgelegt.
+    je nach Stand der Seite eine andere Pille nimmt (R5). Ersetzt wird es nur in Schritten, deren Vorgabe es
+    auch nutzt; in den anderen bliebe es wörtlich stehen.
+  - Ein eigener Satz ist höchstens 160 Zeichen lang (rund vier Zeilen in der Karte); empfohlen sind zwei Zeilen.
+  - Geändert wird mit „Einstellungen speichern“ wie alles im Reiter, nicht sofort beim Tippen. Der neue Satz gilt
+    für jede Einführung, die danach beginnt.
+- **Umgesetzt**: Einstellungen › Allgemein › Onboarding, „Sätze der Einführungen“
+  (`src/components/einstellungen/EinfuehrungTexte.js`): je Seite ihre Schritte, je Schritt ein Feld je Sprache. Im
+  leeren Feld steht grau die Vorgabe, unter einem gefüllten bleibt sie lesbar. Gespeichert wird neben dem
+  Testmodus (`appSettings/onboarding`, `src/utils/onboardingSettings.js`); die Einführung lädt die eigenen Sätze,
+  bevor sie beginnt (`src/components/einfuehrung/Einfuehrung.js`). Die Felder entstehen aus
+  `src/components/einfuehrung/seiten.js`: Eine neue Einführung steht dort von selbst. Die Vorgaben bleiben in
+  `src/i18n/texte/einfuehrung.js`.
+- **Prüfen**: In Einstellungen › Allgemein einen Satz eintragen und speichern: Er steht in der Einführung der Seite
+  statt der Vorgabe, für Mitglieder dieser Sprache, und `{name}` ist durch die Beschriftung der Stelle ersetzt.
+  Feld leeren und speichern: Die Vorgabe gilt wieder. Jeder Schritt jeder Einführung hat dort seine drei Felder.
 
 ## Ausgangswerte
 

@@ -1,4 +1,6 @@
-import kochbuchSchritte from './kochbuch';
+import { schritteFuer } from './seiten';
+
+const kochbuchSchritte = (kontext) => schritteFuer('kochbuch', kontext);
 
 const ALLES = { currentUser: { sortCarousel: true }, listen: [{ id: 'familie' }] };
 const schritt = (text, kontext = ALLES) => kochbuchSchritte(kontext).find((s) => s.text === text);

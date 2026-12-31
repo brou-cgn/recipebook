@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import Button from '../Button';
+import EinfuehrungTexte from './EinfuehrungTexte';
 import { BildFeld, ZahlFeld } from './EinstellungsFelder';
 import { zeigeHinweis } from '../../utils/hinweis';
 import { compressImage } from '../../utils/imageUtils';
@@ -110,8 +111,8 @@ function EinfuehrungenWiederZeigen({ currentUser, aendereNutzer }) {
   return (
     <>
       <p className="section-description">
-        Zum Onboarding gehören die Einführungen der Seiten, bisher die des Kochbuchs am Handy: Sie führt Schritt für Schritt durch die Seite,
-        und bedienen lässt sich nur die hervorgehobene Stelle. Jedes Mitglied sieht eine Einführung einmal, bis es sie beendet oder überspringt.
+        Zum Onboarding gehören die Einführungen der Seiten am Handy: Jede führt Schritt für Schritt durch ihre Seite, und bedienen lässt
+        sich nur die hervorgehobene Stelle. Jedes Mitglied sieht eine Einführung einmal, bis es sie beendet oder überspringt.
       </p>
       <Button variant="secondary" onClick={zeigeWieder} loading={laeuft}>Einführungen für mich wieder zeigen</Button>
     </>
@@ -120,7 +121,8 @@ function EinfuehrungenWiederZeigen({ currentUser, aendereNutzer }) {
 
 /** Einstellungen › Allgemein (nur Admins). */
 export default function AllgemeinTab({
-  werte, setze, allRecipes, onboardingTestmodeActive, onOnboardingTestmodeChange, currentUser, aendereNutzer, onSave, speichert,
+  werte, setze, allRecipes, onboardingTestmodeActive, onOnboardingTestmodeChange, einfuehrungTexte, onEinfuehrungTexteChange,
+  currentUser, aendereNutzer, onSave, speichert,
 }) {
   const felder = { werte, setze };
   return (
@@ -144,6 +146,7 @@ export default function AllgemeinTab({
           Onboarding-Testmodus aktiv
         </label>
         <EinfuehrungenWiederZeigen currentUser={currentUser} aendereNutzer={aendereNutzer} />
+        <EinfuehrungTexte texte={einfuehrungTexte} onChange={onEinfuehrungTexteChange} />
       </div>
 
       <div className="settings-section">

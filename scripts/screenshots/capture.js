@@ -1919,6 +1919,22 @@ const SCREENS = [
     },
   },
   {
+    // Sätze der Einführungen einrichten (Vorhaben Onboarding, regeln.md R6): die Schritte des Kochbuchs aufgeklappt, ein Satz ist
+    // eingetragen, in den anderen Feldern steht grau die Vorgabe der App
+    name: 'einstellungen-einfuehrung-saetze',
+    run: async (page, shot) => {
+      await openMenuItem(page, 'Einstellungen');
+      const saetze = page.locator('.einfuehrung-texte');
+      await saetze.waitFor();
+      await saetze.locator('summary', { hasText: 'Kochbuch' }).click();
+      await saetze.getByRole('group', { name: 'Schritt 1' }).getByLabel('Deutsch').fill('Mit „{name}“ siehst du zuerst, was neu ist.');
+      await saetze.scrollIntoViewIfNeeded();
+      await saetze.evaluate((el) => window.scrollBy(0, el.getBoundingClientRect().top - 90));
+      await pause(page, 500);
+      await shot();
+    },
+  },
+  {
     name: 'einstellungen-ki',
     fullPage: true,
     run: async (page, shot) => {

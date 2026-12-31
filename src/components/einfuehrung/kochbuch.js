@@ -83,12 +83,5 @@ const SCHRITTE = [
   },
 ];
 
-/**
- * @param {object} kontext
- * @param {object} kontext.currentUser - mit den Rechten seiner Rolle
- * @param {Array} kontext.listen - Listen, in die er Rezepte legen darf (assignableLists)
- * @returns {Array<object>} die Schritte, die es für ihn gibt: Was seine Rolle nicht hat, kommt nicht vor
- */
-export default function kochbuchSchritte(kontext) {
-  return SCHRITTE.filter((schritt) => !schritt.wenn || schritt.wenn(kontext));
-}
+// `bereich`: Name der Seite in i18n/texte/bereiche.js
+export default { bereich: 'kochbuch', schritte: SCHRITTE };

@@ -305,3 +305,45 @@ test.each([
   expect(dialog.textContent).toContain(text);
   expect(screen.getByRole('button', { name: ueberspringen })).toBeInTheDocument();
 });
+
+describe('eigene Sätze aus den Einstellungen (Einstellungen › Allgemein)', () => {
+  const mitSaetzen = (eigeneTexte, optionen) => {
+    renderWithProviders(
+      <>
+        <Seite />
+        <SeitenEinfuehrung schritte={[TIPPEN, WISCHEN]} eigeneTexte={eigeneTexte} onEnde={onEnde} />
+      </>,
+      optionen
+    );
+    vor(50);
+  };
+
+  test('ein eigener Satz ersetzt die Vorgabe; {name} füllt sich wie dort mit der Beschriftung der Stelle', () => {
+    mitSaetzen({ kochbuchSortieren: { de: 'Mit „{name}“ siehst du zuerst, was neu ist.' } });
+    expect(karte()).toHaveTextContent('Mit „Neue Rezepte“ siehst du zuerst, was neu ist.');
+    expect(karte()).not.toHaveTextContent('neu zu sortieren');
+    // Der Rahmen der Einführung bleibt, wie er ist
+    expect(karte()).toHaveTextContent('Schritt 1 von 2');
+  });
+
+  test('ein Schritt ohne eigenen Satz zeigt die Vorgabe', () => {
+    mitSaetzen({ kochbuchSortieren: { de: 'Mein Satz.' } });
+    fireEvent.click(document.getElementById('pille'));
+    vor(1000);
+    expect(karte()).toHaveTextContent('Wische die Kachel nach rechts.');
+  });
+
+  test('gilt je Sprache: Wer Englisch nutzt, bekommt ohne englischen Satz die englische Vorgabe', () => {
+    mitSaetzen({ kochbuchSortieren: { de: 'Mein Satz.' } }, { sprache: 'en' });
+    const englisch = screen.getByRole('dialog', { name: 'Introduction' });
+    expect(englisch).toHaveTextContent('Tap “Neue Rezepte” to sort the cookbook differently.');
+    expect(englisch).not.toHaveTextContent('Mein Satz.');
+  });
+
+  test('{name} bleibt stehen, wo die Vorgabe keinen Namen kennt: Sonst stünde dort der ganze Text der Kachel', () => {
+    mitSaetzen({ kochbuchWischen: { de: 'Wische „{name}“ nach rechts.' } });
+    fireEvent.click(document.getElementById('pille'));
+    vor(1000);
+    expect(karte()).toHaveTextContent('Wische „{name}“ nach rechts.');
+  });
+});

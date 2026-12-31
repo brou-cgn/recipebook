@@ -5,6 +5,7 @@ import Button from '../Button';
 import useDialog from '../../hooks/useDialog';
 import { useSprache, useTexte } from '../../contexts/SpracheContext';
 import { formatiereZahl } from '../../i18n/format';
+import { fuelleText } from '../../i18n/texte';
 import einfuehrungTexte from '../../i18n/texte/einfuehrung';
 import sperreSeite from './sperre';
 
@@ -89,7 +90,8 @@ function gehtEtwasVor(schritt, ziel) {
  * Seite selbst, dass ein Schritt erledigt ist. Deshalb braucht sie keine eigenen Knöpfe und kein eigenes Wissen über die Daten.
  *
  * Ein Schritt (`schritte`, je Seite in einer eigenen Datei, z. B. kochbuch.js):
- * - `text`: Schlüssel in i18n/texte/einfuehrung.js; `{name}` ist die Beschriftung der Stelle (oder `name(ziel)`).
+ * - `text`: Schlüssel in i18n/texte/einfuehrung.js; `{name}` ist die Beschriftung der Stelle (oder `name(ziel)`). Steht für den
+ *   Schritt in den Einstellungen ein eigener Satz in der Sprache des Anwenders, gilt der (`eigeneTexte`).
  * - `ziel()`: das Element, das hervorgehoben wird, oder null, solange es fehlt. Fehlt es länger als `geduld` (Standard 2,5 s), entfällt
  *   der Schritt.
  * - `erledigt(ziel)`: an der Seite abgelesen, in jedem Bild geprüft. Oder `ereignis`: der Name eines Ereignisses an der Stelle
@@ -102,9 +104,11 @@ function gehtEtwasVor(schritt, ziel) {
  *
  * @param {object} props
  * @param {Array<object>} props.schritte
+ * @param {Object<string, {de?: string, en?: string, fr?: string}>} [props.eigeneTexte] - Sätze aus den Einstellungen, je Schritt
+ *   und Sprache (utils/onboardingSettings.js); was fehlt, kommt aus i18n/texte/einfuehrung.js
  * @param {function('fertig'|'uebersprungen'|'leer'): void} props.onEnde - 'leer': Keine Stelle war da, nichts wurde gezeigt
  */
-export default function SeitenEinfuehrung({ schritte: anfangs, onEnde }) {
+export default function SeitenEinfuehrung({ schritte: anfangs, eigeneTexte, onEnde }) {
   // Welche Schritte es gibt, steht beim Öffnen fest
   const [schritte] = useState(anfangs);
   const t = useTexte(einfuehrungTexte);
@@ -302,6 +306,9 @@ export default function SeitenEinfuehrung({ schritte: anfangs, onEnde }) {
 
   const schritt = schritte[index];
   const zahl = (wert) => formatiereZahl(wert, sprache);
+  const eigenerSatz = eigeneTexte?.[schritt.text]?.[sprache];
+  // `{name}` füllt sich nur dort, wo auch die Vorgabe es tut: Sonst stünde im eigenen Satz der ganze Text einer Kachel
+  const fuerSatz = einfuehrungTexte.de[schritt.text]?.includes('{name}') ? { name } : {};
 
   // In body: Die Einführung liegt über allem, auch über Fenstern, die sich selbst dorthin hängen
   return createPortal(
@@ -322,7 +329,9 @@ export default function SeitenEinfuehrung({ schritte: anfangs, onEnde }) {
       </div>
       <div ref={karteRef} className="seiten-einfuehrung__karte" role="dialog" aria-label={t('name')} tabIndex={-1}>
         <p className="seiten-einfuehrung__fortschritt">{t('fortschritt', { schritt: zahl(index + 1), gesamt: zahl(schritte.length) })}</p>
-        <p className="seiten-einfuehrung__text" aria-live="polite">{t(schritt.text, { name })}</p>
+        <p className="seiten-einfuehrung__text" aria-live="polite">
+          {eigenerSatz ? fuelleText(eigenerSatz, fuerSatz) : t(schritt.text, fuerSatz)}
+        </p>
         <Button variant="ghost" className="seiten-einfuehrung__ueberspringen" onClick={() => beende('uebersprungen')}>
           {t('ueberspringen')}
         </Button>

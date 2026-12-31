@@ -6,7 +6,7 @@ import { mitVorgaben } from '../utils/settingsDefaults';
 import { getAIRecipePrompt, getAIRecipePromptHistory } from '../utils/aiRecipePromptFirestore';
 import { getRolePermissions, vergissEinfuehrungen } from '../utils/userManagement';
 import { subscribeToFaqs, deleteFaq } from '../utils/faqFirestore';
-import { getOnboardingTestmodeActive } from '../utils/onboardingSettings';
+import { getEinfuehrungTexte, getOnboardingTestmodeActive } from '../utils/onboardingSettings';
 import { aktuellerHinweis } from '../utils/hinweis';
 import { uebernimmListenAenderungen } from '../utils/listenAenderungen';
 import { trageTitelUebersetzungenNach } from '../utils/uebersetzungCallables';
@@ -58,7 +58,10 @@ beforeEach(() => {
   getRolePermissions.mockResolvedValue({});
   subscribeToFaqs.mockImplementation((callback) => { callback(FAQS); return () => {}; });
   getOnboardingTestmodeActive.mockResolvedValue(false);
-  getSettings.mockResolvedValue(LISTEN);
+  getEinfuehrungTexte.mockResolvedValue({});
+  // Wie getSettings sie wirklich liefert, mit den Vorgaben für alles, was fehlt: Sonst verlöre ein Feld in „Allgemein“ seinen Wert,
+  // sobald die Einstellungen ankommen, während der Reiter noch offen ist
+  getSettings.mockResolvedValue(mitVorgaben(LISTEN));
   getSettingsImages.mockResolvedValue({ faviconImage: null, appLogoImage: null, appLogoImageUrl: null });
   saveSettings.mockResolvedValue();
   getAIRecipePrompt.mockResolvedValue('Gespeicherte Anweisung');
@@ -73,8 +76,6 @@ const oeffne = (name) => act(async () => fireEvent.click(screen.getByRole('butto
 
 test('Allgemein › Onboarding: „Einführungen für mich wieder zeigen“ wirkt für das eigene Konto, sofort und ohne „Speichern“', async () => {
   vergissEinfuehrungen.mockResolvedValue();
-  // Wie getSettings sie wirklich liefert: Der Reiter bleibt hier offen, bis alles geladen ist
-  getSettings.mockResolvedValue(mitVorgaben(LISTEN));
   const aendereNutzer = jest.fn();
   render(<Settings onBack={jest.fn()} currentUser={{ id: 'u1', role: 'admin', einfuehrungenGesehen: ['kochbuch'] }} aendereNutzer={aendereNutzer} />);
   await screen.findByRole('heading', { name: 'Allgemein' });

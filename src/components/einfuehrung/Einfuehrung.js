@@ -1,20 +1,33 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import SeitenEinfuehrung from './SeitenEinfuehrung';
-import kochbuchSchritte from './kochbuch';
-
-// Je Seite ihre Schritte. Der Schlüssel ist auch der Eintrag in `einfuehrungenGesehen` am Profil (app/useSeitenEinfuehrung.js).
-const SEITEN = { kochbuch: kochbuchSchritte };
+import { schritteFuer } from './seiten';
+import { getEinfuehrungTexte } from '../../utils/onboardingSettings';
 
 /**
- * Die Einführung einer Seite, nachgeladen, sobald sie dran ist (app/Hauptapp.js). Welche Schritte es gibt, steht beim Öffnen fest.
+ * Die Einführung einer Seite, nachgeladen, sobald sie dran ist (app/Hauptapp.js). Welche Schritte es gibt, steht beim Öffnen fest. Sie
+ * beginnt, sobald feststeht, welche Sätze in den Einstellungen anders eingerichtet sind: Sonst stünde erst die Vorgabe da und dann der
+ * eigene Satz.
  *
  * @param {object} props
- * @param {string} props.seite - Schlüssel aus SEITEN
+ * @param {string} props.seite - Schlüssel aus seiten.js
  * @param {object} props.currentUser
  * @param {Array} props.listen - Listen, in die er Rezepte legen darf
  * @param {function('fertig'|'uebersprungen'|'leer'): void} props.onEnde
  */
 export default function Einfuehrung({ seite, currentUser, listen, onEnde }) {
-  const [schritte] = useState(() => SEITEN[seite]({ currentUser, listen }));
-  return <SeitenEinfuehrung schritte={schritte} onEnde={onEnde} />;
+  const [schritte] = useState(() => schritteFuer(seite, { currentUser, listen }));
+  const [eigeneTexte, setEigeneTexte] = useState(null);
+
+  useEffect(() => {
+    let aktiv = true;
+    getEinfuehrungTexte().then((texte) => {
+      if (aktiv) setEigeneTexte(texte);
+    });
+    return () => {
+      aktiv = false;
+    };
+  }, []);
+
+  if (!eigeneTexte) return null;
+  return <SeitenEinfuehrung schritte={schritte} eigeneTexte={eigeneTexte} onEnde={onEnde} />;
 }

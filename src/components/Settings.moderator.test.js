@@ -6,7 +6,7 @@ import { getSettings, getSettingsImages, saveSettings } from '../utils/settingsF
 import { getAIRecipePrompt, getAIRecipePromptHistory } from '../utils/aiRecipePromptFirestore';
 import { getRolePermissions } from '../utils/userManagement';
 import { subscribeToFaqs } from '../utils/faqFirestore';
-import { getOnboardingTestmodeActive, saveOnboardingTestmodeActive } from '../utils/onboardingSettings';
+import { getEinfuehrungTexte, getOnboardingTestmodeActive, saveOnboardingTestmodeActive } from '../utils/onboardingSettings';
 
 jest.mock('../firebase', () => ({ db: {}, auth: {}, functions: {} }));
 jest.mock('../utils/customLists');
@@ -50,6 +50,7 @@ beforeEach(() => {
   getRolePermissions.mockResolvedValue({});
   subscribeToFaqs.mockImplementation(() => () => {});
   getOnboardingTestmodeActive.mockResolvedValue(false);
+  getEinfuehrungTexte.mockResolvedValue({});
   getSettings.mockResolvedValue({
     ...JSON.parse(JSON.stringify(LISTS)),
     headerSlogan: 'Kochen mit Freunden',
