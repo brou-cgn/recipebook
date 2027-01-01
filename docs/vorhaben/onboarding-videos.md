@@ -42,6 +42,10 @@ dem ersten Durchgang am iPhone“. Was Claude dabei entschieden hatte, hat er am
 beantwortet (Frage 27): Die niedrigere Karte bleibt, und die Höhengrenze von Kochtagebuch und Bewertung gilt nur in
 der Einführung. Den Pull Request dafür hat er im selben Dialog freigegeben („Ja, öffnen und mergen“): PR #4107
 vom 01.01.2027. Am iPhone abgenommen ist die Korrektur nicht.
+Auf seinen Auftrag vom 01.01.2027 gibt es einen Fahrplan: was an den bestehenden Einführungen fehlen könnte und
+welche Seiten eine neue bekommen könnten, je Stelle mit Empfehlung (Abschnitt „Fahrplan“, ein Vorschlag, nichts
+davon entschieden, Fragen 28 bis 31). Der Skill ist am selben Tag nachgezogen: wie eine Einführung gebaut und
+geprüft wird.
 Daneben stehen Technik und Skill für aufgenommene Filme, es gibt zwei, Kochbuch und Kochmodus, beide nicht
 abgenommen; ob sie weiterlaufen, ist offen, Frage 9).
 
@@ -1037,6 +1041,252 @@ Safari-Tab ist, solange Safaris Leisten eingeblendet sind). Das prüft der Eigen
 - Sobald die Einführungen über den Testmodus hinaus freigegeben werden, sehen sie auch alle bestehenden Mitglieder
   einmal je Seite. Dafür gibt es noch keinen Schalter; er wäre eine eigene Entscheidung.
 
+## Fahrplan
+
+Vorschlag von Claude vom 01.01.2027, auf Auftrag des Eigentümers vom selben Tag: „Baue einen Fahrplan für weitere
+Onboarding Videos inklusive aller Schritte die man zeigen kann und einer Empfehlung, ob du sie zeigen würdest. Prüfe
+auch, was bei bestehenden Onboarding Videos noch fehlen könnte“. Entschieden ist davon nichts. Welche Seite wann
+drankommt, wählt er; für jede Seite folgen danach wie immer die Stellen zur Auswahl und ein Ablaufplan zur Freigabe
+(Skill, „Erst der Ablaufplan, dann bauen“).
+
+**Grundlage und Grenzen.** Gelesen am Code auf dem Stand von `main` nach PR #4107 (Handy-Ansicht, Rolle Bearbeiten),
+nicht an der laufenden App angesehen und nicht durchgetippt; abgeglichen mit `public/FAQ.md`. Die Stellen der
+Rezeptansicht und der Menüansicht waren schon am 01.01.2027 an der App angesehen (oben, „Stellen zur Auswahl“). Vor
+jedem Ablaufplan wird die Seite an der App angesehen; was dort anders ist, wird hier nachgetragen.
+
+**Wonach empfohlen ist.**
+
+- **ja**: was ein Mitglied ohne Erklärung kaum findet (Wischen, langes Drücken, ein Knopf nur mit Symbol) und im
+  Alltag braucht; und wohin eine bestehende Einführung schon führt, ohne dort etwas zu erklären.
+- **eher nicht**: was beschriftet ist und sich selbst erklärt, was nur mit bestimmten Daten dasteht, und was dieselbe
+  Bedienung hat wie eine schon gezeigte Stelle.
+- **nein**: reine Anzeige, und was die Rolle Bearbeiten nicht hat (`regeln.md`, R1).
+- **bei Freigabe**: Funktionen hinter einem Schalter, den die Rolle in der Vorgabe nicht hat. Sie bekommen ihre
+  Folge, wenn er die Funktion freigibt (R8).
+- Art des Tipps nach R12: **echt**, **Fenster** (öffnet sich echt, ein zweiter Schritt schließt es) oder **zählt
+  nur**. Wo ein Tipp eine KI ruft, etwas verschickt oder endgültig ist, ist „zählt nur“ gesetzt; alles andere ist
+  ein Vorschlag, den er im Ablaufplan wählt.
+
+**Was vor jeder weiteren Seite steht** (Empfehlung):
+
+1. **Erst abnehmen.** Acht Einführungen mit zehn Folgen und zusammen bis zu 44 Schritten sind gebaut; am iPhone abgenommen
+   ist keine (Fragen 19 und 22 bis 27). Sein einziger Durchgang bisher, an der Rezeptansicht, hat die Mechanik aller
+   Einführungen geändert (R12, R13). Jede Seite, die vorher dazukommt, wird bei der nächsten Rückmeldung mit
+   umgebaut.
+2. **Rechte der Rolle Bearbeiten klären** (Frage 3, offen seit dem 31.12.2026). In der Vorgabe des Codes
+   (`ROLE_PERMISSIONS_DEFAULT`) hat die Rolle von den Funktions-Schaltern nur „Drucken“. Aus sind dort auch die Küche
+   samt unterer Leiste (`startseite`), das Sortier-Karussell, „Meine Auswahl“ im Atelier, „Website importieren“ und
+   „Rezept scannen“. Gilt das im echten Projekt so, beginnt die Einführung der Küche für diese Rolle nie, dem
+   Kochbuch fehlt der erste Schritt, und im Rezeptformular gäbe es die beiden Import-Knöpfe nicht. Die echten Werte
+   stehen in der Benutzerverwaltung und sind von hier nicht lesbar.
+3. **Die Last im Blick behalten.** Ein neues Mitglied geht heute schon Küche und Kochbuch hintereinander (elf
+   Schritte) und steht an seinen ersten drei Rezepten jedes Mal in einer Folge. Mit allem, was unten „ja“ trägt,
+   kämen rund 40 Schritte in etwa 14 Folgen dazu. „Überspringen“ erledigt alles, was auf einer Seite ansteht: Wer
+   genervt wegtippt, lernt nichts. Ob eine Einführung beendet oder übersprungen wird, hält die App heute nicht fest
+   (am Profil steht nur „gesehen“). Das zu zählen wäre eine kleine Änderung an der App und würde zeigen, welche
+   Einführung trägt, bevor zehn weitere entstehen.
+4. **Freigabe** (Frage 11): Alle Einführungen liegen hinter Testmodus und Berechtigung, kein Mitglied sieht sie.
+
+Am Profil passen 50 Namen von Folgen (`firestore.rules`), vergeben sind zehn. Der ganze Fahrplan brauchte rund 15
+weitere.
+
+### Was bei den bestehenden Einführungen fehlen könnte
+
+Die Schritte von Küche, Kochatelier, Festtafel und „Chefkoch & mehr“ sind weiterhin Vorschläge von Claude vom
+31.12.2026; ihre Stellen hat er nie per Auswahl bestätigt (Frage 13). Statt einzeln nachzubessern, ließe sich die
+Auswahl der Stellen für diese vier Seiten nachholen, wie bei Rezeptansicht und Menüansicht.
+
+| Seite (heute) | Was fehlt | Was der Handgriff tut | Art | Empfehlung |
+|---|---|---|---|---|
+| Küche (3 Schritte) | Knopf „Inspirationssammlung anlegen“, daneben „Alltagsklassiker zuordnen“ | Steht nur da, solange dem Mitglied die Liste fehlt, also bei jedem neuen. Legt sofort eine Liste an und speichert | zählt nur | **ja**: Ein neues Mitglied hat das Plus aus Schritt 1 nicht und sieht stattdessen diesen Knopf |
+| | „mehr“ unter einem Karussell | Öffnet die ganze Liste im Kochbuch oder im Atelier und merkt sich die Sortierung | führt weg | eher nicht: beschriftet |
+| | Knopf „Meine Rezeptsammlungen“ | Führt zur Übersicht der Listen | führt weg | eher nicht: beschriftet; die Listen bekämen ihre eigene Einführung |
+| | Plus an „Meine Alltagsklassiker“ | Rezeptformular für diese Liste | zählt nur | nein: Er hat am 01.01.2027 nur das Plus an „Meine Kochideen“ genannt |
+| | Kachel „Für dich entdeckt“, Leiste der Kochsitzung | Schalter `fuerDichEntdeckt`, `parallelKochen` | | bei Freigabe, je eine eigene Folge |
+| | Tipp auf eine Kachel; Logo führt zur Küche; Tipp auf den aktiven Reiter rollt nach oben | | | nein |
+| Kochbuch (8 Schritte) | Kachel lange drücken | Öffnet eine Vorschau: Bild, Eckdaten, bis zu acht Zutaten, „Rezept öffnen“; ein Tipp daneben schließt | echt, zwei Schritte | **ja**: versteckt und nützlich. Mit zehn Schritten wäre das Kochbuch zu lang: als zweite Folge beim nächsten Besuch |
+| | Buchstabenleiste am rechten Rand | Springt zum Buchstaben; nur bei „Alphabetisch“, ab zehn Rezepten, und erst beim Rollen zu sehen | echt | eher nicht: In einer Einführung rollt die Seite nicht, die Leiste stünde nicht da |
+| | Pillen „Favoriten“, „Saisonal“, „Rezepte“, „Tutorials“, Autoren, private Listen in der Suche | Filtern wie die gezeigte Pille | echt | nein: dieselbe Bedienung |
+| | Suchfeld | Treffer beim Tippen; Enter übernimmt den Begriff ins Kochbuch | echt | eher nicht: erklärt sich; die Bildschirmtastatur ist hier nicht prüfbar |
+| | Tutorial-Karte | Spielt das Video im Fenster, andere Quellen verlassen die App | Fenster | eher nicht |
+| | Rezept wieder aus einer Liste nehmen | Dieselbe Auswahl noch einmal | echt | nein, solange die App dort nichts meldet (Tech-Check P85) |
+| Festtafel (4 Schritte) | nichts Wesentliches | Marken „Privates Menü“ und Favorit sind Anzeige | | nein |
+| | zu prüfen | Schritt 1 filtert auf Favoriten. Wer noch keinen hat, sieht dann eine leere Liste mit Hinweis; wie ein Menü Favorit wird, zeigt keine Einführung | | an der App ansehen; wenn es stört, den Stern in der Menüansicht zeigen (unten) |
+| Kochatelier (4 Schritte) | Fenster des Filters | Der letzte Schritt öffnet den Filter und endet; das Mitglied steht allein im Fenster. Nach R12 (neuer als diese Einführung) zeigte ein weiterer Schritt das Fenster, der Satz darunter | Fenster | **ja**: an R12 angleichen; vorher ansehen, ob das Fenster ein Kreuz hat |
+| | Knopf „Zum Tagesmenü“ | Zeigt die gemeinsamen Kandidaten; steht erst da, wenn es einen gibt | echt | **ja**, als eigene Folge (unten, „Kochatelier: Tagesmenü“) |
+| | Tipp auf die Karte | Öffnet das Rezept, „Zurück“ führt in den Stapel | führt weg | eher nicht als Schritt (dieselbe Stelle wie das Wischen); gehört in den Satz des ersten Schritts |
+| | Im Filter: die aktive Liste noch einmal antippen | Zeigt die Kandidaten aller Listen | echt | nein: Sonderfall |
+| | die Zahlen der früheren Übungskarten | 30 Tage geparkt, ein Match gilt 7 Tage, höchstens 6 Rezepte im Tagesmenü: steht seit R7 nirgends mehr | | in die FAQ, nicht in die Einführung |
+| Chefkoch & mehr (3 Schritte) | Kachel „Meine Mise en Place“ | Führt zu den Listen, in die die Einführung des Kochbuchs ein Rezept legt | zählt nur | **ja**: ein Schritt vor dem Profil; sonst erfährt niemand, wo die Liste liegt |
+| | Filter der Zeitleiste (Alle, Rezepte, Menüs, Gekocht) | Filtert; steht nur da, wenn es mehr als eine Art gibt | echt | nein: Die Zeitleiste eines neuen Mitglieds ist leer |
+| | Kacheln „Meine Küchenstars“, „Weinbegleitung“ | Führen auf Seiten nur zum Lesen | führt weg | eher nicht: beschriftet |
+| | Kachel „Mein Netzwerk“ | Schalter `follow` | | bei Freigabe |
+| Menü oben rechts (5 Schritte) | Events, Kochschule, Abmelden | | | nein: Er hat am 01.01.2027 gesagt, hier werde nur „Kurzbefehl installieren“ erklärt |
+| Rezeptansicht (3 Folgen, 12 Schritte) | „Passenden Wein finden“, mit Einschätzung der Chip „Wein: …“ | Der Tipp ruft sofort eine KI, ohne Rückfrage; der Chip öffnet „Wein dazu“ | zählt nur | **ja**, als eigene kleine Folge (unten, „Wein“) |
+| | Nährwerte (kcal) | Mit Werten ein Fenster (je Portion, je 100 g); ohne Werte rechnet der erste Tipp per KI | Fenster oder zählt nur | eher nicht: beschriftet, die FAQ erklärt es |
+| | „Rezept bearbeiten“ lange drücken | Am eigenen Rezept: eine eigene Version statt einer Änderung | | eher nicht als Schritt; gehört in den Satz am runden Knopf |
+| | Fotos wischen, Versionen wechseln, verlinktes Rezept, Quelle | Nur mit passenden Daten | echt | eher nicht |
+| | Drucken; Löschen | Druckdialog des Handys; endgültig | | nein |
+| | Handy quer drehen | Öffnet den Kochmodus | | kein Schritt möglich; gehört in den Satz am Kochmodus-Knopf |
+| | zu prüfen | Wer noch nie nach seinem Vorrat gefragt wurde, also jedes neue Mitglied, sieht in der Einkaufsliste die Abfrage „Was hast du immer da?“ (so steht es im Code). Die Einführung öffnet das Fenster genau dann, und ihr Satz sagt nur „Hier entsteht die Einkaufsliste für dieses Rezept“ | | an der App ansehen, mit einem Konto ohne Vorrat; gilt ebenso am Menü |
+| Menüansicht (5 Schritte) | Schloss „Menü veröffentlichen“ | Steht am eigenen privaten Menü; veröffentlicht | zählt nur | **ja**: dieselbe Stelle, die er am Rezept nachgetragen hat; als eigene Folge am privaten Menü wie dort. In der Auswahl vom 01.01.2027 fehlte sie |
+| | „Weinbegleitung erstellen“ | Schätzt per KI und speichert am Menü | zählt nur | **ja**, zusammen mit dem Wein am Rezept (unten) |
+| | Favorit (Stern) | Merkt das Menü, ein zweiter Tipp nimmt es zurück | echt | zur Wahl: am 01.01.2027 nicht gewählt; neu ist nur der Grund (Festtafel, oben) |
+| | Rezeptkachel lange drücken | Vorschau wie im Kochbuch | echt | eher nicht: wird im Kochbuch gezeigt |
+| | „Menü bearbeiten“, Rezeptkachel öffnen | | | nein: am 01.01.2027 nicht gewählt |
+
+### Neue Einführungen, in der empfohlenen Reihenfolge
+
+| Rang | Einführung | Schritte | Warum hier |
+|---|---|---|---|
+| 1 | Kochmodus | 3 bis 4 | Die erste Folge der Rezeptansicht endet mit dem Tipp in den Kochmodus und lässt das Mitglied dort allein |
+| 2 | Nachzug an den bestehenden (Tabelle oben, was „ja“ trägt) | rund 8 | kleine Schritte an Seiten, die jeder sieht |
+| 3 | Einkaufsliste | 3 | täglicher Gebrauch; „Habe ich immer da“ und Bring! erklärt nichts |
+| 4 | App auf den Home-Bildschirm (iPhone) | 4 | ohne das gibt es am iPhone keine Mitteilungen; braucht seine Fotos |
+| 5 | Kochatelier: Tagesmenü | 2 bis 3 | der Zweck des Ateliers; heute unerklärt |
+| 6 | Rezept erstellen (Formular) | 3 bis 4 | Kern der App, aber ein Formular erklärt sich weitgehend selbst |
+| 7 | Listen („Meine Mise en Place“) | 2 und 3 | zwei kleine Seiten |
+| 8 | Ablauf eines Menüs | 4 bis 5 | viel versteckte Bedienung, aber nur für Gastgeber, und der Kalender erklärt sich schon selbst |
+| 9 | Wein (am Rezept, am Menü) | 1 und 1 | neue Funktion, die FAQ nennt sie nicht |
+| 10 | Menü erstellen (Formular) | 3 | seltener als das Rezeptformular |
+
+Später oder nur auf seinen Wunsch: persönliche Daten, Events. Bei Freigabe der Funktion: Mein Netzwerk, „Für dich
+entdeckt“, paralleles Kochen. Keine Einführung: unten, „Ohne Einführung“.
+
+**1 · Kochmodus.** Beginnt beim ersten Öffnen des Kochmodus im Hochformat; nicht, wenn er aus dem Ablauf eines Menüs
+geöffnet ist.
+
+| Stelle | Was der Handgriff tut | Art | Empfehlung |
+|---|---|---|---|
+| Schrittkarten | Nach links wischen bringt den nächsten Schritt | echt (wischen) | **ja** |
+| „Timer starten“ an einem Schritt mit Zeitangabe | Startet den Timer, der Balken läuft; „stoppen“ hält ihn an | echt, zwei Schritte | **ja**, wo das Rezept einen solchen Schritt hat; sonst entfällt es |
+| Lasche „Kochmodus beenden“ | Beendet und führt zur Rezeptansicht zurück; sie lässt sich senkrecht verschieben | echt, letzter Schritt | **ja** |
+| Punkte „Gehe zu Schritt n“ | Springt zum Schritt | echt | eher nicht: dasselbe wie das Wischen |
+| „Heute gekocht“ auf der letzten Karte | Öffnet das Kochtagebuch mit dem heutigen Datum | Fenster | eher nicht als Schritt: Sie steht erst am Ende des Rezepts. In den Satz der Lasche |
+| „Zutaten für …“ mit − und + | Rechnet um | echt | nein: in der Rezeptansicht gezeigt |
+| Zutatenliste, verlinkte Zutat | Rollt für sich; öffnet das Unterrezept im Kochmodus | echt | eher nicht |
+| Chip eines laufenden Timers | Springt zu seinem Schritt | echt | eher nicht: nur mit laufendem Timer |
+| Handy quer drehen | Öffnet und beendet den Kochmodus, die Schritte stehen dann untereinander | | kein Schritt möglich; in einen Satz |
+| „Weiteres Rezept dazunehmen“, Leiste der Rezepte | Schalter `parallelKochen` | | bei Freigabe, eigene Folge |
+
+**3 · Einkaufsliste.** Ein Fenster, keine Seite: Die Einführung begänne wie die am Menü oben rechts, wenn das
+Fenster zum ersten Mal außerhalb einer anderen Einführung offen ist. Die Folgen von Rezeptansicht und Menüansicht
+öffnen es schon, erklären darin aber nichts.
+
+| Stelle | Was der Handgriff tut | Art | Empfehlung |
+|---|---|---|---|
+| Zeile abhaken | Hakt ab, gespeichert je Person auf allen Geräten; ein zweiter Tipp nimmt es zurück | echt | **ja** |
+| „Habe ich immer da (n)“ | Klappt den Vorrat auf; ein Tipp auf einen Eintrag holt ihn auf die Liste | echt | **ja**, wenn das Mitglied einen Vorrat gewählt hat |
+| „Bring!“ | Übergibt die Liste an Bring! und verlässt die App; legt wenn nötig einen Freigabe-Link an | zählt nur | **ja**, als letzter Schritt. Zu klären: nach R11 mit seinen Fotos oder nur mit einem Satz |
+| Abfrage „Was hast du immer da?“ | Nur beim ersten Mal; speichert auch bei „Nicht jetzt“ | echt | kein Schritt: Die Einführung begänne erst, wenn die Liste selbst dasteht |
+| Stift „Zutat bearbeiten“, auch per Doppeltipp | Gilt nur, solange die Liste offen ist | echt | eher nicht: Der Stift ist zu sehen |
+| „Zurücksetzen“ | Löscht alle Haken | echt | eher nicht: beschriftet |
+| Portionen davor (Menü, Liste, verlinkte Rezepte) | − und + je Rezept; − halten setzt auf 0 | echt | eher nicht |
+| Marken „diesmal kaufen“, „große Menge“ | Anzeige | | nein |
+
+**4 · App auf den Home-Bildschirm (iPhone).** Keine Seite der App. Vorschlag: eine Folge mit Bildschritten nach R11
+(Teilen-Knopf in Safari, „Zum Home-Bildschirm“, „Hinzufügen“), nur am iPhone und iPad im Browser, nicht in der
+schon installierten App. Die persönlichen Daten erklären es heute nur in einem Satz. Braucht drei Bildschirmfotos von
+ihm und eine Entscheidung, wo sie beginnt (beim ersten Öffnen der App oder in den persönlichen Daten bei
+„Mitteilungen“). Ob sie installiert läuft, fragt die App bisher nur beim Drucken ab (Suche im Code nach
+`standalone`); für den Beginn der Folge käme das dazu.
+
+**5 · Kochatelier: Tagesmenü.** Eigene Folge des Ateliers; beginnt, sobald es einen gemeinsamen Kandidaten gibt.
+
+| Stelle | Was der Handgriff tut | Art | Empfehlung |
+|---|---|---|---|
+| „Zum Tagesmenü“ | Zeigt die gemeinsamen Kandidaten als Kacheln | echt | **ja** |
+| „Zurück zum Swipestapel“ | Zurück zum Stapel | echt | **ja**, letzter Schritt |
+| Symbol an der Kachel, „Erzähl, wie war es?“ | Auswahlfenster des Handys: „Ich bin enttäuscht“, „Zweite Chance, bitte“, „Koche ich mal wieder“, „Koche ich regelmäßig“. Gilt für alle, die abgestimmt haben, ohne Rückfrage | zählt nur | zur Wahl: versteckt und folgenreich; ob sich ein Auswahlfenster des Handys so zeigen lässt, ist offen |
+| Kachel | Öffnet das Rezept | führt weg | nein |
+
+**6 · Rezept erstellen (Formular).** Beginnt beim ersten Öffnen des Formulars (neu, bearbeiten oder eigene Version).
+Wer es öffnet, will schreiben: kurz halten.
+
+| Stelle | Was der Handgriff tut | Art | Empfehlung |
+|---|---|---|---|
+| „Rezept von Website importieren“ | Fenster, dann liest eine KI die Seite im Hintergrund | zählt nur | **ja**, wenn die Rolle `webimport` hat (Vorgabe: aus) |
+| „Rezept mit Kamera scannen“ | Kamera oder Fotos, dann KI | zählt nur | **ja**, wenn die Rolle `fotoscan` hat (Vorgabe: aus) |
+| Zeile einer Zutat oder eines Schritts | Nach links wischen löscht (mit „Rückgängig“); am Griff ziehen ordnet um; lange drücken macht eine Überschrift daraus | echt (wischen) | **ja**: ein Schritt mit dem Wisch, die beiden anderen im Satz |
+| „Speichern“ (rund, rechts), „Abbrechen“ (rund, links) | Speichert; Abbrechen schließt ohne Rückfrage und lässt sich sechs Sekunden zurückholen | zählt nur | **ja**, ein Schritt am Ende |
+| „Private Liste:“ | Bestimmt, wer das Rezept sieht; nur bei einem neuen Rezept und mit privaten Listen | echt | zur Wahl |
+| „#“ in einer Zutat | Sucht ein Rezept und verlinkt es | echt | eher nicht: Sonderfall, steht in der FAQ |
+| „Bilder hinzufügen“, Stern „Als Standardbild“ | Fotoauswahl des Handys, lädt sofort hoch | zählt nur | eher nicht: beschriftet |
+| Titel, Portionen, Kochdauer, Schwierigkeit, Notizen, Speisekategorie, Kulinarik | Felder und Pillen | | nein |
+| „Umformulieren“ | KI schreibt die Schritte um | zählt nur | eher nicht: steht erst da, wenn ein Schritt Text hat |
+| „Version oder neues Rezept?“, „Änderungen beschreiben“ | Nur bei der eigenen Version; das Zweite hinter `versionDictation` | | eher nicht |
+
+**7 · Listen („Meine Mise en Place“).** Zwei Seiten: die Übersicht und die geöffnete Liste.
+
+| Stelle | Was der Handgriff tut | Art | Empfehlung |
+|---|---|---|---|
+| Übersicht: runder Knopf „Liste erstellen“ | Fenster: Name, Art (interaktiv oder klassisch), Ziel-Liste, Mitglieder | zählt nur | **ja** |
+| Übersicht: Karte einer Liste | Öffnet die Liste | echt, letzter Schritt | **ja** |
+| Liste: Einkaufsliste | Fragt nach den Portionen je Rezept, dann die Liste für alle (ohne Bring!) | Fenster | **ja** |
+| Liste: Zahnrad | Wechselt zu den Einstellungen: Mitglieder, bearbeiten, löschen | echt | **ja** |
+| Liste: „Privates Rezept hinzufügen“ | Rezeptformular für diese Liste | zählt nur | eher nicht: wie im Kochbuch |
+| Liste: Such-Knopf, Kachel wischen | Wie im Kochbuch | | nein |
+| Einstellungen: Mitglied hinzufügen | Auch per E-Mail-Einladung, die wirklich verschickt wird | zählt nur | eher nicht |
+| Einstellungen: Mitglied nach links wischen, austreten, Liste löschen | Entfernt; Löschen ist endgültig | | nein |
+
+**8 · Ablauf eines Menüs.** Nur wer das Menü bearbeiten darf und einen Plan hat; die Einführung der Menüansicht
+zählt den Tipp auf „Ablauf planen“ nur, hierher führt also erst der eigene zweite Tipp. Vor jeder Änderung an den
+Ansichten des Ablaufs gilt `docs/vorhaben/abendplaner.md`, „Regeln für den Code“.
+
+| Stelle | Was der Handgriff tut | Art | Empfehlung |
+|---|---|---|---|
+| „Als Nächstes“ und „Kalender“ | Wechselt die Ansicht | echt | **ja** |
+| Karte „Jetzt“ mit „Erledigt“ | Hakt den Schritt ab (mit „Rückgängig“) | zählt nur | **ja** |
+| Topf „Im Kochmodus öffnen“ | Öffnet das Rezept im Kochmodus am passenden Schritt | zählt nur | **ja** |
+| „+ Aufgabe“ | Eigene Aufgabe, etwa „Tisch decken“ | zählt nur | **ja** |
+| „Auf Vortage verteilen“ | Verteilt die Vorbereitung auf bis zu drei Tage | zählt nur | zur Wahl |
+| „Allein / Zu zweit“ | Rechnet neu und speichert | zählt nur | eher nicht: beschriftet |
+| Dauer-Pille „bis …“, Mise-en-Place-Zeilen | Dauer ändern; abhaken, Stift, nach links wischen | | eher nicht |
+| Kalender: Block halten und ziehen | Verschiebt, am unteren Rand ändert es die Dauer | | nein: Der Kalender hat dafür schon einen eigenen Hinweis mit „Verstanden“, eine Einführung käme doppelt |
+| Kalender: Tage, Maßstab, „Rückgängig“, „+“; Blatt „Jetzt“ hochziehen | | | eher nicht |
+| „Ablauf schätzen“ | KI | | nein |
+
+**9 · Wein.** Zwei kleine Folgen, weil die Funktion neu ist (R8): am Rezept ein Schritt an „Passenden Wein finden“
+(der Tipp zählt nur, er riefe sofort eine KI; nicht bei Drinks und Gebäck), am eigenen Menü ein Schritt an
+„Weinbegleitung erstellen“ (zählt nur). Das Fenster „Wein dazu“ hat kein Kreuz, am Handy schließt es über den Griff
+oben (nach unten wischen): Als Fenster-Schritt nach R12 ließe es sich so nicht zeigen.
+
+**10 · Menü erstellen (Formular).** „+“ für einen Abschnitt (zählt nur), „Rezept suchen und hinzufügen“ (zählt nur;
+lange drücken zeigt dort eine Vorschau), „Speichern“ (zählt nur): je **ja**. Einträge ziehen und nach links wischen
+wie im Rezeptformular: in einen Satz. Datum, Foto, Gäste, Mengenkalkulation: nein.
+
+**Später oder nur auf Wunsch.**
+
+- Persönliche Daten: ein beschriftetes Formular. Zur Wahl stünden „Inspirationssammlung“ und „Alltagsklassiker“
+  (steuern die Karussells der Küche), „Mitteilungen“ (fragt das Handy um Erlaubnis) und „Erscheinungsbild“. Die
+  Einführung von „Chefkoch & mehr“ endet mit dem Tipp auf das Profil und führt hierher.
+- Events: Der Eintrag „Events“ steht im Menü oben rechts, im Code ohne Freischaltung. Die FAQ beschreibt Events
+  unter „Chefkoch → Eventplanung“ und nur nach Freischaltung; hinter diesem Schalter liegt im Code aber die
+  Auswertung, nicht das Anlegen. Am Menü führt dieser Tracker den Knopf zum Event als nicht für die Rolle (oben,
+  „Stellen zur Auswahl“). Erst klären, wer Events sehen soll. Dann höchstens die Seite selbst: vier runde Knöpfe (Event, Getränke, Gäste, Wichteln), Tipp
+  zählt nur. Die Unterseiten nicht.
+
+**Ohne Einführung** (Empfehlung: nein).
+
+- Meine Küchenstars, die Seite „Weinbegleitung“, die Kochschule (das ist die FAQ der App): nur zum Lesen.
+- Zeitleiste, saisonale Rezepte, „Im Trend“, „Neue Rezepte“: gezeigt oder wie das Kochbuch.
+- Geteilte Rezepte und Menüs ohne Konto, Wichtel-Teilnahme, Anmeldung und Registrierung: kein Mitglied, also kein
+  Profil, an dem „gesehen“ stünde.
+- Einstellungen, Küchenbetrieb, Eventplanung (die Auswertung), Tutorial anlegen: nicht für die Rolle (R1).
+
+**Beim Inventar aufgefallen** (am Code gelesen, nicht nachgeprüft, nicht behoben; ob etwas davon in den Tech-Check
+soll, entscheidet er):
+
+- Die FAQ weicht vom Code ab: Events (FAQ: unter „Chefkoch → Eventplanung“ nach Freischaltung; Code: im Menü oben
+  rechts für alle) und das Atelier („beim ersten Besuch erklärt dir eine kurze Einführung die Gesten“ gilt erst
+  wieder nach der Freigabe, Frage 11; „Meine Auswahl“ gibt es nur mit dem Schalter `tagesmenuTestmode`).
+- In der FAQ fehlen: Weinbegleitung, im Ablauf Kalender, eigene Aufgaben und Vortage, die Vorschau per langem
+  Drücken, die Buchstabenleiste.
+- Ein Tipp auf das Logo ruft die Küche auf; ob die Rolle die Küche hat, prüft der Kopf der Seite dabei nicht
+  (`Header.js`). Ob die App es dahinter abfängt, ist nicht nachgesehen.
+- „mehr“ in der Küche merkt sich eine Sortierung, die sich ohne Sortier-Karussell im Kochbuch nicht zurückstellen
+  lässt (aus dem Code abgeleitet).
+
 ## Videos
 
 | Name | Zeigt | Stand |
@@ -1046,38 +1296,24 @@ Safari-Tab ist, solange Safaris Leisten eingeblendet sind). Das prüft der Eigen
 
 ### Vorschlag für die Reihe
 
-Von Claude, nicht entschieden. Seit R3 ist die Reihe eine Liste von Seiten, und zu jeder Seite gehören drei bis
-vier Punkte. Die Punkte stammen aus den Kapiteln der FAQ (`public/FAQ.md`) und sind außer bei Kochbuch und Kochmodus
-nicht am Bild geprüft. „Läuft lokal“ heißt: Die Sichtprüfung (`scripts/screenshots/capture.js`) erreicht die Seite
-schon auf den Emulatoren.
-
-Zuerst, weil sie den Weg eines neuen Mitglieds abdecken:
-
-| Seite | Punkte | Läuft lokal | Stand |
-|---|---|---|---|
-| Küche (Startseite) | Karussells, „mehr“ öffnet die ganze Liste, untere Leiste | ja | offen |
-| Kochbuch | sortieren, Wisch zur Liste, Suche und Filter, neues Rezept (vom Eigentümer genannt) | ja | aufgenommen |
-| Rezeptansicht | Portionen umrechnen, Knopfzeile unter dem Foto (Favorit, Einkaufsliste, Teilen), Kochmodus starten | ja | offen; die Handgriffe stammen aus der überholten Probe |
-| Kochmodus | Schritte wischen, Timer, beenden | ja | aufgenommen |
-| Rezept erstellen | Website importieren und Scannen als Einstieg, Zutaten und Schritte eintragen, speichern | teils | offen; Import und Scan rufen eine KI in der Cloud, lokal nur mit vorbereiteter Antwort |
-| Kochatelier | Stapel wischen, Kandidaten, Tagesmenü | ja | offen |
-| Einkaufsliste | abhaken, „Habe ich immer da“ | ja | offen; die Übergabe an Bring! endet am Systemdialog |
-| Festtafel | ein Menü zusammenstellen | ja | offen |
-
-Danach: Chefkoch mit den Listen, Kochtagebuch („Heute gekocht“), eigene Version, Nährwerte, Weinbegleitung, Ablauf
-eines Menüs. Nur wenn die Rolle Edit sie im echten Projekt hat (offene Frage 3): Mein Netzwerk, Events, Für dich
-entdeckt. Hier nicht aufnehmbar: Kurzbefehl einrichten, App auf den Home-Bildschirm legen.
+Überholt am 01.01.2027: Der Vorschlag vom 31.12.2026 nannte je Seite drei bis vier Punkte aus der FAQ, gedacht für
+Filme. Seit R5 ist das Onboarding die Einführung in der App; welche Seiten und Stellen dafür infrage kommen, steht
+im Abschnitt „Fahrplan“. Ein Film entsteht nur noch, wenn er ihn ausdrücklich verlangt (Frage 9); seine Punkte
+kämen dann aus dem Fahrplan.
 
 ## Offene Fragen an den Eigentümer
 
 1. **Wofür und wo?** Beantwortet am 31.12.2026: in der App, beim ersten Öffnen einer Seite (`regeln.md`, R5).
-2. **Welche Seiten, mit welchen Punkten, in welcher Reihenfolge, bis wann?** Der Vorschlag oben ist nicht
-   entschieden. Dazu: „Erstellen eines neuen Rezepts“ ist in `kochbuch` der Einstieg (Knopf unten rechts, das
+2. **Welche Seiten, mit welchen Punkten, in welcher Reihenfolge, bis wann?** Der Vorschlag dazu ist seit dem
+   01.01.2027 der Abschnitt „Fahrplan“; entschieden ist er nicht (Fragen 28 bis 30). Dazu: „Erstellen eines neuen Rezepts“ ist in `kochbuch` der Einstieg (Knopf unten rechts, das
    Formular als Schlussbild). Ob er damit zufrieden ist oder das Formular in diesem Video sehen will, ist offen;
    nach R3 wäre es ein eigenes Video.
 3. **Was hat die Rolle Edit im echten Projekt?** Die Schalter (Einstellungen › Benutzer, Rechte der Rolle Edit) sind
    von hier aus nicht lesbar; angenommen ist, was `regeln.md` unter R1 nennt. Ein Bildschirmfoto der Tabelle genügt.
-   (Die Icons sind seit dem 31.12.2026 die echten, die Frage danach ist erledigt.)
+   (Die Icons sind seit dem 31.12.2026 die echten, die Frage danach ist erledigt.) Seit dem Fahrplan vom 01.01.2027
+   hängt daran, ob die Einführung der Küche für die Rolle überhaupt beginnt und was im Rezeptformular zu zeigen
+   ist: In der Vorgabe des Codes hat die Rolle weder die Küche noch das Sortier-Karussell, „Website importieren“
+   oder „Rezept scannen“ („Fahrplan“, „Was vor jeder weiteren Seite steht“). Am 01.01.2027 als Auswahlfrage gestellt.
 4. **Fotos:** Die Rezeptfotos erzeugt eine KI, sie liegen nur im Cache der Sitzung. Für eine Reihe mit einheitlichem
    Aussehen müssten sie ins Repo (rund 1 MB) oder durch echte Fotos ersetzt werden.
 5. **Sprachen:** nur Deutsch, oder auch Englisch und Französisch (die App kann alle drei)?
@@ -1166,6 +1402,17 @@ entdeckt. Hier nicht aufnehmbar: Kurzbefehl einrichten, App auf den Home-Bildsch
     die ganze App ist zurückgenommen, der Fehler der beiden Fenster bleibt und steht im Tech-Check (M32, offen).
     Offen ist der Gang am iPhone: nach „Intro erneut anzeigen“ drei Rezepte nacheinander öffnen und ein eigenes Menü
     (`regeln.md`, R12 und R13, je „Prüfen“).
+28. **Fahrplan: womit weiter?** (gestellt am 01.01.2027 als Auswahlfrage) Empfohlen ist, zuerst die acht gebauten
+    Einführungen am iPhone abzunehmen (Fragen 19 und 22 bis 27) und erst dann die nächste Seite zu beginnen; als
+    nächste Seite der Kochmodus („Fahrplan“).
+29. **Fahrplan: welche Lücken der bestehenden Einführungen schließen?** (gestellt am 01.01.2027 als Auswahlfrage)
+    Empfohlen sind: die Knöpfe zum Anlegen der Listen in der Küche, die Vorschau per langem Drücken im Kochbuch,
+    der Filter des Ateliers nach R12, „Meine Mise en Place“ unter „Chefkoch & mehr“ und das Schloss am Menü. Jede
+    gewählte Lücke bekommt danach ihren Ablaufplan.
+30. **Fahrplan: zählen, wer eine Einführung beendet und wer sie überspringt?** Heute steht am Profil nur
+    „gesehen“. Es wäre eine Änderung an der App, keine an den Einführungen; vorgeschlagen, nicht gebaut.
+31. **Fahrplan: was beim Inventar aufgefallen ist** („Fahrplan“, „Beim Inventar aufgefallen“): ob die
+    Abweichungen der FAQ behoben werden und ob etwas davon in den Tech-Check soll. Nicht nachgeprüft.
 
 ## Nebenbefunde
 
