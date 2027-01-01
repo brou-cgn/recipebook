@@ -61,12 +61,14 @@ selben Tag (Frage 37). Am iPhone abgenommen ist es nicht (Frage 36). Im selben D
 der Liste soll in der Einführung kein Rezept in eine Liste legen). Ablaufplan 10 dazu hat er am 01.01.2027
 freigegeben („Auswahl öffnet, nichts gespeichert“; am Favoriten der Rezeptansicht „Tipp zählt nur“, Frage 35), und
 er ist gebaut und geprüft: Abschnitt „Einführung in der App“, „Ablaufplan 10“ („Gebaut“, „Anders als im Plan“) und
-„Geprüft an Kochbuch und Favorit“. Stand: Branch `claude/youthful-babbage-2ubqjl` (Commit 6ed3427, noch kein PR); ob
-einer geöffnet wird, ist ihm als Auswahlfrage gestellt (Frage 38). Am iPhone abgenommen ist es nicht (Frage 39).
+„Geprüft an Kochbuch und Favorit“. Stand: PR #4113 (offen, vom 01.01.2027), geöffnet auf sein „Ja, öffnen und
+mergen“ vom selben Tag (Frage 38). Am iPhone abgenommen ist es nicht (Frage 39).
 Spät am selben Abend, mit einem Bildschirmfoto des Ateliers an seinem iPhone: „Es fehlt noch der FAB Button unten
 rechts. Dieser führt zu den eigenen Kandidaten, die für 7 Tage dort angezeigt werden bevor sie wieder im Stapel
-landen“ (`regeln.md`, R3). Gelesen als der runde Knopf „Zum Tagesmenü“. Ablaufplan 11 dazu ist ihm am selben Tag zur
-Freigabe vorgelegt (Abschnitt „Einführung in der App“, „Ablaufplan 11“; Frage 40). Gebaut ist davon nichts.
+landen“ (`regeln.md`, R3). Gelesen als der runde Knopf „Zum Tagesmenü“. Zu Ablaufplan 11 dazu hat er am selben Abend
+im Auswahl-Dialog einen eigenen Weg genannt: „Baue für die Folge einen 100% identischen FAB Button nach, der aber
+nichts öffnen“ (`regeln.md`, R14; Abschnitt „Einführung in der App“, „Ablaufplan 11“; Frage 40). In PR #4113 ist
+davon nichts gebaut; der Schritt bekommt einen eigenen Pull Request.
 Daneben stehen Technik und Skill für aufgenommene Filme, es gibt zwei, Kochbuch und Kochmodus, beide nicht
 abgenommen; ob sie weiterlaufen, ist offen, Frage 9).
 
@@ -837,7 +839,7 @@ Liste in der Einführung nichts speichern soll: „Auch nicht speichern“ (`reg
   - Auch am Favoriten gilt, was der Plan zum Kochbuch sagt: Ein eigener Satz, den er in den Einstellungen für
     diesen Schritt eingetragen hat, gilt weiter und passt dann nicht mehr zum Handgriff.
 
-**Ablaufplan 11: der Knopf „Zum Tagesmenü“ im Kochatelier (zur Freigabe vorgelegt am 01.01.2027).**
+**Ablaufplan 11: der Knopf „Zum Tagesmenü“ im Kochatelier (vorgelegt am 01.01.2027, von ihm am selben Tag geändert).**
 Sein Wunsch vom 01.01.2027, mit einem Bildschirmfoto des Ateliers an seinem iPhone: „Es fehlt noch der FAB Button
 unten rechts. Dieser führt zu den eigenen Kandidaten, die für 7 Tage dort angezeigt werden bevor sie wieder im Stapel
 landen“ (`regeln.md`, R3). Gelesen am Code (`src/components/Tagesmenu.js`, `src/utils/listenRezepte.js`,
@@ -892,6 +894,27 @@ landen“ (`regeln.md`, R3). Gelesen am Code (`src/components/Tagesmenu.js`, `sr
     hat es nicht genannt. „Meine Auswahl“ bleibt, wie sie ist.
 - **Hier nicht prüfbar:** iPhone und Safari. Der Stand an der laufenden App mit einem gemeinsamen Kandidaten wird
   beim Bauen geprüft; bis dahin ist der Plan nur am Code gelesen.
+- **Entschieden** (01.01.2027, im Auswahl-Dialog):
+  1. Zum Weg, als eigene Antwort statt A oder B: „Baue für die Folge einen 100% identischen FAB Button nach, der
+     aber nichts öffnen“ (`regeln.md`, R14).
+  2. Zur Zahl im Satz: „„Nach 7 Tagen“ fest“. Nicht gewählt: „Ohne Zahl“, „Zahl aus der Einstellung“.
+- **Der Plan nach seiner Antwort** (Deutung von Claude, `regeln.md`, R14; er hat sie nicht bestätigt):
+  - Ein Schritt in der bestehenden Einführung des Kochateliers, gleich nach dem Wisch nach oben. Keine eigene
+    Folge: Mit dem Nachbau fehlt der Knopf beim ersten Besuch nicht mehr. Die andere Lesart von „für die Folge“:
+    eine eigene kurze Folge mit dem Nachbau.
+  - Hervorgehoben ist der runde Knopf „Zum Tagesmenü“ unten rechts. Hat die Seite ihn noch nicht, zeigt sie ihn
+    für die Dauer des Schritts: derselbe Knopf mit demselben Symbol am selben Platz. Wer schon Kandidaten hat, sieht
+    den echten.
+  - Der Tipp zählt nur: Das Tagesmenü öffnet sich nicht, der Stapel bleibt stehen, die Einführung geht weiter. Der
+    zweite Schritt („Zurück zum Swipestapel“) entfällt.
+  - Satz: „Dieser Knopf erscheint, sobald du Kandidaten hast: Er führt zu ihnen. Nach 7 Tagen landen sie wieder im
+    Stapel. Tippe darauf, und es geht weiter.“ Der freigegebene Satz begann mit „Tippe auf „Zum Tagesmenü“: Dort
+    stehen deine Kandidaten.“; das verspräche einen Tipp, der etwas öffnet. Neu ist auch der erste Halbsatz: Nach
+    dem Schritt ist der Nachbau wieder weg, und ein neues Mitglied suchte den Knopf sonst vergeblich.
+  - Danach wie bisher: „Meine Auswahl“ (nur mit der Funktion), der Filter. Die Einführung hat damit sieben Schritte,
+    ohne „Meine Auswahl“ fünf.
+  - Dieselbe Folge, kein neuer Name am Profil: Wer die Einführung des Ateliers kennt, sieht den Schritt erst nach
+    „Intro erneut anzeigen“.
 
 **Ablaufplan 2: Einführung am Menü mit seinen Bildschirmfotos (freigegeben und gebaut am 01.01.2027).**
 Plan 1 vom selben Tag (ein Schritt auf dem Eintrag, die Bilder nur als Wissen für den Satz) hat er nicht freigegeben:
@@ -1481,7 +1504,7 @@ Auswahl der Stellen für diese vier Seiten nachholen, wie bei Rezeptansicht und 
 | Festtafel (4 Schritte) | nichts Wesentliches | Marken „Privates Menü“ und Favorit sind Anzeige | | nein |
 | | zu prüfen | Schritt 1 filtert auf Favoriten. Wer noch keinen hat, sieht dann eine leere Liste mit Hinweis; wie ein Menü Favorit wird, zeigt keine Einführung | | an der App ansehen; wenn es stört, den Stern in der Menüansicht zeigen (unten) |
 | Kochatelier (6 Schritte) | Fenster des Filters | Der letzte Schritt öffnet den Filter und endet; das Mitglied steht allein im Fenster. Nach R12 (neuer als diese Einführung) zeigte ein weiterer Schritt das Fenster, der Satz darunter | Fenster | **ja**: an R12 angleichen; vorher ansehen, ob das Fenster ein Kreuz hat |
-| | Knopf „Zum Tagesmenü“ | Zeigt die gemeinsamen Kandidaten; steht erst da, wenn es einen gibt | echt | **ja**, als eigene Folge (unten, „Kochatelier: Tagesmenü“). Von ihm am 01.01.2027 genannt: Ablaufplan 11, zur Freigabe vorgelegt |
+| | Knopf „Zum Tagesmenü“ | Zeigt die gemeinsamen Kandidaten; steht erst da, wenn es einen gibt | echt | **ja**, als eigene Folge (unten, „Kochatelier: Tagesmenü“). Von ihm am 01.01.2027 genannt und anders entschieden: ein Schritt in der Folge der Seite an einem nachgebauten Knopf, der nichts öffnet (Ablaufplan 11, R14) |
 | | Tipp auf die Karte | Öffnet das Rezept, „Zurück“ führt in den Stapel | führt weg | eher nicht als Schritt (dieselbe Stelle wie das Wischen); gehört in den Satz des ersten Schritts |
 | | Im Filter: die aktive Liste noch einmal antippen | Zeigt die Kandidaten aller Listen | echt | nein: Sonderfall |
 | | die Zahlen der früheren Übungskarten | 30 Tage geparkt, ein Match gilt 7 Tage, höchstens 6 Rezepte im Tagesmenü: steht seit R7 nirgends mehr | | in die FAQ, nicht in die Einführung |
@@ -1561,8 +1584,10 @@ ihm und eine Entscheidung, wo sie beginnt (beim ersten Öffnen der App oder in d
 `standalone`); für den Beginn der Folge käme das dazu.
 
 **5 · Kochatelier: Tagesmenü.** Eigene Folge des Ateliers; beginnt, sobald es einen gemeinsamen Kandidaten gibt.
-Die ersten beiden Stellen hat er am 01.01.2027 selbst genannt („der FAB Button unten rechts“): Ablaufplan 11 (oben,
-„Einführung in der App“), zur Freigabe vorgelegt.
+Den Knopf „Zum Tagesmenü“ hat er am 01.01.2027 selbst genannt („der FAB Button unten rechts“) und dazu entschieden:
+keine eigene Folge, sondern ein Schritt in der Einführung der Seite an einem nachgebauten Knopf, der nichts öffnet
+(Ablaufplan 11 oben, „Einführung in der App“; R14). Von dieser Folge bleiben das Tagesmenü selbst und das Menü an
+der Kachel als Vorschlag.
 
 | Stelle | Was der Handgriff tut | Art | Empfehlung |
 |---|---|---|---|
@@ -1806,16 +1831,16 @@ kämen dann aus dem Fahrplan.
     beim Bauen dazukam, steht dort („Anders als im Plan“). Erst nach Merge und Deploy am Handy zu sehen.
 37. **Pull Request für die Übungs-Wische?** Beantwortet am 01.01.2027 im Auswahl-Dialog: „Ja, öffnen und mergen“.
     PR #4112 vom selben Tag, gemergt (Merge 98600d8f).
-38. **Pull Request für Kochbuch und Favorit (Ablaufplan 10)?** Gestellt am 01.01.2027 als Auswahlfrage. Bis zu
-    seinem Ja liegt der Bau nur auf dem Branch.
+38. **Pull Request für Kochbuch und Favorit (Ablaufplan 10)?** Beantwortet am 01.01.2027 im Auswahl-Dialog: „Ja,
+    öffnen und mergen“. PR #4113 vom selben Tag.
 39. **Kochbuch und Favorit abnehmen** (Ablaufplan 10, gebaut am 01.01.2027): nach „Intro erneut anzeigen“ im
     Kochbuch die Kachel wischen, das Symbol antippen und eine Liste wählen; danach in der Liste nachsehen, dass das
     Rezept nicht darin liegt. An einem Rezept, das kein Favorit ist: den Stern antippen, er leuchtet nicht auf. Nur
     an seinem iPhone zu sehen: ob die Auswahl des iPhones nach der Wahl sauber schließt. Erst nach Merge und Deploy
     am Handy zu sehen. Was beim Bauen dazukam, steht dort („Anders als im Plan“).
-40. **Ablaufplan 11 freigeben** (Kochatelier: der Knopf „Zum Tagesmenü“). Gestellt am 01.01.2027 als Auswahlfragen:
-    eigene kurze Folge oder zwei Schritte in der bestehenden; „7 Tage“ fest im Satz, ohne Zahl oder aus der
-    Einstellung gelesen. Bis zu seinem Ja wird nichts gebaut.
+40. **Ablaufplan 11 freigeben** (Kochatelier: der Knopf „Zum Tagesmenü“). Beantwortet am 01.01.2027 im
+    Auswahl-Dialog: statt „Eigene kurze Folge“ oder „In der bestehenden Folge“ als eigene Antwort „Baue für die
+    Folge einen 100% identischen FAB Button nach, der aber nichts öffnen“; zur Zahl „„Nach 7 Tagen“ fest“.
 
 ## Nebenbefunde
 

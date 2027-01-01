@@ -135,6 +135,10 @@ ihn übermittelt hat; nachprüfen lässt er sich von hier aus nicht.
   unten links der runde Knopf mit der Lupe, unten rechts einer mit vier Kacheln): „Es fehlt noch der FAB Button unten
   rechts. Dieser führt zu den eigenen Kandidaten, die für 7 Tage dort angezeigt werden bevor sie wieder im Stapel
   landen“
+  Gefragt, wie die Einführung den Knopf erklären soll (er steht erst da, wenn es einen gemeinsamen Kandidaten gibt;
+  zur Wahl standen eine eigene Folge, sobald er dasteht, und zwei Schritte in der bestehenden), am selben Abend im
+  Auswahl-Dialog als eigene Antwort: „Baue für die Folge einen 100% identischen FAB Button nach, der aber nichts
+  öffnen“ (daraus wurde R14). Zur Zahl im Satz: „„Nach 7 Tagen“ fest“.
 - **Heißt**: Ein Video erklärt genau eine Seite der App und nur das, was dort zu sehen und zu tun ist. Es führt
   nicht über mehrere Seiten (kein Weg „vom Rezept in den Kochmodus“), und es ist kurz. Für das Kochbuch hat er die
   vier Punkte selbst genannt; sie sind der Inhalt von `kochbuch`. Nennt er für eine Seite nur einen Punkt (im Menü
@@ -197,7 +201,8 @@ ihn übermittelt hat; nachprüfen lässt er sich von hier aus nicht.
     Besuch also nie, und die Übungs-Wische der Einführung legen keinen Kandidaten an. Gelesen deshalb wie das Schloss
     am Rezept: eine eigene Folge, die beginnt, sobald der Knopf dasteht (Tracker, „Ablaufplan 11“; so stand es schon
     als Vorschlag im Fahrplan). Die andere Lesart: zwei Schritte in der bestehenden Folge, die dann nur sieht, wer
-    beim ersten Besuch schon Kandidaten hat. Beide Wege stehen im Plan, er wählt.
+    beim ersten Besuch schon Kandidaten hat. Er hat keinen der beiden Wege gewählt, sondern einen dritten: Die
+    Einführung baut den Knopf nach (R14). Damit braucht es keine eigene Folge.
     Seine „7 Tage“ sind die Gültigkeit eines Kandidaten aus den Einstellungen (Kochatelier, „Status-Gültigkeitsdauer“);
     der Code hat dafür keine Vorgabe, die Zahl steht nur in den Einstellungen des echten Projekts. Sein Foto trägt
     seinen Vornamen und kommt nicht ins Repo.
@@ -735,6 +740,39 @@ ihn übermittelt hat; nachprüfen lässt er sich von hier aus nicht.
   Rand, zeigt nur eine Probe an der laufenden App mit einem Rezept, dessen Titel drei Zeilen braucht; dort auch am
   kleinsten Handy (320 × 568) prüfen. In der laufenden App: Rahmen und Satz erscheinen erst, wenn die Seite steht.
   Jede andere Einführung ansehen: Ihre Stellen dürfen nicht unnötig rollen.
+
+### R14 · Fehlt eine Stelle beim ersten Besuch, baut die Einführung sie nach; der Nachbau öffnet nichts
+
+- **Wunsch** (01.01.2027, im Auswahl-Dialog zu Ablaufplan 11, als eigene Antwort auf die Frage, wie die Einführung
+  des Kochateliers den Knopf „Zum Tagesmenü“ erklären soll, der erst mit einem gemeinsamen Kandidaten dasteht): „Baue
+  für die Folge einen 100% identischen FAB Button nach, der aber nichts öffnen“
+- **Heißt**: Die Einführung des Kochateliers zeigt den runden Knopf „Zum Tagesmenü“ auch dann, wenn die Seite ihn
+  noch nicht hat: genau so, wie er später dasteht, an seinem Platz unten rechts. Ein Tipp darauf öffnet nichts, die
+  Einführung geht weiter.
+- **Deutung**:
+  - „Für die Folge“: gelesen als die bestehende Einführung des Kochateliers, ein Schritt gleich nach dem Wisch nach
+    oben. Der Nachbau nimmt den Grund für eine eigene Folge weg (der Knopf fehlte beim ersten Besuch), und sein
+    erster Satz dazu war: „Es fehlt noch der FAB Button“. Die andere Lesart: eine eigene kurze Folge mit dem
+    Nachbau, die nach der Einführung der Seite beginnt.
+  - „Nichts öffnen“: Der Tipp zählt nur (R12). Der zweite Schritt des Plans („Zurück zum Swipestapel“) entfällt
+    damit, es gibt nichts zu schließen.
+  - „100% identisch“: Es ist derselbe Knopf der Seite mit demselben Symbol an derselben Stelle, kein gezeichnetes
+    Abbild in der Einführung. Die Seite zeigt ihn, solange sein Schritt läuft, und nur dann. Rückt deshalb ein
+    anderer Knopf (bei „Meine Auswahl“ ist es so), rückt er für diesen Schritt genau wie später im Betrieb.
+  - Wer den Knopf schon hat, weil es Kandidaten gibt, sieht im Schritt den echten. Auch dessen Tipp zählt in der
+    Einführung nur: Alle sehen denselben Schritt.
+  - Nach dem Schritt ist der Nachbau wieder weg. Der Satz sagt deshalb, wann der Knopf erscheint; sonst suchte ihn
+    ein neues Mitglied nach der Einführung vergeblich.
+  - Gesagt hat er es zu diesem einen Knopf. Gelesen ist es als Weg für jede Stelle, die ein neues Mitglied beim
+    ersten Besuch noch nicht hat und die sich nachbauen lässt, ohne Daten zu erfinden (ein Knopf, kein Inhalt).
+    Bis dahin lief jede Einführung nur über Stellen, die wirklich dastehen (R5); Bildschirmfotos gab es nur für
+    das, was außerhalb der App folgt (R11). Ob eine weitere Stelle so gezeigt wird, steht in ihrem Ablaufplan.
+- **Umgesetzt**: siehe Tracker, „Ablaufplan 11“ („Gebaut“).
+- **Prüfen**: In der laufenden App mit einem Konto ohne Kandidaten: Im Schritt steht der Knopf unten rechts, mit
+  dem Symbol aus „Bilder & Icons“, so groß und an derselben Stelle wie der echte in einer Liste mit Kandidaten.
+  Der Tipp öffnet das Tagesmenü nicht, der Stapel bleibt stehen. Vor dem Schritt und nach ihm gibt es den Knopf
+  nicht, auch nicht nach „Überspringen“. Mit einem Konto mit Kandidaten: Der echte Knopf ist hervorgehoben, sein
+  Tipp öffnet in der Einführung nichts und danach wie immer.
 
 ## Ausgangswerte
 
