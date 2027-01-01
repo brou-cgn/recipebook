@@ -4,10 +4,11 @@ import { renderWithProviders } from '../../test-utils';
 import { getEinfuehrungTexte } from '../../utils/einfuehrungSaetze';
 
 jest.mock('../../utils/einfuehrungSaetze', () => ({ getEinfuehrungTexte: jest.fn() }));
-// Die Küche hat hier neben ihrer eigenen Folge zwei weitere (regeln.md R8): eine zu einer neuen Funktion und eine, deren Funktion
-// nur mancher Rolle gehört
+// Die Küche hat hier neben ihrer eigenen Folge drei weitere (regeln.md R8): eine zu einer neuen Funktion, eine, deren Funktion
+// nur mancher Rolle gehört, und eine mit Bildschirmfotos (R11)
 jest.mock('./kueche', () => {
   const knopf = (name) => () => global.document.querySelector(`[data-probe="${name}"]`);
+  const foto = (src) => ({ src, breite: 100, hoehe: 200, alt: 'weiter', stelle: { x: 10, y: 150, w: 80, h: 20 } });
   return {
     __esModule: true,
     default: {
@@ -16,6 +17,7 @@ jest.mock('./kueche', () => {
       folgen: {
         'kueche-neu': [{ text: 'kuecheLeiste', ziel: knopf('neu'), ereignis: 'click' }],
         'kueche-fuer-manche': [{ text: 'kuecheLeiste', wenn: ({ currentUser }) => Boolean(currentUser.hatFunktion), ziel: knopf('neu') }],
+        'kueche-fotos': [{ text: 'kuecheKarussell', bild: foto('/eins.webp') }, { text: 'kuecheLeiste', bild: foto('/zwei.webp') }],
       },
     },
   };
@@ -136,5 +138,58 @@ describe('eine Seite mit mehreren Folgen (regeln.md R8)', () => {
     await act(async () => {});
     act(() => { jest.advanceTimersByTime(50); });
     expect(karte()).toHaveTextContent('Schritt 1 von 1');
+  });
+});
+
+describe('eine Folge mit Bildschirmfotos (regeln.md R11)', () => {
+  // jsdom lädt keine Bilder: Die Fotos melden sich hier von Hand
+  let fotos;
+  beforeEach(() => {
+    fotos = [];
+    jest.spyOn(window, 'Image').mockImplementation(function Foto() {
+      fotos.push(this);
+    });
+  });
+  const einfuehrung = () => document.querySelector('.seiten-einfuehrung');
+  const oeffneFotos = async (onEnde = jest.fn()) => {
+    renderWithProviders(<Einfuehrung folge="kueche-fotos" currentUser={{}} listen={[]} onEnde={onEnde} />);
+    await act(async () => {});
+    act(() => { jest.advanceTimersByTime(50); });
+  };
+
+  test('beginnt erst, wenn alle ihre Fotos geladen sind: Sonst stünde mittendrin eine abgedunkelte Seite da', async () => {
+    await oeffneFotos();
+    expect(fotos.map((foto) => foto.src)).toEqual(['/eins.webp', '/zwei.webp']);
+    expect(einfuehrung()).toBeNull();
+
+    act(() => fotos[1].onload());
+    expect(einfuehrung()).toBeNull();
+    act(() => fotos[0].onload());
+    expect(einfuehrung().querySelector('img')).toHaveAttribute('src', '/eins.webp');
+  });
+
+  test('lädt eins nicht, zeigt sie nichts und meldet „leer“: Gesehen ist sie damit nicht', async () => {
+    const onEnde = jest.fn();
+    await oeffneFotos(onEnde);
+    act(() => fotos[0].onload());
+    act(() => fotos[1].onerror());
+    act(() => { jest.advanceTimersByTime(3000); });
+
+    expect(einfuehrung()).toBeNull();
+    expect(onEnde).toHaveBeenCalledTimes(1);
+    expect(onEnde).toHaveBeenCalledWith('leer');
+  });
+
+  test('eine Folge ohne Fotos lädt nichts und beginnt sofort', async () => {
+    renderWithProviders(
+      <>
+        <button data-probe="alt" aria-label="Alt" />
+        <Einfuehrung folge="kueche" currentUser={{}} listen={[]} onEnde={jest.fn()} />
+      </>
+    );
+    await act(async () => {});
+    act(() => { jest.advanceTimersByTime(50); });
+    expect(fotos).toEqual([]);
+    expect(screen.getByRole('dialog', { name: 'Einführung' })).toHaveTextContent('Schritt 1 von 1');
   });
 });

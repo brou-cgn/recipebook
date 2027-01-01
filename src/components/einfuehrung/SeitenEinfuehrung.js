@@ -21,6 +21,8 @@ const AUSBLENDEN_MS = 200;
 // So oft sieht die Einführung nach, ob ein Fenster offen ist, das nicht zu ihr gehört
 const FENSTER_ALLE_MS = 150;
 const KARTE_ABSTAND = 16;
+// Abstand des Rahmens zur Stelle in einem Bildschirmfoto: Dort ist alles kleiner als auf der Seite
+const RAND_IM_BILD = 6;
 // Was nur ein Tipp auslöst: Bei einem Schritt zum Wischen kommt es nicht an, sonst öffnete ein Tipp auf die Kachel das Rezept
 const NUR_TIPP = new Set(['click', 'dblclick', 'auxclick', 'contextmenu', 'keydown']);
 const LEISTEN = { oben: '[data-scrollbalken-leiste="oben"]', unten: '[data-scrollbalken-leiste="unten"]' };
@@ -33,8 +35,12 @@ function kanteDerLeiste(leiste, kante, sonst, ziel) {
   return el && !el.contains(ziel) && el.getClientRects().length ? el.getBoundingClientRect()[kante] : sonst;
 }
 
-/** Das Rechteck um eine Stelle (mit `bis` auch um alles bis zu einem zweiten Element), mit Rand und nie über den Bildschirm hinaus */
-function rechteckUm(ziel, rand, bis) {
+/**
+ * Das Rechteck um eine Stelle (mit `bis` auch um alles bis zu einem zweiten Element), mit Rand und nie über den Bildschirm hinaus.
+ * Steht die Stelle in einer Liste, die über der Seite liegt (`innerhalb`, das aufgeklappte Menü), endet es an deren Kanten: Neben
+ * ihr stünde sonst ein Streifen der Seite darunter scharf im Rahmen.
+ */
+function rechteckUm(ziel, rand, bis, innerhalb) {
   const a = ziel.getBoundingClientRect();
   let b = a;
   if (bis?.isConnected) {
@@ -43,13 +49,18 @@ function rechteckUm(ziel, rand, bis) {
     const unten = Math.max(a.bottom, Math.min(r.bottom, kanteDerLeiste(LEISTEN.unten, 'top', window.innerHeight, ziel) - rand));
     b = { left: r.left, top: r.top, right: r.right, bottom: unten };
   }
-  const x = Math.max(0, Math.min(a.left, b.left) - rand);
-  const y = Math.max(0, Math.min(a.top, b.top) - rand);
+  const liste = innerhalb?.isConnected ? innerhalb.getBoundingClientRect() : null;
+  const links = Math.max(0, liste ? liste.left : 0);
+  const oben = Math.max(0, liste ? liste.top : 0);
+  const rechts = Math.min(window.innerWidth, liste ? liste.right : Infinity);
+  const unten = Math.min(window.innerHeight, liste ? liste.bottom : Infinity);
+  const x = Math.max(links, Math.min(a.left, b.left) - rand);
+  const y = Math.max(oben, Math.min(a.top, b.top) - rand);
   return {
     x,
     y,
-    w: Math.max(0, Math.min(window.innerWidth, Math.max(a.right, b.right) + rand) - x),
-    h: Math.max(0, Math.min(window.innerHeight, Math.max(a.bottom, b.bottom) + rand) - y),
+    w: Math.max(0, Math.min(rechts, Math.max(a.right, b.right) + rand) - x),
+    h: Math.max(0, Math.min(unten, Math.max(a.bottom, b.bottom) + rand) - y),
   };
 }
 
@@ -62,8 +73,21 @@ function rundungVon(ziel, rund, rand) {
   return eigene + rand;
 }
 
-/** Liegt die Stelle nicht ganz im Bild, holt die Seite sie dorthin. Was in einer festen Leiste steht, bewegt die Seite nicht. */
-function holeInsBild(ziel) {
+/**
+ * Liegt die Stelle nicht ganz im Bild, holt die Seite sie dorthin. Was in einer festen Leiste steht, bewegt die Seite nicht.
+ * Steht die Stelle in einer Liste, die selbst scrollt (`innerhalb`), scrollt nur die: bis die Stelle samt dem Rand des Rahmens
+ * ganz in ihr zu sehen ist. Ein langes Menü schneidet seinen Eintrag sonst an oder zeigt ihn gar nicht.
+ */
+function holeInsBild(ziel, innerhalb, rand) {
+  if (innerhalb) {
+    const r = ziel.getBoundingClientRect();
+    const liste = innerhalb.getBoundingClientRect();
+    const zuHoch = r.top - rand - liste.top;
+    const zuTief = r.bottom + rand - liste.bottom;
+    const weg = zuHoch < 0 ? zuHoch : Math.max(0, zuTief);
+    if (weg) innerhalb.scrollBy?.({ top: weg, behavior: wenigerBewegung() ? 'auto' : 'smooth' });
+    return;
+  }
   if (window.getComputedStyle(ziel).position === 'fixed') return;
   const r = ziel.getBoundingClientRect();
   const senkrechtDrin = r.top >= kanteDerLeiste(LEISTEN.oben, 'bottom', 0, ziel)
@@ -82,6 +106,17 @@ function gehtEtwasVor(schritt, ziel) {
   if (document.querySelector('.splash-screen')) return true;
   return [...document.querySelectorAll('[aria-modal="true"]')]
     .some((fenster) => !(schritt.fenster && fenster.matches(schritt.fenster)) && !(ziel && fenster.contains(ziel)));
+}
+
+const randVon = (schritt) => schritt.rand ?? (schritt.bild ? RAND_IM_BILD : RAND);
+
+/** Wie lange eine erledigte Stelle noch steht: Wo der Handgriff auf der Seite nichts bewirkt hat, nur so lange, wie sie ausblendet */
+const nachklangVon = (schritt) => (schritt.bild || schritt.ohneWirkung ? AUSBLENDEN_MS : NACHKLANG_MS);
+
+/** Wo die Stelle im Foto liegt, in Prozent seiner Maße */
+function lageImBild({ breite, hoehe, stelle }) {
+  const anteil = (wert, von) => `${(wert / von) * 100}%`;
+  return { left: anteil(stelle.x, breite), top: anteil(stelle.y, hoehe), width: anteil(stelle.w, breite), height: anteil(stelle.h, hoehe) };
 }
 
 /**
@@ -115,6 +150,16 @@ function gehtEtwasVor(schritt, ziel) {
  * - `fenster`: Selektor eines Dialogs der App, in dem die Stelle liegt. Jedes andere offene Fenster geht vor: Solange es offen ist,
  *   tritt die Einführung zurück.
  * - `rand`, `rund`: Abstand des Rahmens und ob er ein Kreis ist.
+ * - `innerhalb(ziel)`: die Liste, in der die Stelle steht, wenn die Liste über der Seite liegt und selbst scrollt (das aufgeklappte
+ *   Menü). Die Einführung holt die Stelle in ihr ganz ins Bild, und der Rahmen reicht nicht über ihre Kanten hinaus.
+ * - `ohneWirkung`: Der Tipp auf die Stelle zählt, kommt bei der Seite aber nicht an (nur mit `ereignis: 'click'`). So beginnt eine
+ *   Vorschau an dem Knopf, um den es geht, ohne dass er schon auslöst.
+ * - `bild`: Statt einer Stelle der Seite zeigt der Schritt ein Bildschirmfoto dessen, was außerhalb der App folgt (regeln.md R11):
+ *   `{ src, breite, hoehe, alt, stelle: { x, y, w, h } }`, die Maße in Pixeln des Fotos, `alt` ein Schlüssel der Texte. Das Foto
+ *   steht scharf über der abgedunkelten Seite, der Rahmen liegt um `stelle`, und ein Tipp darauf führt weiter. Kein `ziel` nötig.
+ *   Die Fotos einer Folge lädt Einfuehrung.js, bevor sie beginnt.
+ *
+ * Nach einem Tipp ohne Wirkung und in einem Foto blendet die Stelle sofort aus: Dort gibt es nichts, was man noch ansehen müsste.
  *
  * @param {object} props
  * @param {Array<object>} props.schritte
@@ -131,9 +176,13 @@ export default function SeitenEinfuehrung({ schritte: anfangs, eigeneTexte, onEn
   const [sichtbar, setSichtbar] = useState(false);
   const [zurueckgetreten, setZurueckgetreten] = useState(false);
   const [name, setName] = useState('');
+  // Der Schritt, dessen Foto geladen ist: Erst dann gibt es die Stelle darin
+  const [bildDa, setBildDa] = useState(-1);
   const wurzelRef = useRef(null);
-  // Was der Takt unten wissen muss, ohne dass React neu zeichnet
-  const lauf = useRef({ index: 0, name: '', ziel: null, bedienbar: null, markiert: false, geste: 'tippen' });
+  // Was der Takt unten wissen muss, ohne dass React neu zeichnet. `kam`: Ein Tipp ohne Wirkung ist gefallen (die Sperre merkt ihn sich)
+  const lauf = useRef({
+    index: 0, name: '', ziel: null, innerhalb: null, bedienbar: null, markiert: false, geste: 'tippen', ohneWirkung: false, kam: false,
+  });
   // Was die Karte gerade zeigt: Die nächste Stelle blendet erst ein, wenn ihr Satz dasteht
   const gezeichnet = useRef({ index: -1, name: '' });
   useLayoutEffect(() => {
@@ -198,6 +247,7 @@ export default function SeitenEinfuehrung({ schritte: anfangs, eigeneTexte, onEn
       }
       l.index = zu;
       l.ziel = null;
+      l.kam = false;
       seit = jetzt;
       fertigAm = 0;
       ereignisKam = false;
@@ -207,11 +257,14 @@ export default function SeitenEinfuehrung({ schritte: anfangs, eigeneTexte, onEn
     const nimm = (ziel, schritt) => {
       l.ziel = ziel;
       l.geste = schritt.geste || 'tippen';
+      l.ohneWirkung = Boolean(schritt.ohneWirkung);
       l.bedienbar = schritt.bedienbar ? schritt.bedienbar(ziel) : ziel;
       // Tab erreicht neben „Überspringen“ auch die Stelle selbst (hooks/useDialog.js)
       l.markiert = !l.bedienbar.hasAttribute('data-zum-dialog');
       if (l.markiert) l.bedienbar.setAttribute('data-zum-dialog', '');
-      if (schritt.ereignis) {
+      // In einem Foto führt der Tipp auf die Stelle weiter. Einen Tipp ohne Wirkung sieht nur die Sperre, sie hält ihn an
+      const ereignis = schritt.ereignis || (schritt.bild && 'click');
+      if (ereignis && !schritt.ohneWirkung) {
         const merke = (ereignis) => {
           if (!l.bedienbar?.contains(ereignis.target) || (schritt.trifft && !schritt.trifft(ereignis.target))) return;
           ereignisKam = true;
@@ -221,11 +274,13 @@ export default function SeitenEinfuehrung({ schritte: anfangs, eigeneTexte, onEn
             endeRef.current('fertig');
           }
         };
-        lauscht = { art: schritt.ereignis, merke };
-        window.addEventListener(schritt.ereignis, merke, true);
+        lauscht = { art: ereignis, merke };
+        window.addEventListener(ereignis, merke, true);
       }
-      rundung = rundungVon(ziel, schritt.rund, schritt.rand ?? RAND);
-      holeInsBild(ziel);
+      rundung = rundungVon(ziel, schritt.rund, randVon(schritt));
+      l.innerhalb = schritt.innerhalb?.(ziel) || null;
+      // Das Foto steht schon ganz im Bild; die Seite darunter bleibt, wo sie ist
+      if (!schritt.bild) holeInsBild(ziel, l.innerhalb, randVon(schritt));
       l.name = schritt.name ? schritt.name(ziel) : ziel.textContent.trim();
       setName(l.name);
       gezeigt = true;
@@ -233,7 +288,7 @@ export default function SeitenEinfuehrung({ schritte: anfangs, eigeneTexte, onEn
     };
 
     const verfolge = (schritt) => {
-      const stelle = rechteckUm(l.ziel, schritt.rand ?? RAND, schritt.bis?.(l.ziel));
+      const stelle = rechteckUm(l.ziel, randVon(schritt), schritt.bis?.(l.ziel), l.innerhalb);
       wurzel.style.setProperty('--x', `${stelle.x}px`);
       wurzel.style.setProperty('--y', `${stelle.y}px`);
       wurzel.style.setProperty('--w', `${stelle.w}px`);
@@ -265,16 +320,22 @@ export default function SeitenEinfuehrung({ schritte: anfangs, eigeneTexte, onEn
       if (seit === null) seit = jetzt;
 
       if (fertigAm) {
-        if (jetzt - fertigAm >= NACHKLANG_MS) {
+        const nachklang = nachklangVon(schritt);
+        if (jetzt - fertigAm >= nachklang) {
           gehe(l.index + 1, jetzt);
           return;
         }
         if (l.ziel?.isConnected) verfolge(schritt);
         // Die letzten Augenblicke blendet die Stelle aus. Nach dem letzten Schritt folgt nichts, wohin es überblendet
-        if (offen && jetzt - fertigAm >= NACHKLANG_MS - AUSBLENDEN_MS && l.index + 1 < schritte.length && !wenigerBewegung()) {
+        if (offen && jetzt - fertigAm >= nachklang - AUSBLENDEN_MS && l.index + 1 < schritte.length && !wenigerBewegung()) {
           blende(false);
         }
         return;
+      }
+
+      if (l.kam) {
+        l.kam = false;
+        ereignisKam = true;
       }
 
       // Zuerst, ob der Schritt getan ist: Öffnet der Handgriff selbst ein Fenster (der Such-Knopf die Suche), zählt er, bevor das
@@ -305,7 +366,7 @@ export default function SeitenEinfuehrung({ schritte: anfangs, eigeneTexte, onEn
         loese();
         hoereAuf();
         l.ziel = null;
-        const ziel = schritt.ziel();
+        const ziel = schritt.bild ? wurzel.querySelector(`[data-bildstelle="${l.index}"]`) : schritt.ziel();
         if (!ziel) {
           wurzel.dataset.stelle = 'nein';
           // Verschwindet eine Stelle mitten im Schritt, blendet sie beim Wiederkommen ein wie die eines neuen Schritts
@@ -341,8 +402,13 @@ export default function SeitenEinfuehrung({ schritte: anfangs, eigeneTexte, onEn
       // Die Meldungsleiste der App gehört zu jedem Dialog (hooks/useDialog.js): „Rückgängig“ und „OK“ bleiben erreichbar, sonst
       // stünde eine Meldung, die bleibt, bis zum Ende über der Einführung
       if (ereignis.target.closest?.('.undo-snackbar')) return true;
-      const { bedienbar, geste } = lauf.current;
+      const { bedienbar, geste, ohneWirkung } = lauf.current;
       if (!bedienbar?.contains(ereignis.target)) return false;
+      // Ein Tipp ohne Wirkung: Die Seite bekommt den Klick nicht, die Einführung zählt ihn
+      if (ohneWirkung && ereignis.type === 'click') {
+        lauf.current.kam = true;
+        return false;
+      }
       return !(geste === 'wischen' && NUR_TIPP.has(ereignis.type));
     });
   }, [zeigt, karteRef]);
@@ -362,6 +428,7 @@ export default function SeitenEinfuehrung({ schritte: anfangs, eigeneTexte, onEn
       data-einfuehrung-laeuft={zeigt ? '' : undefined}
       data-geste={schritt.geste || 'tippen'}
       data-richtung={schritt.richtung}
+      data-bild={schritt.bild ? '' : undefined}
       style={{ '--ausblenden': `${AUSBLENDEN_MS}ms` }}
       hidden={!zeigt}
     >
@@ -375,6 +442,22 @@ export default function SeitenEinfuehrung({ schritte: anfangs, eigeneTexte, onEn
           <span className="seiten-einfuehrung__finger" aria-hidden="true" />
         </span>
       </div>
+      {schritt.bild && (
+        <div key={index} className="seiten-einfuehrung__bild" style={{ '--bild-b': schritt.bild.breite, '--bild-h': schritt.bild.hoehe }}>
+          <div className="seiten-einfuehrung__foto">
+            <img src={schritt.bild.src} alt={t(schritt.bild.alt)} onLoad={() => setBildDa(index)} />
+            {bildDa === index && (
+              <button
+                type="button"
+                className="seiten-einfuehrung__bildstelle"
+                data-bildstelle={index}
+                aria-label={t('weiter')}
+                style={lageImBild(schritt.bild)}
+              />
+            )}
+          </div>
+        </div>
+      )}
       <div ref={karteRef} className="seiten-einfuehrung__karte" role="dialog" aria-label={t('name')} tabIndex={-1}>
         <p className="seiten-einfuehrung__fortschritt">{t('fortschritt', { schritt: zahl(index + 1), gesamt: zahl(schritte.length) })}</p>
         <p className="seiten-einfuehrung__text" aria-live="polite">

@@ -15,9 +15,11 @@ Einführung weich über, R10. Seit dem 01.01.2027 beginnt jedes neue Video mit e
 freigibt (Skill, „Erst der Ablaufplan, dann bauen“), und offene Fragen und Empfehlungen bekommt er als
 Auswahlfragen. Den ersten Plan, eine Einführung am Menü oben rechts mit einem Schritt, hat er nicht freigegeben:
 Seine Bildschirmfotos der Einrichtung sollen hinein. Den zweiten (fünf Schritte, drei mit seinen Bildern) hat er am
-01.01.2027 freigegeben. Gebaut ist die Einführung noch nicht. Er hat zuerst die Frage geändert, die der Kurzbefehl
-beim Einrichten stellt, und den neuen Link geschickt; der steht seit dem 01.01.2027 in der App. Die neuen Fotos
-schickt er, sobald der neue Kurzbefehl in der App verfügbar ist, Frage 17. Daneben stehen
+01.01.2027 freigegeben. Er hat zuerst die Frage geändert, die der Kurzbefehl beim Einrichten stellt, und den neuen
+Link geschickt; der ist seit dem 01.01.2027 live (PR #4101, v2.230.1). Danach kamen seine neuen Fotos, und die
+Einführung am Menü ist am selben Tag gebaut, R11: Abschnitt „Einführung in der App“, „Ablaufplan 2“ und „Geprüft am
+Menü“. In `main` ist sie noch nicht (Branch `claude/clever-hawking-25xu1k`, noch kein PR), abgenommen auch nicht.
+Daneben stehen
 Technik und Skill für aufgenommene Filme, es gibt zwei, Kochbuch und Kochmodus, beide nicht abgenommen; ob sie
 weiterlaufen, ist offen, Frage 9).
 
@@ -56,7 +58,7 @@ Technik, Aufbau eines Drehbuchs und Fallen: `docs/setup/videos.md`.
 | Neue Funktion: eigene Folge (01.01.2027, Eigentümer) | „Folgendes Szenario: ich führe ein neues Feature ein und möchte dazu ein Onboarding-Video bereitstellen. Dann sollen Anwender, die die restlichen Onboarding-Sequenz bereits gesehen haben, nur die neue Sequenz angezeigt bekommen. Anwender die noch kein Onboarding-Video gezeigt bekommen haben, sollen beide Sequenzen nacheinander angezeigt bekommen“. Gelesen: je Seite mehrere Folgen, „gesehen“ je Folge. `regeln.md`, R8; gebaut am 01.01.2027 (Abschnitt „Einführung in der App“, „Folgen je Seite“). |
 | Zum Testen: „Intro erneut anzeigen“ (01.01.2027, Eigentümer) | „Korrektur: das Boolean "Einführungen immer zeigen" soll entfernt werden. Dafür soll ein Button "Intro erneut anzeigen" alle gesehen Flags an den einzelnen Videos zurücksetzen, so dass beim nächsten Öffnen einer Page die Videos wieder alle angezeigt werden.“ Das ändert seinen Wunsch vom Morgen desselben Tages („Um die Onboarding Videos besser testen zu können benötige ich am Anwender eine Einstellung, die bewirkt, dass die Videos nie als bereits gesehen gewertet werden. Diese Einstellung kann für Moderatoren und Admins gerne in den persönlichen Einstellungen erfolgen“), aus dem der Schalter „Einführungen immer zeigen“ geworden war (PR #4099). Gelesen: Der Knopf steht, wo der Schalter stand, für Admins und Moderatoren, und leert die Liste der gesehenen Folgen am eigenen Profil; jede Einführung erscheint danach einmal wieder. `regeln.md`, R9. |
 | Weicher Übergang zwischen den Schritten (01.01.2027, Eigentümer) | „Der Übergang zwischen den einzelnen Schritten eines Videos ist zu hart, hier soll leicht gefadet werden“. Gelesen: Die erledigte Stelle schließt sich, Rahmen und Satz blenden aus und an der nächsten Stelle wieder ein; der abgedunkelte Grund bleibt dabei stehen, und die Einführung wird nicht langsamer. `regeln.md`, R10. |
-| Einführung am Menü: nur „Kurzbefehl installieren“, mit seinen Bildschirmfotos (01.01.2027, Eigentümer) | „Erstelle als Nächstes eine Anleitung bei Klick auf das 3-Strich Menü, hier soll nur Kurzbefehl installieren erklärt werden“, dazu vier Bildschirmfotos der Einrichtung am iPhone (iCloud-Seite „Kurzbefehl erhalten“, Kurzbefehle-App „Kurzbefehl konfigurieren“, die Frage nach dem Kurzbefehl-Schlüssel, der eingefügte Schlüssel). Claude las die Bilder zuerst nur als Wissen für den Satz (Plan 1, ein Schritt). Seine Antworten im Auswahl-Dialog am selben Tag: zum Plan „Erst ändern“; zu den Bildern „Baue die Screenshots in das Onboarding Video für Kurzbefehl installieren ein“; wer schon einen Schlüssel hat, bekommt die Einführung nicht („Nur ohne Schlüssel“); der lange Satz. Ablaufplan 2 hat er am selben Tag im Auswahl-Dialog freigegeben: „Ja, so bauen“; Ende: „Echter Tipp am Eintrag“; Englisch und Französisch: „Deutsche Fotos“; die Frage im Kurzbefehl: „Erst Frage ändern“, gebaut wird also erst mit seinem neuen Foto und dem Link. Kurz darauf schickte er den Link des neu geteilten Kurzbefehls und schrieb: „Sobald der neue Kurzbefehl in der App verfügbar ist, schicke ich dir neue Fotos“. Der Link geht deshalb vor der Einführung in die App. `regeln.md`, R3 (erweitert); Ablaufplan 2 im Abschnitt „Einführung in der App“; die Einführung ist nicht gebaut. |
+| Einführung am Menü: nur „Kurzbefehl installieren“, mit seinen Bildschirmfotos (01.01.2027, Eigentümer) | „Erstelle als Nächstes eine Anleitung bei Klick auf das 3-Strich Menü, hier soll nur Kurzbefehl installieren erklärt werden“, dazu vier Bildschirmfotos der Einrichtung am iPhone (iCloud-Seite „Kurzbefehl erhalten“, Kurzbefehle-App „Kurzbefehl konfigurieren“, die Frage nach dem Kurzbefehl-Schlüssel, der eingefügte Schlüssel). Claude las die Bilder zuerst nur als Wissen für den Satz (Plan 1, ein Schritt). Seine Antworten im Auswahl-Dialog am selben Tag: zum Plan „Erst ändern“; zu den Bildern „Baue die Screenshots in das Onboarding Video für Kurzbefehl installieren ein“; wer schon einen Schlüssel hat, bekommt die Einführung nicht („Nur ohne Schlüssel“); der lange Satz. Ablaufplan 2 hat er am selben Tag im Auswahl-Dialog freigegeben: „Ja, so bauen“; Ende: „Echter Tipp am Eintrag“; Englisch und Französisch: „Deutsche Fotos“; die Frage im Kurzbefehl: „Erst Frage ändern“, gebaut wird also erst mit seinem neuen Foto und dem Link. Kurz darauf schickte er den Link des neu geteilten Kurzbefehls und schrieb: „Sobald der neue Kurzbefehl in der App verfügbar ist, schicke ich dir neue Fotos“. Der Link ging deshalb vor der Einführung in die App und ist seit dem 01.01.2027 live (PR #4101, v2.230.1). Am selben Tag schickte er sechs neue Bildschirmfotos, ohne Text dazu: die App mit der Meldung zum kopierten Schlüssel, die iCloud-Seite beim Laden, die iCloud-Seite mit „Kurzbefehl erhalten“, die Kurzbefehle-App mit „Kurzbefehl konfigurieren“, die Aufforderung „Füge den kopierten Schlüssel ein.“ mit leerem Feld und dieselbe mit eingefügtem Schlüssel. Gelesen: Die drei, die zu den Bildschritten des freigegebenen Plans gehören (das dritte, vierte und fünfte), ersetzen die alten; das sechste zeigt einen echten Schlüssel und kommt nicht ins Repo; die ersten beiden stehen in keinem Schritt des Plans (Frage 18). `regeln.md`, R3 (erweitert) und R11; Ablaufplan 2 im Abschnitt „Einführung in der App“; gebaut am 01.01.2027. |
 | Erst der Ablaufplan, dann bauen (01.01.2027, Eigentümer) | „Baue immer zuerst einen Ablaufplan für das Video, welchen du dir freigeben lässt.“ Gesagt, als Claude die Einführung am Menü schon vorbereitete, ohne ihm den Ablauf gezeigt zu haben. Gelesen: Vor jedem neuen Video, jeder neuen Einführung oder Folge und vor jeder Änderung an ihrem Ablauf bekommt er den Plan (Beginn, Schritte mit Stelle, Satz und Wirkung, Ende, was zu entscheiden ist); gebaut wird nach seinem Ja. Was den Ablauf nicht berührt (Aussehen, Tempo, ein Fehler), geht wie bisher gleich. Steht im Skill, „Erst der Ablaufplan, dann bauen“. |
 | Fragen und Empfehlungen als Auswahl (01.01.2027, Eigentümer) | „Offene Fragen oder Empfehlungen immer als Select Antwort“. Gesagt, nachdem Claude ihm Plan 1 mit drei Punkten zur Entscheidung als Text vorgelegt hatte. Gelesen: Was Claude von ihm wissen will oder ihm empfiehlt, kommt als Auswahlfrage zum Antippen, die Empfehlung zuerst; der Plan selbst steht weiter im Text. Steht im Skill („Erst der Ablaufplan, dann bauen“, „Abschluss der Arbeit“). |
 | PRs betreuen und mergen (31.12.2026, Eigentümer) | „Schaue auch immer nach den PRs und merge sie“. Gelesen: Den PR aus dieser Arbeit verfolgt Claude selbst, behebt eine rote CI und mergt bei grüner. Steht im Skill unter „Abschluss der Arbeit“. Ob Claude ohne Auftrag einen neuen PR öffnen darf, hat er damit nicht gesagt. |
@@ -92,7 +94,11 @@ Stelle ein Karussell, lässt sie sich wischen, obwohl die Seite sonst feststeht:
 die hervorgehobene Stelle aus (`src/hooks/useModalScrollLock.js`). Die Karte mit dem Satz steht über oder unter der
 Stelle; füllt die Stelle den Bildschirm (die Karte im Kochatelier), steht sie unten in ihr. Mit `bis` reicht der
 Rahmen bis zu einem zweiten Element, das der Handgriff davor geöffnet hat (die Zeitleiste unter „Mein Kochbuch“),
-aber nie hinter die untere Leiste; bedienen lässt sich weiter nur die Stelle selbst.
+aber nie hinter die untere Leiste; bedienen lässt sich weiter nur die Stelle selbst. Seit der Einführung am Menü
+(01.01.2027) kann ein Schritt statt einer Stelle der Seite ein Bildschirmfoto zeigen (`bild`, R11), einen Tipp
+zählen, ohne dass er bei der Seite ankommt (`ohneWirkung`), und die Liste nennen, in der seine Stelle steht
+(`innerhalb`): unten, „Ablaufplan 2“, „Gebaut“. Das Menü oben rechts ist keine Seite der unteren Leiste, zählt in
+`seiten.js` aber wie eine: Ist es offen, ist seine Einführung dran.
 
 **Sätze einrichten (R6, gebaut am 31.12.2026):** Einstellungen › Allgemein › Onboarding, „Sätze der Einführungen“
 (`src/components/einstellungen/EinfuehrungTexte.js`), je Seite, Schritt und Sprache ein Feld; leer heißt Vorgabe.
@@ -193,14 +199,14 @@ Blende weich ein- und ausblendet oder springen lässt.
 | Kochatelier | Vorschlag von Claude: die oberste Karte des Stapels wischen (die Stimme ist echt); „Meine Auswahl“ öffnen und mit demselben Knopf wieder schließen (nur mit der Funktion „Testmodus Tagesmenü“); den Filter öffnen, das beendet die Einführung. „Zum Tagesmenü“ bleibt außen vor. Die frühere Einführung hinter demselben Testmodus (Willkommen, Kategorien, Wisch-Training) ist seit dem 01.01.2027 entfernt (R7) | gebaut am 31.12.2026, nicht abgenommen |
 | Festtafel | Vorschlag von Claude: der Favoriten-Knopf (nur die Favoriten zeigen), derselbe Knopf noch einmal (wieder alle), dann ein Menü antippen; das öffnet es und beendet die Einführung. Auf der leeren Festtafel ein einziger Schritt: der Knopf für ein neues Menü, der Tipp öffnet das Formular | gebaut am 31.12.2026, nicht abgenommen |
 | Chefkoch & mehr | Vorschlag von Claude: „Mein Kochbuch“ antippen (die Zeitleiste öffnet sich, der Rahmen reicht dann bis zu ihrem ersten Eintrag), noch einmal antippen (sie schließt sich), dann das eigene Profil antippen; das öffnet die persönlichen Daten und beendet die Einführung | gebaut am 31.12.2026, nicht abgenommen |
-| Menü oben rechts (drei Striche) | Vom Eigentümer genannt (01.01.2027): nur „Kurzbefehl installieren“, mit seinen Bildschirmfotos. Fünf Schritte: der Eintrag, drei Bilder mit markiertem Knopf, der echte Tipp auf den Eintrag; siehe „Ablaufplan 2“ | Ablaufplan 2 freigegeben am 01.01.2027, nicht gebaut: Der neue Link des Kurzbefehls steht in der App; die neuen Fotos kommen, sobald er live ist (Frage 17) |
+| Menü oben rechts (drei Striche) | Vom Eigentümer genannt (01.01.2027): nur „Kurzbefehl installieren“, mit seinen Bildschirmfotos. Fünf Schritte: der Eintrag, drei Bilder mit markiertem Knopf, der echte Tipp auf den Eintrag; siehe „Ablaufplan 2“ | gebaut am 01.01.2027 nach dem freigegebenen Ablaufplan 2, mit seinen Fotos vom selben Tag; nicht abgenommen |
 
-**Ablaufplan 2: Einführung am Menü mit seinen Bildschirmfotos (freigegeben am 01.01.2027, nicht gebaut).**
+**Ablaufplan 2: Einführung am Menü mit seinen Bildschirmfotos (freigegeben und gebaut am 01.01.2027).**
 Plan 1 vom selben Tag (ein Schritt auf dem Eintrag, die Bilder nur als Wissen für den Satz) hat er nicht freigegeben:
 „Erst ändern“, und zu den Bildern: „Baue die Screenshots in das Onboarding Video für Kurzbefehl installieren ein“. Aus
 seinen Antworten gilt außerdem: Wer schon einen Kurzbefehl-Schlüssel hat, bekommt die Einführung nicht; und der lange
 Satz, dessen Inhalt sich jetzt auf die Schritte 1 und 4 verteilt. Plan 2 hat er im Auswahl-Dialog freigegeben: „Ja,
-so bauen“. Gebaut wird genau dieser Ablauf, aber erst mit den Fotos des geänderten Kurzbefehls (unten, „Entschieden“).
+so bauen“. Gebaut ist genau dieser Ablauf, mit den Fotos des geänderten Kurzbefehls (unten, „Entschieden“ und „Gebaut“).
 
 - **Beginn:** Ein Mitglied öffnet das Menü oben rechts (drei Striche) zum ersten Mal, auf welcher Seite auch immer.
   Das Menü klappt auf, die Einführung legt sich darüber.
@@ -224,12 +230,14 @@ so bauen“. Gebaut wird genau dieser Ablauf, aber erst mit den Fotos des geänd
   Kurzbefehl-Schlüssel, kopiert ihn und öffnet die iCloud-Seite.
 - **Ende:** Mit dem echten Tipp ist die Einführung vorbei und gilt als gesehen. „Überspringen“ steht in jedem Schritt,
   beendet sie ebenso und lässt das Menü offen; installiert ist dann nichts.
-- **Die Bilder:** seine Bildschirmfotos 1 bis 3, ganz und unverändert bis auf die Größe (angesehen am 01.01.2027:
-  Uhrzeit, Akku und der Name der App, sonst nichts Persönliches). Ein Bildschritt sieht so aus (Annahme von Claude):
-  Das Foto steht scharf und etwas verkleinert über der abgedunkelten App, damit man die Seite wiedererkennt; der
-  Rahmen liegt um den Knopf, der Satz steht darüber. Bedienbar ist nur die markierte Stelle im Bild. Das vierte Foto
-  (mit eingefügtem Schlüssel) wird nicht verwendet und kommt nicht ins Repo: Es zeigt einen echten Schlüssel; Bild 3
-  mit dem leeren Feld genügt. Geladen werden die Bilder erst, wenn die Einführung läuft.
+- **Die Bilder:** seine Bildschirmfotos der drei Seiten, ganz und unverändert bis auf die Größe. Verwendet sind die
+  vom 01.01.2027, aufgenommen mit dem geänderten Kurzbefehl (angesehen: Uhrzeit, Akku, „◀ brouBook“ und „Am
+  1. Januar 2027 geteilt“, sonst nichts Persönliches; das Feld für den Schlüssel ist leer). Ein Bildschritt sieht so
+  aus (Annahme von Claude): Das Foto steht scharf und etwas verkleinert über der abgedunkelten App, damit man die
+  Seite wiedererkennt; der Rahmen liegt um den Knopf, der Satz steht darüber. Bedienbar ist nur die markierte Stelle
+  im Bild. Das Foto mit eingefügtem Schlüssel (das vierte der ersten Reihe, das sechste der zweiten) wird nicht
+  verwendet und kommt nicht ins Repo: Es zeigt einen echten Schlüssel; das Bild mit dem leeren Feld genügt. Geladen
+  werden die Bilder erst, wenn die Einführung läuft.
 - **Entschieden** (seine Antworten im Auswahl-Dialog am 01.01.2027):
   1. Ende: „Echter Tipp am Eintrag“. Es bleibt bei fünf Schritten; nur eine echte Stelle der App löst etwas aus.
   2. Englisch und Französisch: „Deutsche Fotos“. Dieselben drei Fotos; die übersetzten Sätze nennen keinen
@@ -240,30 +248,51 @@ so bauen“. Gebaut wird genau dieser Ablauf, aber erst mit den Fotos des geänd
      Link; die Einführung wird erst danach gebaut. Der Link kam am selben Tag und ersetzt den alten in der App
      (Menü, Test, `docs/setup/apple-shortcut.md`); von hier ließ er sich nicht öffnen, das Netz dieser Umgebung
      lässt iCloud nicht zu. Die Fotos: „Sobald der neue Kurzbefehl in der App verfügbar ist, schicke ich dir neue
-     Fotos“. Der Link muss also zuerst live sein. Foto 2 zeigt das Datum des Teilens, deshalb alle drei Fotos
-     neu, das Feld für den Schlüssel leer.
+     Fotos“. Der Link musste also zuerst live sein (PR #4101, 01.01.2027, v2.230.1); die Fotos kamen am selben
+     Tag. Foto 2 zeigt das Datum des Teilens, deshalb sind alle drei neu. Der Kurzbefehl fragt jetzt nicht mehr
+     („Wie lautet dein Kurzbefehl-Schlüssel aus deinem Chefkochprofil?“), er fordert auf: „Füge den kopierten
+     Schlüssel ein.“ Satz 4 („Der Kurzbefehl fragt nach deinem Schlüssel …“) ist geblieben, wie freigegeben.
 - **Was es nach sich zieht:** Fünf Schritte statt einem. Die Mechanik bekommt zwei neue Arten von Schritt: ein Bild
   mit markierter Stelle, und einen Tipp, der zählt, aber nichts auslöst (Schritt 1); bisher führt jeder Handgriff
   über eine echte Stelle der App und wirkt auch (R5). Die Bilder altern: Ändert Apple die Seiten oder er den
   Kurzbefehl (Name, Frage), braucht es neue Fotos. Wer das Menü zum ersten Mal öffnet, um woandershin zu gehen, muss
   erst überspringen; wer übersprungen hat, sieht sie nicht wieder. Läuft auf einer Seite gerade deren Einführung,
   lässt sich das Menü nicht öffnen; die des Menüs kommt danach.
-- **Testen am eigenen Handy:** Der Eigentümer hat schon einen Schlüssel, mit seinem Konto erscheint die Einführung
-  also nicht, auch nicht nach „Intro erneut anzeigen“. Er entfernt zuerst seinen Schlüssel (Persönliche Daten,
-  „Kurzbefehl-Schlüssel“) und öffnet dann das Menü. Der echte Tipp am Ende erzeugt einen neuen Schlüssel; den alten
-  im installierten Kurzbefehl ersetzt er durch diesen.
+- **Testen am eigenen Handy:** Der Eigentümer hat einen Schlüssel (zuletzt für die Fotos am 01.01.2027 erzeugt), mit
+  seinem Konto erscheint die Einführung also nicht, auch nicht nach „Intro erneut anzeigen“. Er entfernt zuerst
+  seinen Schlüssel (Persönliche Daten, „Kurzbefehl-Schlüssel“) und öffnet dann das Menü. Der echte Tipp am Ende
+  erzeugt einen neuen Schlüssel; den alten im installierten Kurzbefehl ersetzt er durch diesen. Das ist ohnehin
+  ratsam: Das sechste Foto vom 01.01.2027 zeigt den Schlüssel, der an dem Tag galt.
 - **Hier nicht prüfbar:** iPhone und Safari, die Übergabe an iCloud und die Kurzbefehle-App; wie die Knöpfe auf einem
   englischen oder französischen iPhone heißen.
-- **Für den Bau (nach der Freigabe):** neue Seite `menue` mit fünf Schritten; `SeitenEinfuehrung.js` lernt den
-  Bildschritt (Bild in der eigenen Ebene, Stelle in Prozent des Bildes, weiter mit einem Tipp darauf) und den Tipp
-  ohne Wirkung; der Eintrag in `Header.js` bekommt `data-einfuehrung`, der Header meldet, ob das Menü offen ist, und
-  `Hauptapp.js` setzt `menue` vor die Seiten; der Schließer des Menüs bei einem Tipp daneben muss die Ebene der
-  Einführung ausnehmen, sonst schließen „Überspringen“ und die Tipps in die Bilder das Menü; `wenn` für Recht und
-  Schlüssel an jedem Schritt; die Seite heißt in den Einstellungen nicht „Menü“ (so heißen die Menüs der Festtafel),
-  etwa „Menü oben rechts“; die Bilder verkleinert neben `menue.js`, nicht in den Startdateien; Bildschirme
-  `menue-einfuehrung-…` und `menue` in `EINFUEHRUNG_SEITEN` der Sichtprüfung; eine Regel in `regeln.md` für
-  Bildschritte. Lage der Knöpfe in den Fotos (1179 × 2556): „Kurzbefehl erhalten“ 260–920 × 2035–2153, „Kurzbefehl
-  konfigurieren“ 72–1107 × 2303–2453, „Kurzbefehl hinzufügen“ 66–1113 × 2092–2242.
+- **Gebaut (01.01.2027):** die Seite `menue` mit fünf Schritten (`src/components/einfuehrung/menue.js`).
+  `SeitenEinfuehrung.js` kennt dafür drei neue Angaben eines Schritts: `bild` (der Bildschritt: das Foto in einer
+  eigenen Ebene, die Stelle in Anteilen des Fotos, weiter mit einem Tipp darauf), `ohneWirkung` (der Tipp zählt,
+  kommt bei der Seite aber nicht an) und `innerhalb` (die Stelle steht in einer Liste, die über der Seite liegt und
+  selbst scrollt; unten, „Der Eintrag im Menü“). Der Eintrag in `Header.js` trägt `data-einfuehrung`, der Header
+  meldet, ob das Menü offen ist, und `Hauptapp.js` setzt `menue` vor die Seiten: Solange das Menü offen ist, ist
+  seine Einführung dran, die der Seite darunter wartet. Ein Tipp in die laufende Einführung schließt das Menü nicht
+  („Überspringen“, die Tipps in die Fotos). `wenn` für Recht und Schlüssel steht an jedem Schritt. In den
+  Einstellungen heißt die Seite „Menü oben rechts“ („Menü“ heißen die Menüs der Festtafel). Die Fotos liegen in
+  `public/einfuehrung/` und nicht neben `menue.js`: So gehören sie weder zu den Startdateien noch zum Paket der App,
+  und der Service Worker lädt sie nicht vorab. `Einfuehrung.js` lädt sie, bevor die Folge beginnt; lädt eines
+  nicht (kein Netz), beginnt sie nicht und gilt nicht als gesehen. Bildschirme der Sichtprüfung:
+  `menue-einfuehrung-eintrag`, `-seite`, `-app`, `-schluessel`, `-installieren`. Die Regel für Bildschritte ist
+  `regeln.md`, R11.
+- **Der Eintrag im Menü:** Das aufgeklappte Menü liegt über der Seite und scrollt, wenn es lang ist. In der ersten
+  Fassung ragte der Rahmen links und rechts 8 px über das Menü hinaus (dort stand ein Streifen der Seite darunter
+  scharf im Rahmen), und auf einem kleinen Handy schnitt das Menü den Eintrag an. Deshalb nennt ein Schritt mit
+  `innerhalb` seine Liste (das Menü trägt `data-einfuehrung="menue"`): Die Einführung scrollt den Eintrag darin ganz
+  ins Bild, und der Rahmen endet an den Kanten des Menüs. Mit dem Finger lässt sich das Menü unter der Einführung
+  nicht verschieben: Die Scroll-Sperre der Dialoge lässt an der hervorgehobenen Stelle nur scrollen, was in ihr
+  selbst scrollt (`src/hooks/useModalScrollLock.js`; am Code gelesen, nicht eigens geprüft).
+- **Neue Fotos einbauen:** Jedes Foto zuerst ansehen (Feld für den Schlüssel leer, nichts Persönliches), nie eines
+  mit eingefügtem Schlüssel öffnen oder ablegen. Dann auf 786 Pixel Breite verkleinern und als WebP (Qualität 85)
+  nach `public/einfuehrung/kurzbefehl-1.webp` bis `-3.webp` legen; zusammen sind es rund 100 kB. Den blauen Knopf im
+  Foto in den Pixeln der Aufnahme messen und als `stelle` in `menue.js` eintragen. Das geht von Hand, ein Skript
+  im Repo gibt es dafür nicht. Stand der Fotos vom 01.01.2027 (1179 × 2556): „Kurzbefehl erhalten“ 261–918 ×
+  2034–2153, „Kurzbefehl konfigurieren“ 72–1106 × 2303–2453, „Kurzbefehl hinzufügen“ 66–1112 × 2092–2242. Danach
+  die Bildschirme `menue-einfuehrung-…` fotografieren und ansehen: Der Rahmen muss um den Knopf liegen.
 
 **Geprüft am Kochbuch** (31.12.2026, Chromium im Handyformat mit Berührung, gegen die Emulatoren): der ganze
 Durchgang mit und ohne neue Rezepte; ein Tipp neben die Stelle, auf das Menü oder (im Wisch-Schritt) auf die Kachel
@@ -302,6 +331,27 @@ mehr, und die Kacheln lassen sich wieder bedienen. Ohne eigene Rezepte und Menü
 dieselben drei Schritte, im Rahmen steht der Hinweis „Keine Rezepte vorhanden“. Am Bild:
 `chefkoch-einfuehrung-zeitleiste`, `-zu`, `-profil`, hell und dunkel.
 
+**Geprüft am Menü** (01.01.2027, ebenso; die Cloud Function für den Schlüssel und die iCloud-Seite waren dabei
+nachgestellt: Hier läuft kein Functions-Emulator, und das Netz dieser Umgebung lässt iCloud nicht zu): 102 Prüfungen
+in acht Läufen, alle bestanden. Der ganze Ablauf im Format des iPhone 13: Beim ersten Öffnen des Menüs steht Schritt 1
+am Eintrag; ein Tipp daneben bewirkt nichts, und der Tipp auf den Eintrag erzeugt keinen Schlüssel und öffnet
+nichts. Die drei Fotos laden (786 × 1704) und stehen ganz im Bild, die Stelle liegt auf dem blauen Knopf, der Rahmen
+6 px darum, die Karte darüber; ein Tipp ins Foto neben den Knopf bewirkt nichts, und das Menü bleibt unter den Fotos
+offen. In Schritt 5 erzeugt der echte Tipp genau einen Schlüssel und öffnet den Link des Kurzbefehls; die Einführung
+gilt als gesehen und kommt beim nächsten Öffnen des Menüs nicht wieder. „Überspringen“ in einem Bildschritt: Das
+Menü bleibt offen und bedienbar, nichts ist installiert, die Einführung gilt als gesehen. Mit Kurzbefehl-Schlüssel
+und auf einem Android-Handy (dort fehlt der Eintrag): keine Einführung, und sie gilt nicht als gesehen. Läuft die
+Einführung der Küche, lässt sich das Menü nicht öffnen; nach ihr beginnt am offenen Menü dessen Einführung. Englisch
+und Französisch: alle fünf Sätze. iPhone SE mit „weniger Bewegung“: Das Menü scrollt, bis der Eintrag ganz in ihm
+steht, und der Rahmen endet an seinen Kanten. Ungünstigster Fall (die nachgestellte Function antwortet sofort, die
+Seite wechselt im selben Augenblick, zurück mit dem Zurück-Knopf): „gesehen“ war dann nicht gespeichert; die
+Einführung kam trotzdem nicht wieder, weil das Mitglied nun einen Schlüssel hat. Antwortete die Function nach einer
+halben Sekunde, war „gesehen“ gespeichert; wie lange die echte braucht, ist hier nicht gemessen. Am Bild:
+`menue-einfuehrung-eintrag`, `-seite`, `-app`, `-schluessel`, `-installieren`, hell und dunkel, dazu je ein Bild der
+fünf anderen Einführungen (unverändert). Aufgefallen: Die Karte mit dem Satz ist breiter als das Foto und verdeckt
+dessen Mitte; in Schritt 3 liegen die Zeilen „Über diesen Kurzbefehl“ dahinter, Kopf und Knopf der Seite bleiben
+frei. Im dunklen Design steht das helle Foto hell über der dunklen App.
+
 **Vorher und nachher** (31.12.2026, `scripts/screenshots/run.sh`, Handy hell, Handy dunkel, Desktop hell): `kochbuch`,
 `kochbuch-karte-aufgedeckt`, `startseite`, `kochatelier-stapel`, `festtafel`, `chefkoch` und `chefkoch-zeitleiste`
 sind Bildpunkt für Bildpunkt gleich wie vor den Einführungen (Commit `cb9845e`): Ohne Einführung sehen die Seiten
@@ -321,7 +371,9 @@ lag, steht als P88 im Tech-Check. Seit die frühere Einführung des Ateliers ent
 349,6 kB, mit den Folgen je Seite (R8) 349,7 kB und mit dem Test-Schalter (R9) 349,8 kB. Zusammen mit dem Stand von
 `main` vom selben Tag (PR #4098, die App meldet Verstöße gegen die Inhaltsrichtlinie) waren es 349,9 kB. Seit der
 Test-Schalter dem Knopf gewichen ist und die Schritte weich überblenden (R9, R10), sind es 349,8 kB, also 2,2 kB
-unter der Grenze. Vergleichbar mit der Grenze ist nur
+unter der Grenze. Mit der Einführung am Menü (01.01.2027) sind es 350,0 kB, 2,0 kB unter der Grenze: Am Start kam
+wenig dazu (der Header meldet, ob das Menü offen ist, und `Hauptapp.js` fragt danach); die Schritte, die neuen Arten
+von Schritt und die Fotos laden erst mit der Einführung. Vergleichbar mit der Grenze ist nur
 ein Build mit den Platzhaltern der CI (`.github/workflows/ci.yml`, Schritt „Build“): Ohne sie fällt er 0,6 kB
 kleiner aus. So kam am 01.01.2027 zuerst die falsche Zahl 349,0 kB in diesen Tracker und in die Nachricht des
 Commits 020d4f98e.
@@ -329,7 +381,10 @@ Commits 020d4f98e.
 **Nicht geprüft, weil hier kein iPhone läuft:** Safari (der Weichzeichner, die Blende zwischen zwei Schritten, die
 Berührungen, das Wischen im Karussell und der Karte des Ateliers), die Bildschirmtastatur im Suchfenster (die Karte soll über der Pille stehen),
 das Auswahlfenster der Listen, das dem Handy gehört, und der untere Rand auf Geräten mit Balken (der Rahmen um die
-Karte des Ateliers soll über der unteren Leiste enden). Das prüft der Eigentümer im Testmodus.
+Karte des Ateliers soll über der unteren Leiste enden). Für die Einführung am Menü außerdem: der echte Tipp am
+iPhone (der Schlüssel in der Zwischenablage, der Wechsel zu iCloud und in die Kurzbefehle-App, die Rückkehr in die
+App), ob die Fotos dort scharf und ganz im Bild stehen, und wie die Knöpfe auf einem englischen oder französischen
+iPhone heißen. Das prüft der Eigentümer im Testmodus.
 
 **Was die Einführungen nach sich ziehen:**
 
@@ -359,6 +414,13 @@ Karte des Ateliers soll über der unteren Leiste enden). Das prüft der Eigentü
   der Einführung des Kochbuchs) statt mit dem Profil. Ein neues Mitglied hat noch keine eigenen Rezepte: Seine
   Zeitleiste ist leer. Ist sie offen, stehen ihre Reiter und der erste Eintrag im Rahmen, bedienen lässt sich dort
   aber nur „Mein Kochbuch“.
+- Menü oben rechts: Die Einführung kommt beim ersten Öffnen des Menüs, auf welcher Seite auch immer. Wer das Menü
+  öffnet, um woandershin zu gehen, muss erst überspringen, und wer übersprungen hat, sieht sie nicht wieder. Sie
+  kommt nur, solange das Mitglied keinen Kurzbefehl-Schlüssel hat; entfernt es ihn später und hat sie noch nicht
+  gesehen, kommt sie dann. Die Fotos altern: Ändert Apple die Seiten oder der Eigentümer den Kurzbefehl (Name,
+  Aufforderung), braucht es neue (oben, „Neue Fotos einbauen“). Ohne Netz für die Fotos beginnt sie nicht und kommt
+  nach dem nächsten Start der App wieder. Der erste Tipp auf den Eintrag löst nichts aus: die einzige Stelle, an der
+  ein Handgriff in einer Einführung nicht wirkt (`regeln.md`, R5 und R11).
 - „Überspringen“ steht auf jeder Karte. Ein Tipp knapp daneben löst es auch aus (im Versuch 9 px darunter): Der
   Browser zieht einen Finger-Tipp auf den nächsten Knopf. Wer danebentippt, kann eine Einführung also ungewollt
   beenden; sie gilt dann als gesehen.
@@ -451,12 +513,18 @@ entdeckt. Hier nicht aufnehmbar: Kurzbefehl einrichten, App auf den Home-Bildsch
 16. **Übergang abnehmen** (`regeln.md`, R10): am eigenen Handy ansehen, ob die Blende so passt (0,2 s aus, gut
     0,25 s ein) und ob auch der erste Auftritt und das Ende einer Einführung weich werden sollen; beides schneidet
     weiterhin.
-17. **Neue Fotos des Kurzbefehls** (Abschnitt „Einführung in der App“, „Ablaufplan 2“, freigegeben am 01.01.2027):
-    Der Eigentümer hat die Frage geändert, die der Kurzbefehl beim Einrichten stellt, und den neuen Link geschickt;
-    er steht in der App. Die drei Bildschirmfotos (iCloud-Seite, Kurzbefehle-App, Frage nach dem Schlüssel mit
-    leerem Feld) schickt er, sobald der neue Kurzbefehl in der App verfügbar ist, also nach dem Merge des Links.
-    Bis dahin stehen in einem Bau der Einführung die alten Fotos als Platzhalter; mit ihnen geht sie nicht nach
-    `main`.
+17. **Neue Fotos des Kurzbefehls.** Erledigt am 01.01.2027: Der neue Link ist live (PR #4101), die Fotos kamen am
+    selben Tag und stehen in der Einführung (Abschnitt „Einführung in der App“, „Ablaufplan 2“).
+18. **Die übrigen Fotos vom 01.01.2027.** Geschickt hat er sechs, der freigegebene Plan hat drei Bildschritte.
+    Nicht verwendet sind: die App mit der Meldung „Neuer Schlüssel in der Zwischenablage …“, die iCloud-Seite beim
+    Laden und die Aufforderung mit eingefügtem Schlüssel. Sollen die ersten beiden als weitere Bildschritte hinein?
+    Das wäre eine Änderung am Ablauf und braucht einen neuen Plan. Die Empfehlung von Claude: bei drei bleiben (die
+    Meldung sieht das Mitglied nach dem echten Tipp ohnehin selbst, die ladende Seite erklärt nichts). Das Foto mit
+    dem Schlüssel bleibt in jedem Fall draußen; wollte er den eingefügten Zustand zeigen, bräuchte es ein neues
+    Foto mit einem erfundenen Schlüssel.
+19. **Menü abnehmen:** am eigenen iPhone durchgehen, was hier nicht prüfbar ist (Abschnitt „Einführung in der App“,
+    „Nicht geprüft“). Dafür muss er zuerst seinen Kurzbefehl-Schlüssel entfernen, sonst erscheint die Einführung
+    nicht; der echte Tipp am Ende erzeugt einen neuen.
 
 ## Nebenbefunde
 

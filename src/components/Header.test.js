@@ -1,7 +1,9 @@
-import React, { createRef, act } from 'react';
+import React, { createRef, act, useState } from 'react';
 import { render, screen, fireEvent, within, waitFor } from '@testing-library/react';
 import Header from './Header';
 import HinweisAnzeige from './HinweisAnzeige';
+import SeitenEinfuehrung from './einfuehrung/SeitenEinfuehrung';
+import { schritteFuer } from './einfuehrung/seiten';
 import { schliesseHinweis } from '../utils/hinweis';
 import { SpracheProvider } from '../contexts/SpracheContext';
 
@@ -656,6 +658,117 @@ describe('Header - Kurzbefehl installieren', () => {
     expect(eintrag({ role: 'read' })).toBe(false);
     expect(eintrag({ role: 'read', isShortcutUser: true })).toBe(true);
     expect(eintrag({ role: 'moderator' })).toBe(true);
+  });
+
+  describe('die Einführung am Menü (einfuehrung/menue.js, docs/vorhaben/onboarding-videos.md)', () => {
+    const eintrag = () => screen.queryByText('Kurzbefehl installieren');
+    const kopf = (props = {}) => (
+      <Header currentView="recipes" currentUser={mitglied} onViewChange={() => {}} onLogout={() => {}} {...props} />
+    );
+
+    test('der Eintrag trägt ihre Stelle, und der Header meldet, ob das Menü offen ist', () => {
+      const onMenueOffen = jest.fn();
+      render(kopf({ onMenueOffen }));
+      expect(onMenueOffen).toHaveBeenLastCalledWith(false);
+
+      fireEvent.click(screen.getByLabelText('Menü öffnen'));
+      expect(onMenueOffen).toHaveBeenLastCalledWith(true);
+      expect(eintrag()).toHaveAttribute('data-einfuehrung', 'menue-kurzbefehl');
+      // Das aufgeklappte Menü selbst: In ihm holt die Einführung den Eintrag ins Bild, und ihr Rahmen endet an seinen Kanten
+      expect(eintrag().closest('[data-einfuehrung="menue"]')).toHaveClass('hamburger-dropdown');
+
+      fireEvent.mouseDown(document.body);
+      expect(onMenueOffen).toHaveBeenLastCalledWith(false);
+    });
+
+    test('ein Tipp in die laufende Einführung lässt das Menü offen, ein Tipp daneben schließt es wie sonst', () => {
+      render(
+        <>
+          {kopf()}
+          <div data-einfuehrung-laeuft=""><button type="button">Überspringen</button></div>
+          <p>Seite</p>
+        </>
+      );
+      fireEvent.click(screen.getByLabelText('Menü öffnen'));
+      fireEvent.mouseDown(screen.getByText('Überspringen'));
+      expect(eintrag()).toBeInTheDocument();
+
+      fireEvent.mouseDown(screen.getByText('Seite'));
+      expect(eintrag()).not.toBeInTheDocument();
+    });
+
+    test('führt am echten Eintrag: Der erste Tipp löst nichts aus, die Tipps in die Fotos lassen das Menü offen, der letzte installiert', async () => {
+      const onEnde = jest.fn();
+      function Probe() {
+        const [offen, setOffen] = useState(false);
+        return (
+          <>
+            {kopf({ onMenueOffen: setOffen })}
+            <HinweisAnzeige />
+            {offen && <SeitenEinfuehrung schritte={schritteFuer('menue', { currentUser: mitglied })} onEnde={onEnde} />}
+          </>
+        );
+      }
+      render(<Probe />);
+      fireEvent.click(screen.getByLabelText('Menü öffnen'));
+      const karte = await screen.findByRole('dialog', { name: 'Einführung' });
+      expect(karte).toHaveTextContent('Schritt 1 von 5');
+      expect(karte).toHaveTextContent('Mit „Kurzbefehl installieren“ schickst du Rezepte aus anderen Apps ins Kochbuch.');
+
+      // Schritt 1: Der Tipp beginnt die Vorschau, installiert ist damit nichts
+      fireEvent.click(eintrag());
+      await waitFor(() => expect(karte).toHaveTextContent('Schritt 2 von 5'));
+      expect(mockCreateShortcutToken).not.toHaveBeenCalled();
+
+      // Schritte 2 bis 4: je ein Bildschirmfoto (jsdom lädt keine Bilder, es meldet sich von Hand); der Tipp auf den Knopf darin führt weiter
+      const blaettere = async (schritt) => {
+        await waitFor(() => expect(karte).toHaveTextContent(`Schritt ${schritt} von 5`));
+        fireEvent.load(document.querySelector('.seiten-einfuehrung__foto img'));
+        const knopf = await screen.findByRole('button', { name: 'Weiter' });
+        // Die Einführung hat die Stelle übernommen
+        await waitFor(() => expect(knopf).toHaveAttribute('data-zum-dialog'));
+        fireEvent.mouseDown(knopf);
+        fireEvent.click(knopf);
+      };
+      await blaettere(2);
+      await blaettere(3);
+      await blaettere(4);
+
+      // Schritt 5: Das Menü steht noch offen, und jetzt löst der Tipp aus
+      await waitFor(() => expect(karte).toHaveTextContent('Schritt 5 von 5'));
+      // Die Einführung hat den Eintrag wieder übernommen, sein Name steht im Satz
+      await waitFor(() => expect(eintrag()).toHaveAttribute('data-zum-dialog'));
+      await waitFor(() => expect(karte).toHaveTextContent('Jetzt in echt: Tippe auf „Kurzbefehl installieren“.'));
+      expect(mockCreateShortcutToken).not.toHaveBeenCalled();
+      expect(onEnde).not.toHaveBeenCalled();
+
+      fireEvent.click(eintrag());
+      expect(onEnde).toHaveBeenCalledWith('fertig');
+      await waitFor(() => expect(assignSpy).toHaveBeenCalledTimes(1));
+      expect(mockCreateShortcutToken).toHaveBeenCalledTimes(1);
+      expect(writeText).toHaveBeenCalledWith('rbk.uid1.geheim');
+    });
+
+    test('„Überspringen“ beendet sie und lässt das Menü offen; installiert ist nichts', async () => {
+      const onEnde = jest.fn();
+      render(
+        <>
+          {kopf()}
+          <HinweisAnzeige />
+        </>
+      );
+      fireEvent.click(screen.getByLabelText('Menü öffnen'));
+      render(<SeitenEinfuehrung schritte={schritteFuer('menue', { currentUser: mitglied })} onEnde={onEnde} />);
+      await screen.findByRole('dialog', { name: 'Einführung' });
+
+      const ueberspringen = screen.getByRole('button', { name: 'Überspringen' });
+      fireEvent.mouseDown(ueberspringen);
+      fireEvent.click(ueberspringen);
+      expect(onEnde).toHaveBeenCalledWith('uebersprungen');
+      expect(eintrag()).toBeInTheDocument();
+      expect(mockCreateShortcutToken).not.toHaveBeenCalled();
+      expect(assignSpy).not.toHaveBeenCalled();
+    });
   });
 });
 

@@ -103,7 +103,7 @@ ihn übermittelt hat; nachprüfen lässt er sich von hier aus nicht.
   die iCloud-Seite mit „Kurzbefehl erhalten“, die Kurzbefehle-App mit „Kurzbefehl konfigurieren“, die Frage „Wie
   lautet dein Kurzbefehl-Schlüssel aus deinem Chefkochprofil?“ und dieselbe Frage mit eingefügtem Schlüssel.
   Gefragt, was mit den Bildern geschehen soll, am selben Tag: „Baue die Screenshots in das Onboarding Video für
-  Kurzbefehl installieren ein“.
+  Kurzbefehl installieren ein“ (daraus wurde R11).
 - **Heißt**: Ein Video erklärt genau eine Seite der App und nur das, was dort zu sehen und zu tun ist. Es führt
   nicht über mehrere Seiten (kein Weg „vom Rezept in den Kochmodus“), und es ist kurz. Für das Kochbuch hat er die
   vier Punkte selbst genannt; sie sind der Inhalt von `kochbuch`. Nennt er für eine Seite nur einen Punkt (im Menü
@@ -115,9 +115,9 @@ ihn übermittelt hat; nachprüfen lässt er sich von hier aus nicht.
   - Seine vier Bildschirmfotos zeigen, was nach dem Tipp außerhalb der App folgt (iCloud, Kurzbefehle-App). Dorthin
     reicht keine Einführung über echte Stellen der App (R5). Claude las die Bilder deshalb zuerst nur als Wissen für
     den Satz; er will sie in der Einführung sehen (seine Antwort oben). Angenommen: als Bildschritte, ein Foto mit
-    einer markierten Stelle, auf die man tippt, um weiterzukommen; das ist eine neue Art von Schritt. Wie genau,
-    steht im Ablaufplan 2 (Tracker), den er am 01.01.2027 freigegeben hat („Ja, so bauen“). Das vierte Foto zeigt
-    einen echten Schlüssel: Es wird nicht verwendet und kommt nicht ins Repo.
+    einer markierten Stelle, auf die man tippt, um weiterzukommen; das ist eine neue Art von Schritt (R11). Wie
+    genau, steht im Ablaufplan 2 (Tracker), den er am 01.01.2027 freigegeben hat („Ja, so bauen“). Das vierte Foto
+    zeigt einen echten Schlüssel: Es wird nicht verwendet und kommt nicht ins Repo.
   - „Seite“ ist ein Bildschirm der App, wie er nach einem Tipp in der unteren Leiste, auf eine Kachel oder auf einen
     Knopf dasteht: Küche, Kochbuch, Rezeptansicht, Kochmodus, Rezeptformular. Was sich auf der Seite über sie legt
     (die Suche mit ihren Filtern), gehört zu ihr.
@@ -138,9 +138,9 @@ ihn übermittelt hat; nachprüfen lässt er sich von hier aus nicht.
     nennt, wozu das Symbol da ist. Nachgestellt oder hineinmontiert wird nichts.
 - **Umgesetzt**: `scripts/videos/filme/kochbuch.js`. `filme/kochmodus.js` zeigt seit dem 31.12.2026 nur noch den
   Kochmodus; vorher führte es über vier Seiten. `dreh.js` warnt bei einem Video über 30 Sekunden (`KURZ`). Die
-  Einführung am Menü ist nicht gebaut: Ihren Ablaufplan 2 hat der Eigentümer am 01.01.2027 freigegeben (Tracker,
-  „Ablaufplan 2“; Plan 1 ohne die Bilder nicht). Gebaut wird sie, sobald er die Frage im Kurzbefehl geändert und
-  neue Fotos samt Link geschickt hat (seine Antwort: „Erst Frage ändern“; Tracker, Frage 17).
+  Einführung am Menü: `src/components/einfuehrung/menue.js`, gebaut am 01.01.2027 nach dem Ablaufplan 2, den der
+  Eigentümer am selben Tag freigegeben hat (Tracker, „Ablaufplan 2“; Plan 1 ohne die Bilder nicht), mit den Fotos
+  des geänderten Kurzbefehls (R11).
 - **Prüfen**: Jede Einblendung nennt etwas, das auf dieser einen Seite liegt. Die Seite wechselt höchstens mit dem
   letzten Handgriff. Der Lauf nennt die Länge und warnt über 30 Sekunden.
 
@@ -197,7 +197,8 @@ ihn übermittelt hat; nachprüfen lässt er sich von hier aus nicht.
   - „Video“ ist hier die Einführung in der App, kein abgespielter Film: Ein Film lässt sich nicht bedienen, und die
     Einstellungen der App nennen so etwas „Onboarding-Overlay“. Sie läuft auf der echten Seite mit den echten
     Daten des Mitglieds. Die Handgriffe wirken deshalb wirklich: Das Kochbuch ist danach neu sortiert, das Rezept
-    liegt in der gewählten Liste, der Filter ist gesetzt.
+    liegt in der gewählten Liste, der Filter ist gesetzt. Einzige Ausnahme seit dem 01.01.2027: ein Tipp, der aus
+    der App hinausführte und deshalb erst eine Vorschau beginnt (R11).
   - „seinen“ ist als „wischen“ gelesen, „Dach Such Icon“ als „das Such-Icon“.
   - „Nur auf die hervorgehobenen Stellen“: Daneben gibt es einen einzigen weiteren Knopf, „Überspringen“. Ohne ihn
     säße fest, wer die Einführung nicht will oder bei wem ein Schritt nicht gelingt.
@@ -220,7 +221,7 @@ ihn übermittelt hat; nachprüfen lässt er sich von hier aus nicht.
     Einführung zurück.
 - **Umgesetzt**: `src/components/einfuehrung/` (`SeitenEinfuehrung.js` führt durch die Schritte, `sperre.js` sperrt
   den Rest der Seite, je Seite eine Datei mit ihren Schritten: `kueche.js`, `kochbuch.js`, `festtafel.js`,
-  `atelier.js`, `chefkoch.js`), Sätze in
+  `atelier.js`, `chefkoch.js`, `menue.js`), Sätze in
   `src/i18n/texte/einfuehrung.js`. Wer sie bekommt, entscheidet `src/app/useSeitenEinfuehrung.js`; „gesehen“ steht
   am Profil (`einfuehrungenGesehen`). Einstellungen › Allgemein hat „Einführungen für mich wieder zeigen“. Stand
   je Seite: Tracker, Abschnitt „Einführung in der App“.
@@ -377,6 +378,51 @@ ihn übermittelt hat; nachprüfen lässt er sich von hier aus nicht.
 - **Prüfen**: In der laufenden App am Handy einen Schritt tun und zusehen: Die Stelle schließt sich weich, Rahmen
   und Karte verschwinden und erscheinen an der nächsten Stelle weich. Der Grund flackert dabei nicht und wird weder
   heller noch dunkler. Am Bild: Einzelbilder eines Übergangs im Abstand von rund 50 ms.
+
+### R11 · Was außerhalb der App folgt, zeigt die Einführung mit seinen Bildschirmfotos
+
+- **Wunsch** (01.01.2027): „Baue die Screenshots in das Onboarding Video für Kurzbefehl installieren ein“
+  Das war seine Antwort auf die Frage, was mit den vier Bildschirmfotos der Einrichtung am iPhone geschehen soll
+  (R3). Den Ablaufplan 2 mit den Bildschritten hat er am selben Tag im Auswahl-Dialog freigegeben: „Ja, so bauen“.
+  Dazu gewählt: „Echter Tipp am Eintrag“ (so endet die Einführung), „Deutsche Fotos“ (dieselben Fotos auch auf
+  Englisch und Französisch) und „Erst Frage ändern“ (er ändert zuerst die Frage, die der Kurzbefehl beim Einrichten
+  stellt). Zu den Fotos danach: „Sobald der neue Kurzbefehl in der App verfügbar ist, schicke ich dir neue Fotos“.
+  Sie kamen am 01.01.2027, sechs Stück, ohne Text dazu: die App mit der Meldung „Neuer Schlüssel in der
+  Zwischenablage“, die ladende iCloud-Seite, die iCloud-Seite mit „Kurzbefehl erhalten“, die Kurzbefehle-App mit
+  „Kurzbefehl konfigurieren“, die Abfrage „Füge den kopierten Schlüssel ein.“ mit leerem Feld und dieselbe mit
+  eingefügtem Schlüssel.
+- **Heißt**: Führt ein Handgriff aus der App hinaus (hier: „Kurzbefehl installieren“ öffnet iCloud und dann die
+  Kurzbefehle-App), zeigt die Einführung vorher an seinen Bildschirmfotos, was dort kommt. Die Fotos sind seine:
+  ganz und unverändert bis auf die Größe.
+- **Deutung**:
+  - Ein Bildschritt sieht so aus: Das Foto steht scharf und etwas verkleinert über der abgedunkelten App. Der
+    Knopf, auf den es ankommt, hat den Rahmen (R4), der Satz steht darüber. Bedienbar sind nur dieser Knopf im Foto
+    und „Überspringen“ (R5); der Tipp auf den Knopf bringt den nächsten Schritt.
+  - Damit die Fotos vor dem echten Tipp kommen, zählt der erste Tipp auf die Stelle der App nur: Er beginnt die
+    Vorschau und löst nichts aus. Der Satz sagt das („sieh dir erst an, was dann kommt“). Erst der letzte Schritt
+    lässt den Tipp durch. Das ist die einzige Ausnahme von „Die Handgriffe wirken wirklich“ (R5), und sie steht
+    nur dort, wo der echte Tipp die App verließe.
+  - Welche Fotos: je Bildschirm außerhalb der App eins, auf dem es etwas zu tippen gibt. Von seinen sechs Fotos
+    sind das drei (iCloud-Seite, Kurzbefehle-App, Abfrage des Schlüssels mit leerem Feld), so steht es im
+    freigegebenen Plan. Die Meldung in der App sieht man nach dem echten Tipp selbst, auf der ladenden Seite gibt
+    es nichts zu tun; beide sind nicht im Plan. Ob er sie trotzdem sehen will, ist gefragt (Tracker, Frage 18).
+  - Kein Foto mit einem Schlüssel, einem Namen oder einer Adresse kommt ins Repo, auch nicht verkleinert oder als
+    Ausschnitt. Das Foto mit dem eingefügten Schlüssel ist deshalb nicht verwendet.
+  - Die Fotos zeigen ein deutsches iPhone, auch auf Englisch und Französisch (seine Wahl). Die Sätze dort nennen
+    deshalb keinen Knopf beim Namen, sondern „den blauen Knopf“.
+  - Die Fotos altern. Ändert er den Kurzbefehl (am 01.01.2027 die Abfrage des Schlüssels) oder Apple das Aussehen,
+    braucht es neue von ihm: Claude kann sie nicht aufnehmen (kein iPhone, iCloud ist von hier nicht erreichbar).
+  - Geladen werden die Fotos erst für die Einführung, und zwar alle, bevor sie beginnt. Fehlt eins (kein Netz),
+    beginnt sie nicht und gilt nicht als gesehen; nach dem nächsten Start der App versucht sie es wieder.
+- **Umgesetzt**: `src/components/einfuehrung/SeitenEinfuehrung.js` (Schritt mit `bild`: Foto, Stelle des Knopfs in
+  den Pixeln der Aufnahme; Schritt mit `ohneWirkung`), `Einfuehrung.js` lädt die Fotos vor dem Beginn. Die Fotos
+  liegen in `public/einfuehrung/` (WebP, 786 Pixel breit, zusammen rund 100 kB) und nicht im Paket der App. Erste
+  Einführung damit: `menue.js`. Verkleinert und gemessen wird von Hand (Tracker, „Neue Fotos einbauen“).
+- **Prüfen**: In der laufenden App am Handy, als iPhone und ohne Kurzbefehl-Schlüssel: Jedes Foto steht ganz im
+  Bild und ist scharf, der Rahmen liegt genau um den Knopf, und der Satz verdeckt ihn nicht. Ein Tipp ins Foto
+  neben den Knopf bewirkt nichts. Nach dem ersten Tipp auf die Stelle der App ist nichts ausgelöst (am Menü: kein
+  Schlüssel erzeugt, iCloud nicht geöffnet). Jedes Foto vor dem Einbau ansehen: kein Schlüssel, kein Name, keine
+  Adresse. Die Knopfnamen in den deutschen Sätzen stimmen mit den Fotos überein.
 
 ## Ausgangswerte
 

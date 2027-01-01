@@ -70,12 +70,61 @@
   opacity: 0;
 }
 
-/* Der Rahmen mit weichem Schein, über der Blende */
+/* Der Rahmen mit weichem Schein, über der Blende und über dem Foto eines Bildschritts */
 .seiten-einfuehrung__rahmen {
   position: absolute;
   inset: 0;
+  z-index: 2;
   border-radius: inherit;
   box-shadow: 0 0 0 3px var(--color-accent), var(--shadow-einfuehrung-schein);
+}
+
+/* Ein Bildschritt (regeln.md R11): ein Bildschirmfoto dessen, was außerhalb der App folgt. Es steht scharf und hell über der
+   abgedunkelten Seite, so groß, wie der Bildschirm es zulässt; der Rahmen liegt um die Stelle darin, die Karte mit dem Satz darüber.
+   --bild-b und --bild-h sind die Maße des Fotos. */
+.seiten-einfuehrung__bild {
+  position: absolute;
+  inset: calc(16px + env(safe-area-inset-top, 0px)) 16px calc(16px + env(safe-area-inset-bottom, 0px));
+  z-index: 1;
+  display: grid;
+  place-items: center;
+}
+
+.seiten-einfuehrung__foto {
+  position: relative;
+  height: 100%;
+  max-height: calc((100vw - 32px) * var(--bild-h) / var(--bild-b));
+  aspect-ratio: var(--bild-b) / var(--bild-h);
+  overflow: hidden;
+  border-radius: var(--radius-xl);
+  box-shadow: var(--shadow-dialog);
+}
+
+.seiten-einfuehrung__foto img {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+/* Unter einem Foto bleibt die Stelle geschlossen: Sonst schiene beim Einblenden die helle Seite durch den Knopf im Foto */
+.seiten-einfuehrung[data-bild] .seiten-einfuehrung__blende {
+  opacity: 1;
+}
+
+/* Die Stelle im Foto: nichts zu sehen, aber zu tippen. Ihre Rundung nimmt der Rahmen auf. Das Foto selbst nimmt keine Berührung an
+   (die Einführung liegt mit pointer-events: none über der Seite): So öffnet ein langer Druck darauf kein Menü des Browsers. */
+.seiten-einfuehrung__bildstelle {
+  position: absolute;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-s);
+  background: none;
+  pointer-events: auto;
+  cursor: pointer;
+}
+
+.seiten-einfuehrung__bildstelle:focus {
+  outline: none;
 }
 
 /* „Hier tippen“: Ein zweiter Ring löst sich vom Rahmen */
@@ -168,6 +217,7 @@
   max-width: 420px;
   margin-inline: auto;
   padding: 14px 16px 6px;
+  z-index: 3;
   border-radius: var(--radius-xl);
   background: var(--color-surface);
   box-shadow: var(--shadow-dialog);
@@ -225,6 +275,7 @@
 
 /* Nicht display: none: Kommt die Stelle wieder, blendet sie ein, und das geht nur von etwas aus, das schon da war */
 .seiten-einfuehrung:not([data-stelle='ja']) .seiten-einfuehrung__stelle,
+.seiten-einfuehrung:not([data-stelle='ja']) .seiten-einfuehrung__bild,
 .seiten-einfuehrung:not([data-stelle='ja']) .seiten-einfuehrung__karte {
   visibility: hidden;
 }
@@ -234,12 +285,14 @@
    Stelle liegt. Wann es zu- und aufgeht, sagt der Code mit data-blende, --ausblenden ist seine Dauer für das Ausblenden. */
 .seiten-einfuehrung__blende,
 .seiten-einfuehrung__rahmen,
+.seiten-einfuehrung__bild,
 .seiten-einfuehrung__karte {
   transition: opacity 260ms ease-out;
 }
 
 .seiten-einfuehrung[data-blende='zu'] .seiten-einfuehrung__blende,
 .seiten-einfuehrung[data-blende='zu'] .seiten-einfuehrung__rahmen,
+.seiten-einfuehrung[data-blende='zu'] .seiten-einfuehrung__bild,
 .seiten-einfuehrung[data-blende='zu'] .seiten-einfuehrung__karte {
   transition: opacity var(--ausblenden, 200ms) ease-in;
 }
@@ -249,6 +302,7 @@
 }
 
 .seiten-einfuehrung[data-blende='zu'] .seiten-einfuehrung__rahmen,
+.seiten-einfuehrung[data-blende='zu'] .seiten-einfuehrung__bild,
 .seiten-einfuehrung[data-blende='zu'] .seiten-einfuehrung__karte {
   opacity: 0;
 }
@@ -267,6 +321,7 @@
   /* Der Code blendet dann auch nicht: Der nächste Schritt steht ohne Übergang da */
   .seiten-einfuehrung__blende,
   .seiten-einfuehrung__rahmen,
+  .seiten-einfuehrung__bild,
   .seiten-einfuehrung__karte {
     transition: none;
   }

@@ -72,6 +72,7 @@ const Header = forwardRef(function Header({
   startseiteEnabled = false,
   onChefkochClick,
   onProfileUpdated,
+  onMenueOffen,
 }, ref) {
   const t = useTexte(kopfzeileTexte);
   const tB = useTexte(bereicheTexte);
@@ -168,10 +169,16 @@ const Header = forwardRef(function Header({
     return true;
   });
 
+  // Die Einführung am Menü beginnt, sobald es offen ist (app/Hauptapp.js)
+  useEffect(() => {
+    onMenueOffen?.(menuOpen);
+  }, [menuOpen, onMenueOffen]);
+
   // Close menu when clicking outside
   useEffect(() => {
     const handleClickOutside = (event) => {
-      if (menuRef.current && !menuRef.current.contains(event.target)) {
+      // Ein Tipp in die Einführung (ihr Foto, „Überspringen“) lässt das Menü offen: Sie führt danach an seinem Eintrag weiter
+      if (menuRef.current && !menuRef.current.contains(event.target) && !event.target.closest?.('[data-einfuehrung-laeuft]')) {
         setMenuOpen(false);
       }
       if (searchRef.current && !searchRef.current.contains(event.target)) {
@@ -408,7 +415,7 @@ const Header = forwardRef(function Header({
                 <span className="hamburger-line"></span>
               </button>
               {menuOpen && (
-                <div className="hamburger-dropdown" ref={dropdownRef}>
+                <div className="hamburger-dropdown" ref={dropdownRef} data-einfuehrung="menue">
                   {onViewChange && (
                     <div className="menu-section">
                       <div className="menu-section-title">{t('navigation')}</div>
@@ -472,6 +479,7 @@ const Header = forwardRef(function Header({
                       {zeigeKurzbefehl && (
                         <button
                           className="menu-item"
+                          data-einfuehrung="menue-kurzbefehl"
                           onClick={handleInstallShortcutClick}
                         >
                           {t('kurzbefehlInstallieren')}

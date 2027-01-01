@@ -4,6 +4,35 @@ import { schritteFuer } from './seiten';
 import { getEinfuehrungTexte } from '../../utils/einfuehrungSaetze';
 
 /**
+ * Lädt die Fotos einer Folge (Schritte mit `bild`, SeitenEinfuehrung.js), bevor sie beginnt: Sonst stünde mitten in der Folge eine
+ * abgedunkelte Seite da, bis das Foto kommt. Die Fotos bleiben gehalten, solange die Folge läuft; ihr Schritt zeigt sie dann sofort.
+ *
+ * @param {Array<object>} schritte
+ * @returns {'da'|'laedt'|'fehlt'} 'da' auch ohne Fotos; 'fehlt', sobald eins nicht lädt (kein Netz)
+ */
+function useFotos(schritte) {
+  const [stand, setStand] = useState(() => (schritte.some((schritt) => schritt.bild) ? 'laedt' : 'da'));
+
+  useEffect(() => {
+    const quellen = schritte.filter((schritt) => schritt.bild).map((schritt) => schritt.bild.src);
+    let offen = quellen.length;
+    const fotos = quellen.map((src) => {
+      const foto = new window.Image();
+      foto.onload = () => {
+        offen -= 1;
+        if (offen === 0) setStand('da');
+      };
+      foto.onerror = () => setStand('fehlt');
+      foto.src = src;
+      return foto;
+    });
+    return () => fotos.forEach((foto) => Object.assign(foto, { onload: null, onerror: null }));
+  }, [schritte]);
+
+  return stand;
+}
+
+/**
  * Eine Folge. Welche Schritte es gibt, steht fest, sobald sie beginnt.
  *
  * @param {object} props
@@ -14,17 +43,19 @@ import { getEinfuehrungTexte } from '../../utils/einfuehrungSaetze';
  */
 function Folge({ name, kontext, eigeneTexte, onEnde }) {
   const [schritte] = useState(() => schritteFuer(name, kontext));
-  const leer = schritte.length === 0;
+  const fotos = useFotos(schritte);
+  const leer = schritte.length === 0 || fotos === 'fehlt';
   const gemeldet = useRef(false);
 
-  // Hat die Rolle nichts von dem, was die Folge zeigt, gibt es nichts zu sehen: wie bei einer Folge, die keine ihrer Stellen fand
+  // Hat die Rolle nichts von dem, was die Folge zeigt, gibt es nichts zu sehen: wie bei einer Folge, die keine ihrer Stellen fand.
+  // Ebenso, wenn eins ihrer Fotos nicht lädt: Sie gilt dann nicht als gesehen und kommt nach dem nächsten Start der App wieder
   useEffect(() => {
     if (!leer || gemeldet.current) return;
     gemeldet.current = true;
     onEnde('leer');
   }, [leer, onEnde]);
 
-  return leer ? null : <SeitenEinfuehrung schritte={schritte} eigeneTexte={eigeneTexte} onEnde={onEnde} />;
+  return leer || fotos !== 'da' ? null : <SeitenEinfuehrung schritte={schritte} eigeneTexte={eigeneTexte} onEnde={onEnde} />;
 }
 
 /**
