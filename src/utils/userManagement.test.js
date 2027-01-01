@@ -1122,9 +1122,18 @@ describe("User Management Utilities", () => {
       const { updateDoc, arrayUnion } = require("firebase/firestore");
       arrayUnion.mockImplementation((...items) => ({ _type: "arrayUnion", items }));
       _firestoreStore["users/u1"] = { role: "read" };
-      await merkeEinfuehrungGesehen("u1", "kochbuch");
+      await merkeEinfuehrungGesehen("u1", ["kochbuch"]);
       // arrayUnion: Zwei Geräte, die zugleich speichern, verlieren keinen Eintrag
       expect(updateDoc).toHaveBeenCalledWith(expect.anything(), { einfuehrungenGesehen: { _type: "arrayUnion", items: ["kochbuch"] } });
+    });
+
+    test("mehrere Folgen auf einmal (nach „Überspringen“): ein Schreibvorgang", async () => {
+      const { updateDoc, arrayUnion } = require("firebase/firestore");
+      arrayUnion.mockImplementation((...items) => ({ _type: "arrayUnion", items }));
+      _firestoreStore["users/u1"] = { role: "read" };
+      await merkeEinfuehrungGesehen("u1", ["kochbuch", "kochbuch-neu"]);
+      expect(updateDoc).toHaveBeenCalledTimes(1);
+      expect(updateDoc).toHaveBeenCalledWith(expect.anything(), { einfuehrungenGesehen: { _type: "arrayUnion", items: ["kochbuch", "kochbuch-neu"] } });
     });
 
     test("vergisst sie wieder: Jede Einführung erscheint noch einmal", async () => {
@@ -1133,10 +1142,10 @@ describe("User Management Utilities", () => {
       expect(_firestoreStore["users/u1"]).toEqual({ role: "read", einfuehrungenGesehen: [] });
     });
 
-    test("ohne Nutzer-ID oder Seite passiert nichts", async () => {
+    test("ohne Nutzer-ID oder Folge passiert nichts", async () => {
       const { updateDoc } = require("firebase/firestore");
-      await expect(merkeEinfuehrungGesehen("", "kochbuch")).resolves.toBeUndefined();
-      await expect(merkeEinfuehrungGesehen("u1", "")).resolves.toBeUndefined();
+      await expect(merkeEinfuehrungGesehen("", ["kochbuch"])).resolves.toBeUndefined();
+      await expect(merkeEinfuehrungGesehen("u1", [])).resolves.toBeUndefined();
       await expect(vergissEinfuehrungen("")).resolves.toBeUndefined();
       expect(updateDoc).not.toHaveBeenCalled();
     });

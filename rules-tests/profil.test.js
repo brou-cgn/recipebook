@@ -27,6 +27,7 @@ const SCHREIBWEGE = {
   'Rezept angelegt (addRecipe)': { recipe_count: increment(1) },
   'Rezept gelöscht (deleteRecipe)': { recipe_count: increment(-1) },
   'Einführung gesehen (merkeEinfuehrungGesehen)': { einfuehrungenGesehen: arrayUnion('kochbuch') },
+  'Einführungen übersprungen, mehrere Folgen auf einmal (merkeEinfuehrungGesehen)': { einfuehrungenGesehen: arrayUnion('kochbuch', 'kochbuch-neu') },
   'Einführungen wieder zeigen (vergissEinfuehrungen)': { einfuehrungenGesehen: [] },
 };
 

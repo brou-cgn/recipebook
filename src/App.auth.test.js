@@ -278,14 +278,20 @@ const {
   getRolePermissions: mockGetRolePermissions, canEditMenu: mockCanEditMenu, merkeEinfuehrungGesehen: mockMerkeEinfuehrungGesehen,
 } = jest.requireMock('./utils/userManagement');
 
-// Die Einführung einer Seite selbst prüft components/einfuehrung/; hier zählt, wann die App sie zeigt
-jest.mock('./components/einfuehrung/Einfuehrung', () => function MockEinfuehrung({ seite, menues, onEnde }) {
+// Die Einführung einer Seite selbst prüft components/einfuehrung/; hier zählt, wann die App welche ihrer Folgen zeigt
+jest.mock('./components/einfuehrung/Einfuehrung', () => function MockEinfuehrung({ folge, menues, onEnde }) {
   return (
-    <div data-testid="einfuehrung" data-seite={seite} data-menues={menues.length}>
+    <div data-testid="einfuehrung" data-folge={folge} data-menues={menues.length}>
       <button type="button" onClick={() => onEnde('fertig')}>einfuehrung-fertig</button>
     </div>
   );
 });
+// Weitere Folgen einer Seite stellt ein Test selbst ein (regeln.md R8); sonst hat jede Seite nur ihre eigene
+let mockWeitereFolgen = {};
+jest.mock('./components/einfuehrung/folgen', () => ({
+  __esModule: true,
+  default: (seite) => [seite, ...(mockWeitereFolgen[seite] || [])],
+}));
 const { subscribeToRecipes: mockSubscribeToRecipes } = jest.requireMock('./utils/recipeFirestore');
 const { subscribeToGroups: mockSubscribeToGroups } = jest.requireMock('./utils/groupFirestore');
 const { subscribeToMenus: mockSubscribeToMenus, updateMenuPortionCount: mockUpdateMenuPortionCount } = jest.requireMock('./utils/menuFirestore');
@@ -1389,15 +1395,18 @@ describe('App authentication view handling', () => {
       await waitFor(() => expect(mockGetOnboardingTestmodeActive).toHaveBeenCalled());
       await act(async () => {});
     };
-    afterEach(() => { window.innerWidth = breite; });
+    afterEach(() => {
+      window.innerWidth = breite;
+      mockWeitereFolgen = {};
+    });
 
     test('erscheint beim ersten Öffnen des Kochbuchs; beendet, gilt sie als gesehen und ist weg', async () => {
       await starte();
-      expect(await screen.findByTestId('einfuehrung')).toHaveAttribute('data-seite', 'kochbuch');
+      expect(await screen.findByTestId('einfuehrung')).toHaveAttribute('data-folge', 'kochbuch');
 
       fireEvent.click(screen.getByRole('button', { name: 'einfuehrung-fertig' }));
       expect(screen.queryByTestId('einfuehrung')).not.toBeInTheDocument();
-      expect(mockMerkeEinfuehrungGesehen).toHaveBeenCalledWith('user-einfuehrung', 'kochbuch');
+      expect(mockMerkeEinfuehrungGesehen).toHaveBeenCalledWith('user-einfuehrung', ['kochbuch']);
     });
 
     test.each([
@@ -1415,18 +1424,38 @@ describe('App authentication view handling', () => {
       expect(screen.queryByTestId('einfuehrung')).not.toBeInTheDocument();
     });
 
+    test('kam zu einer Seite eine Funktion dazu, hat sie eine weitere Folge: Wer neu ist, bekommt beide nacheinander, wer die Seite kennt, nur die neue', async () => {
+      mockWeitereFolgen = { kochbuch: ['kochbuch-neu'] };
+      await starte();
+      expect(await screen.findByTestId('einfuehrung')).toHaveAttribute('data-folge', 'kochbuch');
+
+      fireEvent.click(screen.getByRole('button', { name: 'einfuehrung-fertig' }));
+      expect(mockMerkeEinfuehrungGesehen).toHaveBeenLastCalledWith('user-einfuehrung', ['kochbuch']);
+      expect(screen.getByTestId('einfuehrung')).toHaveAttribute('data-folge', 'kochbuch-neu');
+
+      fireEvent.click(screen.getByRole('button', { name: 'einfuehrung-fertig' }));
+      expect(mockMerkeEinfuehrungGesehen).toHaveBeenLastCalledWith('user-einfuehrung', ['kochbuch-neu']);
+      expect(screen.queryByTestId('einfuehrung')).not.toBeInTheDocument();
+      cleanup();
+
+      await starte({ profil: { einfuehrungenGesehen: ['kochbuch'] } });
+      expect(await screen.findByTestId('einfuehrung')).toHaveAttribute('data-folge', 'kochbuch-neu');
+      fireEvent.click(screen.getByRole('button', { name: 'einfuehrung-fertig' }));
+      expect(screen.queryByTestId('einfuehrung')).not.toBeInTheDocument();
+    });
+
     test('jede Seite hat ihre eigene: auf der Startseite die der Küche, sobald die Seite geladen ist, im Kochbuch danach dessen', async () => {
       await starte({ startseite: true });
       expect(screen.queryByTestId('einfuehrung')).not.toBeInTheDocument();
       fireEvent.click(screen.getByRole('button', { name: 'startseite-geladen' }));
-      expect(await screen.findByTestId('einfuehrung')).toHaveAttribute('data-seite', 'kueche');
+      expect(await screen.findByTestId('einfuehrung')).toHaveAttribute('data-folge', 'kueche');
       fireEvent.click(screen.getByRole('button', { name: 'einfuehrung-fertig' }));
       expect(screen.queryByTestId('einfuehrung')).not.toBeInTheDocument();
-      expect(mockMerkeEinfuehrungGesehen).toHaveBeenCalledWith('user-einfuehrung', 'kueche');
+      expect(mockMerkeEinfuehrungGesehen).toHaveBeenCalledWith('user-einfuehrung', ['kueche']);
       mockMerkeEinfuehrungGesehen.mockClear();
 
       fireEvent.click(screen.getByRole('button', { name: 'go-recipes' }));
-      expect(await screen.findByTestId('einfuehrung')).toHaveAttribute('data-seite', 'kochbuch');
+      expect(await screen.findByTestId('einfuehrung')).toHaveAttribute('data-folge', 'kochbuch');
       // In einem Rezept ist das Kochbuch nicht zu sehen: Die Einführung wartet, als gesehen gilt sie nicht
       fireEvent.click(screen.getByRole('button', { name: 'open-recipe' }));
       expect(await screen.findByTestId('recipe-detail-view')).toBeInTheDocument();
@@ -1447,7 +1476,7 @@ describe('App authentication view handling', () => {
 
       await act(async () => { meldeMenues([{ id: 'menu-1', title: 'Menu 1' }]); });
       const einfuehrung = await screen.findByTestId('einfuehrung');
-      expect(einfuehrung).toHaveAttribute('data-seite', 'festtafel');
+      expect(einfuehrung).toHaveAttribute('data-folge', 'festtafel');
       expect(einfuehrung).toHaveAttribute('data-menues', '1');
     });
 
@@ -1455,21 +1484,21 @@ describe('App authentication view handling', () => {
       await starte({ startseite: true, profil: { einfuehrungenGesehen: ['kueche'] } });
       fireEvent.click(within(screen.getByRole('navigation', { name: 'Hauptnavigation' })).getByRole('button', { name: 'Chefkoch' }));
       expect(await screen.findByTestId('kueche-view')).toBeInTheDocument();
-      expect(await screen.findByTestId('einfuehrung')).toHaveAttribute('data-seite', 'chefkoch');
+      expect(await screen.findByTestId('einfuehrung')).toHaveAttribute('data-folge', 'chefkoch');
 
       fireEvent.click(screen.getByRole('button', { name: 'open-personal-data' }));
       expect(screen.queryByTestId('einfuehrung')).not.toBeInTheDocument();
       expect(mockMerkeEinfuehrungGesehen).not.toHaveBeenCalled();
 
       fireEvent.click(screen.getByRole('button', { name: 'close-personal-data' }));
-      expect(await screen.findByTestId('einfuehrung')).toHaveAttribute('data-seite', 'chefkoch');
+      expect(await screen.findByTestId('einfuehrung')).toHaveAttribute('data-folge', 'chefkoch');
     });
 
     test('die des Kochateliers beginnt gleich nach dem Tipp auf den Reiter: Eine Einführung davor gibt es nicht mehr', async () => {
       await starte({ startseite: true, profil: { einfuehrungenGesehen: ['kueche'] } });
       fireEvent.click(within(screen.getByRole('navigation', { name: 'Hauptnavigation' })).getByRole('button', { name: 'Atelier' }));
       expect(await screen.findByTestId('tagesmenu-view')).toBeInTheDocument();
-      expect(await screen.findByTestId('einfuehrung')).toHaveAttribute('data-seite', 'atelier');
+      expect(await screen.findByTestId('einfuehrung')).toHaveAttribute('data-folge', 'atelier');
     });
   });
 

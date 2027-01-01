@@ -1,8 +1,18 @@
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import EinfuehrungTexte from './EinfuehrungTexte';
-import SEITEN from '../einfuehrung/seiten';
+import SEITEN, { alleSchritte } from '../einfuehrung/seiten';
 import bereicheTexte from '../../i18n/texte/bereiche';
 import einfuehrungTexte from '../../i18n/texte/einfuehrung';
+
+// Die Küche hat hier neben ihrer eigenen Folge eine weitere, zu einer später dazugekommenen Funktion (regeln.md R8)
+jest.mock('../einfuehrung/folgen', () => ({
+  __esModule: true,
+  default: (seite) => (seite === 'kueche' ? ['kueche', 'kueche-neu'] : [seite]),
+}));
+jest.mock('../einfuehrung/kueche', () => ({
+  __esModule: true,
+  default: { bereich: 'kueche', schritte: [{ text: 'kuecheKarussell' }], folgen: { 'kueche-neu': [{ text: 'kuecheLeiste' }] } },
+}));
 
 const seite = (name) => screen.getByText(name).closest('details');
 const schritt = (name, nummer) => within(seite(name)).getByRole('group', { name: `Schritt ${nummer}` });
@@ -44,9 +54,18 @@ test('eine Eingabe meldet alle eigenen Sätze; die der anderen Schritte und Spra
 test('jede Seite mit einer Einführung steht da, mit ihrem Namen aus der App und einer Vorgabe je Schritt und Sprache', () => {
   render(<EinfuehrungTexte texte={{}} onChange={() => {}} />);
 
-  Object.values(SEITEN).forEach(({ bereich, schritte }) => {
+  Object.entries(SEITEN).forEach(([name, { bereich }]) => {
+    const schritte = alleSchritte(name);
     expect(bereicheTexte.de[bereich]).toBeTruthy();
     expect(within(seite(bereicheTexte.de[bereich])).getAllByRole('group')).toHaveLength(schritte.length);
     schritte.forEach(({ text }) => ['de', 'en', 'fr'].forEach((sprache) => expect(einfuehrungTexte[sprache][text]).toBeTruthy()));
   });
+});
+
+test('die Sätze einer weiteren Folge stehen bei ihrer Seite, nach denen der Seite selbst', () => {
+  render(<EinfuehrungTexte texte={{ kuecheLeiste: { de: 'Neu: die Leiste.' } }} onChange={() => {}} />);
+
+  expect(seite('Küche')).toHaveTextContent('2 Schritte, 1 geändert');
+  expect(within(schritt('Küche', 1)).getByLabelText('Deutsch')).toHaveAttribute('placeholder', 'Wische nach links, um mehr Rezepte zu sehen.');
+  expect(within(schritt('Küche', 2)).getByLabelText('Deutsch')).toHaveValue('Neu: die Leiste.');
 });

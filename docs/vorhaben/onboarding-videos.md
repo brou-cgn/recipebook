@@ -7,7 +7,8 @@ Anwender klickt sich selbst durch, `regeln.md`, R5. Die Hervorhebung ist gewähl
 Seiten der unteren Leiste sind gebaut (Küche, Kochbuch, Festtafel, Kochatelier, Chefkoch & mehr), ihre Sätze sind in
 den Einstellungen einrichtbar, R6. Genannt hat der Eigentümer nur die Schritte des Kochbuchs; die übrigen sind
 Vorschläge, die er im Testmodus abnimmt, Abschnitt „Einführung in der App“ und Frage 13. Die frühere Einführung
-des Kochateliers ist seit dem 01.01.2027 entfernt, R7. Daneben stehen
+des Kochateliers ist seit dem 01.01.2027 entfernt, R7. Seit demselben Tag kann eine Seite mehrere Folgen haben:
+Eine neue Funktion bekommt eine eigene, und wer die Seite kennt, sieht nur sie, R8. Daneben stehen
 Technik und Skill für aufgenommene Filme, es gibt zwei, Kochbuch und Kochmodus, beide nicht abgenommen; ob sie
 weiterlaufen, ist offen, Frage 9).
 
@@ -43,6 +44,7 @@ Technik, Aufbau eines Drehbuchs und Fallen: `docs/setup/videos.md`.
 | Erklärungstexte einrichtbar (31.12.2026, Eigentümer) | „Baue die Erklärungstexte einrichtbar.“ `regeln.md`, R6. |
 | Die nächsten Seiten (31.12.2026, Eigentümer) | „Mache danach mit der Startseite weiter, dann das Atelier, dann die Festtafel, dann die Chefkochseite, jeweils einzelne Videos“. Gelesen: Nach dem Kochbuch bekommen die Küche (Startseite), das Kochatelier, die Festtafel und „Chefkoch & mehr“ je eine eigene Einführung in der App (R5; „Video“ nennt er sie weiterhin), gebaut in dieser Reihenfolge. Welche Handgriffe jede zeigt, hat er nicht gesagt: Vorschlag von Claude (Abschnitt „Einführung in der App“). Damit ist offene Frage 2 für diese fünf Seiten beantwortet. |
 | Frühere Einführung des Ateliers entfernen (01.01.2027, Eigentümer) | „Das alte Onboardingvideo für das Atelier soll entfernt werden.“ Gelesen: die ganze frühere Folge hinter dem Testmodus (Hinweis an der Leiste, Seite der Speisekategorien, Swipe-Training, „Nach dem Kochen“), nicht nur ihr erstes Bild. Das Atelier hat nur noch die Einführung nach R5. `regeln.md`, R7. |
+| Neue Funktion: eigene Folge (01.01.2027, Eigentümer) | „Folgendes Szenario: ich führe ein neues Feature ein und möchte dazu ein Onboarding-Video bereitstellen. Dann sollen Anwender, die die restlichen Onboarding-Sequenz bereits gesehen haben, nur die neue Sequenz angezeigt bekommen. Anwender die noch kein Onboarding-Video gezeigt bekommen haben, sollen beide Sequenzen nacheinander angezeigt bekommen“. Gelesen: je Seite mehrere Folgen, „gesehen“ je Folge. `regeln.md`, R8; gebaut am 01.01.2027 (Abschnitt „Einführung in der App“, „Folgen je Seite“). |
 | PRs betreuen und mergen (31.12.2026, Eigentümer) | „Schaue auch immer nach den PRs und merge sie“. Gelesen: Den PR aus dieser Arbeit verfolgt Claude selbst, behebt eine rote CI und mergt bei grüner. Steht im Skill unter „Abschluss der Arbeit“. Ob Claude ohne Auftrag einen neuen PR öffnen darf, hat er damit nicht gesagt. |
 | Kein Ton, echte Icons und Logos (31.12.2026, Eigentümer in einer anderen Sitzung; `AGENTS.md`, PR #4095) | Die Regeln kamen nach `main`, während hier noch mit Sprecherstimme und einem gezeichneten Teilen-Symbol aufgenommen wurde. Umgesetzt am selben Tag: Stimme samt Code entfernt, Takt nach der Lesezeit der Texte, der Lauf lädt den Bestand des echten Projekts und legt ihn in die Emulatoren. Sein Wortlaut, wie die andere Sitzung ihn übermittelt hat, und die Deutung stehen in `regeln.md`. |
 | Skill erprobt (31.12.2026, Claude) | Drei frische Agenten bekamen je einen erfundenen Wunsch (Tempo und Fingerpunkt; fehlende Szene und verdeckter Inhalt; Umkehr von R2). Alle trugen Wortlaut und Deutung getrennt ein, änderten die Regel an Ort und Stelle, versteckten nichts und sagten, was sie nicht prüfen konnten. Alle brauchten aber 33 bis 50 Minuten und bauten mehr als verlangt. Daraufhin ergänzt: im Skill die Tabelle „Wo was liegt“, „Klein halten“ und der Fall ohne Aufnahme; in den Skripten `finger.png`, die Zeiten je Szene, `--nur-schnitt` und die Prüfung eines Knopfs ohne Text. Die erfundenen Wünsche selbst sind verworfen und stehen nirgends. Nach der Ergänzung nicht erneut erprobt. |
@@ -55,14 +57,15 @@ Alles, was Claude sonst gewählt hat (Format, Texte, Tempo, Demo-Daten), steht i
 Seit R5 ist das Onboarding eine geführte Einführung je Seite, in der App selbst (der Eigentümer nennt auch sie
 „Video“). Zu sehen ist sie nur, solange der Onboarding-Testmodus an ist (Einstellungen › Allgemein) und die Rolle
 die Berechtigung „Onboarding-Testmodus“ hat (Benutzerverwaltung, Funktionen nach Berechtigung; Admins haben sie
-ohne Eintrag), und nur am Handy. Jedes Mitglied sieht eine Einführung einmal; „Einführungen für mich wieder
-zeigen“ (Einstellungen › Allgemein) setzt das für das eigene Konto zurück.
+ohne Eintrag), und nur am Handy. Jedes Mitglied sieht jede Folge einer Einführung einmal (R8); „Einführungen für
+mich wieder zeigen“ (Einstellungen › Allgemein) setzt das für das eigene Konto zurück.
 
 **Code:** `src/components/einfuehrung/`: `SeitenEinfuehrung.js` führt durch die Schritte und zeichnet die
 Hervorhebung, `sperre.js` sperrt den Rest der Seite, je Seite eine Datei mit ihren Schritten, `seiten.js` zählt die
-Seiten auf, `Einfuehrung.js` lädt die eigenen Sätze und beginnt. Vorgaben der Sätze in
+Seiten und die Schritte ihrer Folgen auf, `folgen.js` nennt die Folgen je Seite (R8), `Einfuehrung.js` lädt die
+eigenen Sätze und beginnt. Vorgaben der Sätze in
 `src/i18n/texte/einfuehrung.js`. Wer sie bekommt: `src/app/useSeitenEinfuehrung.js`. „Gesehen“
-steht am Profil (`einfuehrungenGesehen`, eigenes Profil in `firestore.rules`). Die Einführung bedient nichts selbst
+steht je Folge am Profil (`einfuehrungenGesehen`, eigenes Profil in `firestore.rules`). Die Einführung bedient nichts selbst
 und kennt keine Daten: Sie findet ihre Stellen über Attribute, die die Seite setzt (`data-einfuehrung` u. a.), und
 liest an der Seite ab, dass ein Handgriff getan ist. Welche Schritte es für jemanden gibt, steht beim Öffnen fest
 (`wenn`: nach Rolle, eigenen Listen und Menüs der Festtafel). Eine neue Seite braucht also ihre Schritte-Datei, einen Eintrag
@@ -83,6 +86,38 @@ Mitglied, schreiben nur ein Admin, `firestore.rules` unverändert). Geschrieben 
 Geprüft gegen die Emulatoren: Ein gespeicherter Satz steht in der Einführung, `{name}` ist ersetzt; eine geleerte
 Sprache und ein geleerter Schritt verschwinden aus dem Speicher, der Testmodus bleibt. Am Bild:
 `einstellungen-einfuehrung-saetze`.
+
+**Folgen je Seite (R8, gebaut am 01.01.2027):** Die Einführung einer Seite besteht aus Folgen: der der Seite selbst,
+sie heißt wie die Seite, und je später dazugekommener Funktion einer weiteren. „Gesehen“ steht je Folge am Profil.
+`src/app/useSeitenEinfuehrung.js` nimmt die erste Folge der offenen Seite, die das Mitglied noch nicht gesehen hat;
+ist sie zu Ende und steht die Seite noch offen da, folgt die nächste, jede mit eigener Zählung. Wer die Seite kennt,
+bekommt so nur, was dazugekommen ist, und wer neu ist, alles nacheinander. „Überspringen“ erledigt alles, was auf der
+Seite gerade ansteht. Eine Folge, von der die Rolle nichts hat (`wenn` an jedem Schritt) oder die keine ihrer Stellen
+findet, gilt nicht als gesehen und ist beim nächsten Start der App wieder dran; bis dahin kommt die nächste Folge
+der Seite an die Reihe. Heute hat keine Seite eine weitere Folge: Die Mechanik ist für die nächste Funktion da.
+
+Eine weitere Folge braucht: ihre Schritte in der Datei der Seite unter `folgen` (Name `<seite>-<funktion>`),
+denselben Namen in `src/components/einfuehrung/folgen.js` (dort entscheidet sich die Reihenfolge; ein Test hält beide
+Stellen gleich), ihre Sätze und ihren Namen in `EINFUEHRUNG_SEITEN` der Sichtprüfung. Die Felder in den Einstellungen
+entstehen von selbst (R6). Ein Name bleibt für immer und wird nie neu vergeben, er steht an den Profilen; dort
+passen höchstens 50 (`firestore.rules`), und die Namen entfernter Folgen bleiben stehen.
+
+Was daraus folgt: Vier der fünf Seiten enden mit einem Handgriff, der von der Seite wegführt oder ein Fenster öffnet
+(Küche, Festtafel, Kochatelier, „Chefkoch & mehr“). Dort beginnt eine weitere Folge für ein neues Mitglied nicht
+gleich im Anschluss, sondern sobald die Seite wieder frei dasteht; im Kochbuch, sobald die Suche zu ist. Eine
+Folge, die auf der Seite endet, lässt die nächste sofort folgen. Hat eine Rolle die Funktion einer Folge nicht,
+lädt die App die Einführung bei ihr einmal je Start umsonst nach, wenn sie die Seite öffnet.
+
+**Geprüft an den Folgen** (01.01.2027, Chromium im Handyformat mit Berührung, gegen die Emulatoren, mit einer
+Probe-Folge am Kochbuch, die nicht im Repo steht): Ein Konto, das das Kochbuch kennt, bekommt nur die neue Folge
+(„Schritt 1 von 1“), danach steht ihr Name am Profil. Ein Konto, das es nicht kennt, geht die fünf Schritte der
+Seite; danach steht `kochbuch` am Profil, und solange die Suche offen ist, steht keine Einführung im Bild. Nach dem
+Schließen der Suche beginnt die neue Folge, am Ende stehen beide Namen am Profil. „Überspringen“ im ersten Schritt:
+beide Namen stehen am Profil, keine Einführung mehr. Mit zwei Probe-Folgen, die beide auf der Seite enden: Die
+zweite beginnt gut eine halbe Sekunde nach dem letzten Handgriff der ersten, mit eigener Zählung; nach beiden ist
+die Seite frei, und nach dem Neuladen kommt keine wieder. Automatisch: `src/app/useSeitenEinfuehrung.test.js`, die Tests
+in `src/components/einfuehrung/` (`Einfuehrung`, `seiten`, `folgen`), `src/App.auth.test.js`,
+`src/components/einstellungen/EinfuehrungTexte.test.js` und der Regel-Test des Profils. Nicht geprüft: am iPhone.
 
 | Seite | Schritte | Stand |
 |---|---|---|
@@ -145,7 +180,10 @@ nicht mehr mit dem Start: Kacheln und Leisten brauchten daraus nur die Frage, ob
 dem Umbau erneut fotografiert: die Seiten oben bildgleich, bei den Einführungen weicht nur die Animation des
 Rahmens ab; die gebaute App startet (`scripts/startProbe.js`). Dass der Start damit nur 1,8 kB unter der Grenze
 lag, steht als P88 im Tech-Check. Seit die frühere Einführung des Ateliers entfernt ist (01.01.2027), sind es
-349,0 kB, also 3,0 kB unter der Grenze.
+349,6 kB, mit den Folgen je Seite (R8) 349,7 kB, also 2,3 kB unter der Grenze. Vergleichbar mit der Grenze ist nur
+ein Build mit den Platzhaltern der CI (`.github/workflows/ci.yml`, Schritt „Build“): Ohne sie fällt er 0,6 kB
+kleiner aus. So kam am 01.01.2027 zuerst die falsche Zahl 349,0 kB in diesen Tracker und in die Nachricht des
+Commits 020d4f98e.
 
 **Nicht geprüft, weil hier kein iPhone läuft:** Safari (der Weichzeichner, die Berührungen, das Wischen im
 Karussell und der Karte des Ateliers), die Bildschirmtastatur im Suchfenster (die Karte soll über der Pille stehen),
@@ -248,9 +286,11 @@ entdeckt. Hier nicht aufnehmbar: Kurzbefehl einrichten, App auf den Home-Bildsch
    oder entfallen. Bis er sich äußert, bleiben Technik und Skill stehen, neue Filme entstehen nicht.
 10. **Annahmen zur Einführung bestätigen** (`regeln.md`, R5, „Deutung“): der Knopf „Überspringen“; dass die
     Handgriffe wirklich wirken (das Rezept liegt danach in der gewählten Liste); vorerst nur auf dem Handy;
-    „gesehen“ je Mitglied und Seite.
+    „gesehen“ je Mitglied und Seite (seit R8 je Folge der Seite).
 11. **Freigabe über den Testmodus hinaus:** Wann sehen alle Mitglieder die Einführungen, und sollen bestehende
-    Mitglieder sie dann auch bekommen? Bis dahin bleibt alles hinter Testmodus und Berechtigung.
+    Mitglieder sie dann auch bekommen? Bis dahin bleibt alles hinter Testmodus und Berechtigung. Nach R8 bekäme
+    jedes bestehende Mitglied am Tag der Freigabe alle Einführungen, Seite für Seite beim Öffnen: Gesehen hat bis
+    dahin nur, wer im Testmodus war. Bestätigt hat er das so nicht.
 12. **Kochatelier: zwei Einführungen.** Beantwortet am 01.01.2027: „Das alte Onboardingvideo für das Atelier soll
     entfernt werden.“ Die frühere (Willkommen, Kategorien wählen, Wisch-Training mit Übungskarten, „Nach dem
     Kochen“) ist aus der App entfernt, `regeln.md` R7. Geblieben sind seine Entwürfe dazu
@@ -260,6 +300,9 @@ entdeckt. Hier nicht aufnehmbar: Kurzbefehl einrichten, App auf den Home-Bildsch
     auszuliefern. Sie kann mit der nächsten Änderung an `functions/` gehen.
 13. **Schritte der Seiten abnehmen:** Nur die des Kochbuchs hat er genannt. Die der übrigen Seiten sind Vorschläge
     (Tabelle im Abschnitt „Einführung in der App“); er sieht sie im Testmodus und sagt, was anders sein soll.
+14. **Annahmen zu den Folgen bestätigen** (`regeln.md`, R8, „Deutung“): „Überspringen“ erledigt alles, was auf der
+    Seite ansteht; jede Folge zählt ihre Schritte für sich; die nächste beginnt erst, wenn die Seite wieder frei
+    dasteht; wer eine Folge kennt, sieht eine spätere Änderung an ihr nicht noch einmal.
 
 ## Nebenbefunde
 

@@ -37,6 +37,14 @@ nach `regeln.md`, die kleinste Änderung, dann zeigen. Anders ist:
   im Tracker, Abschnitt „Einführung in der App“.
 - **Sätze** ändert der Eigentümer selbst (Einstellungen › Allgemein, R6). Eine andere Vorgabe oder eine andere Folge
   von Stellen ist eine Änderung am Code.
+- **Neue Funktion auf einer Seite, die schon eine Einführung hat** (R8): Sie bekommt eine eigene Folge, ihre
+  Schritte kommen nicht in die bestehende. Dort sähe sie nie, wer die Seite schon kennt; mit einer eigenen Folge
+  sieht er nur sie, und wer neu ist, beide nacheinander. Die Schritte stehen in der Datei der Seite unter `folgen`
+  (Name `<seite>-<funktion>`), derselbe Name in `folgen.js`, dazu die Sätze und der Name in `EINFUEHRUNG_SEITEN` der
+  Sichtprüfung. Hängt die Funktion an einer Berechtigung, trägt jeder ihrer Schritte `wenn`. Lass die Folge auf der
+  Seite enden: Führt ihr letzter Handgriff weg, beginnt eine spätere Folge erst beim Zurückkommen. Ein Name bleibt
+  für immer und wird nie neu vergeben, er steht an den Profilen. Eine Funktion auf einer neuen Seite bekommt die
+  Einführung dieser Seite. Mehr dazu im Tracker, „Folgen je Seite“.
 - **Es ist Code der App**: Es gelten die Projektregeln aus `AGENTS.md` (Texte über `src/i18n`, Tokens, Tests, Lint,
   knip), und es wirkt erst nach Merge und Deploy. Bis er sie freigibt, bleibt jede Einführung hinter
   Onboarding-Testmodus und Berechtigung.

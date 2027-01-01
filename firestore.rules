@@ -576,7 +576,8 @@ service cloud.firestore {
           // Eine der Sprachen der App (docs/vorhaben/mehrsprachigkeit.md)
           && (!felder.hasAny(['sprache']) || request.resource.data.sprache in ['de', 'en', 'fr'])
           // Welche Einführungen jemand gesehen hat (docs/vorhaben/onboarding-videos.md): eine kurze Liste
-          // mit Namen von Seiten, kein Ablageort für anderes.
+          // mit den Namen ihrer Folgen (je Seite eine, dazu je später dazugekommener Funktion), kein
+          // Ablageort für anderes.
           && (!felder.hasAny(['einfuehrungenGesehen'])
               || (request.resource.data.einfuehrungenGesehen is list
                   && request.resource.data.einfuehrungenGesehen.size() <= 50))

@@ -3,6 +3,8 @@
  * zeigt, also Skripte, vorgeladene Module und Stylesheets aus build/index.html, gezippt.
  *
  * Aufruf nach `npm run build`: node scripts/startBudget.js [Build-Ordner]. Die CI bricht über der Grenze ab.
+ * Mit der CI vergleichbar ist nur ein Build mit ihren Platzhaltern für Firebase (.github/workflows/ci.yml, Schritt
+ * „Build“): Ohne sie fällt der Start rund 600 Bytes kleiner aus, und was hier noch passt, scheitert dort.
  *
  * Darüber? Meist hängt ein großes Modul an einem kleinen Import im Startpfad. Welche Module dort nicht hingehören
  * und wie ein verirrtes hineinkommt, zeigt src/startBundlePolicy.test.js; Ansichten und Dialoge lädt React.lazy,
@@ -15,6 +17,7 @@ const zlib = require('zlib');
 // Gezippte Bytes. Stand 28.12.2026: Skripte 343.600, Stylesheets 23.800.
 // Stand 31.12.2026: Skripte 350.200, Stylesheets 17.500. Davor lag `main` bei 352.000, genau an der Grenze; seither lädt
 // utils/imageUtils.js nicht mehr mit dem Start (rund 2.400 gespart, src/startBundlePolicy.test.js hält es fest).
+// Stand 01.01.2027: Skripte 349.700, Stylesheets 17.500 (ohne die frühere Einführung des Kochateliers).
 const GRENZEN = { js: 352000, css: 25000 };
 
 /** Dateien, die build/index.html selbst lädt. */

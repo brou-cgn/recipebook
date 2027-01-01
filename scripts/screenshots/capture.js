@@ -487,7 +487,8 @@ const EINFUEHRUNG_SCHRITTE = ['sortieren', 'wischen', 'liste', 'suche', 'filter'
 const EINFUEHRUNG_FRISCH = ['rezept-shakshuka', 'rezept-spargel', 'rezept-aglio-olio'];
 const EINFUEHRUNG_ITALIENISCH = 'rezept-aglio-olio';
 // Alle Seiten mit einer Einführung (src/components/einfuehrung/seiten.js). Die App beginnt auf der Startseite: Liefe dort
-// die Einführung der Küche, käme kein Bildschirm an ihr vorbei zu seiner eigenen Seite.
+// die Einführung der Küche, käme kein Bildschirm an ihr vorbei zu seiner eigenen Seite. Bekommt eine Seite eine weitere
+// Folge (folgen.js, regeln.md R8), gehört ihr Name dazu: Sonst begänne sie in jedem Bildschirm, der über die Seite führt.
 const EINFUEHRUNG_SEITEN = ['kueche', 'kochbuch', 'festtafel', 'atelier', 'chefkoch'];
 /** Testmodus an, und nur die Einführung dieser einen Seite steht noch aus */
 async function nurEinfuehrungVon(seite) {

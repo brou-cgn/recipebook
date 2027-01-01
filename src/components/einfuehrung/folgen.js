@@ -1,0 +1,20 @@
+/**
+ * Die Folgen der Einführung je Seite, in der Reihenfolge, in der sie laufen (.claude/skills/onboarding-videos/regeln.md, R8): zuerst die
+ * der Seite selbst, sie heißt wie die Seite; dann je Funktion, die später dazukam, eine eigene. Wer die Seite schon kennt, sieht so nur
+ * die neue Folge, und wer neu ist, alle nacheinander.
+ *
+ * Hier stehen nur die Namen der weiteren Folgen (`kochbuch: ['kochbuch-vorrat']`), ihre Schritte stehen bei der Seite (`folgen` in
+ * ihrer Datei, seiten.js): Diese Datei lädt die App beim Start, die Schritte erst, wenn eine Folge dran ist.
+ *
+ * Der Name einer Folge steht am Profil, sobald jemand sie gesehen hat (`einfuehrungenGesehen`, höchstens 50 Einträge, firestore.rules).
+ * Er bleibt deshalb, wie er ist, und wird nie neu vergeben, auch wenn es die Folge nicht mehr gibt.
+ */
+const WEITERE = {};
+
+/**
+ * @param {string} seite - Schlüssel aus seiten.js
+ * @returns {string[]} die Namen ihrer Folgen
+ */
+export default function folgenVon(seite) {
+  return [seite, ...(WEITERE[seite] || [])];
+}

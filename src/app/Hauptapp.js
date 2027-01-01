@@ -246,7 +246,7 @@ export default function Hauptapp({ anmeldung, startlinks, weiterImKochbuch, onSt
             <Suspense fallback={null}>
               <Einfuehrung
                 key={einfuehrung.seite}
-                seite={einfuehrung.seite}
+                folge={einfuehrung.folge}
                 currentUser={currentUser}
                 listen={daten.assignableLists}
                 menues={daten.menus}
