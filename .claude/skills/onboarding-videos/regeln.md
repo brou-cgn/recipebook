@@ -501,13 +501,50 @@ ihn übermittelt hat; nachprüfen lässt er sich von hier aus nicht.
   Bekräftigt am selben Tag für die runden Knöpfe „Rezept erstellen“ und „Menü erstellen“ (Kochbuch und Festtafel):
   „Der Schritt soll genauso aufgebaut sein, wie der Erklärungsschritt für Rezept bearbeiten in der
   Rezeptdetailansicht“ (ganzer Wortlaut bei R3). Kurz darauf „ebenfalls“ für das Plus an „Meine Kochideen“ (Küche).
+  Geändert am 01.01.2027, nach seinem ersten Durchgang am iPhone, mit je einem Bildschirmfoto: zum Schritt, der
+  das Fenster der Einkaufsliste schließt: „Zeige hier den Einkaufslistenmodal an und die Erklärung darüber oder
+  darunter und nicht unscharf“; zum Kochtagebuch: „Zeige hier das Kochtagebuchmodal und darüber oder darunter die
+  Erklärung“; zum Fenster der Bewertung: „Gleiches gilt hier“. Bis dahin war in diesem Schritt nur das Kreuz
+  hervorgehoben, das Fenster selbst abgedunkelt und unscharf, und die Karte mit dem Satz lag mitten darauf.
+  Entschieden am 01.01.2027 im Auswahl-Dialog, nach dem Umbau: zur niedrigeren Karte („Überspringen“ oben rechts
+  neben „Schritt x von y“): „So lassen“. Zur Frage, ob Kochtagebuch und „Rezept bewerten“ auch ohne Einführung
+  höchstens 90 % des Bildschirms hoch sein sollen: „Nur in der Einführung“ (vorgeschlagen war „So lassen“).
 - **Heißt**:
-  - Öffnet ein Knopf ein Fenster der App, öffnet es sich in der Einführung wirklich. Der nächste Schritt hebt das
-    Kreuz des Fensters hervor und schließt es; sonst lässt sich im Fenster nichts antippen, und gespeichert wird
-    dort nichts.
+  - Öffnet ein Knopf ein Fenster der App, öffnet es sich in der Einführung wirklich. Der nächste Schritt zeigt das
+    Fenster: Es steht hell und scharf im Rahmen, und der Satz steht darüber oder darunter, nicht darauf. Antippen
+    lässt sich im Fenster nur das Kreuz, das es schließt; gespeichert wird dort nichts.
+  - Was die Einführung dafür am Fenster ändert (es rückt nach oben, es wird niedriger), gilt nur, solange sie das
+    Fenster zeigt. Ohne Einführung bleibt jedes Fenster, wie die App es sonst zeigt.
+  - Die Karte mit dem Satz hat eine Kopfzeile: links „Schritt x von y“, rechts „Überspringen“.
   - Am Schloss, an „Ablauf planen“, an „Uhrzeiten festlegen“, an Teilen und am runden Knopf zählt der Tipp nur: Er
     kommt bei der Seite nicht an, es öffnet sich nichts, und der Satz erklärt den Knopf.
 - **Deutung**:
+  - Zum Fenster (01.01.2027): Gesagt hat er es zu drei Fenstern der Rezeptansicht. Gelesen ist es für jedes Fenster,
+    das eine Einführung öffnet, also auch für die Einkaufsliste am Menü.
+  - Das Kreuz trägt im scharfen Fenster einen eigenen Ring: Der Rahmen zeigt, worum es geht, der Ring, wo der Tipp
+    hingehört. Den Ring hat er nicht verlangt; ohne ihn müsste man das Kreuz im Fenster suchen.
+  - „Darüber oder darunter“: Die Karte mit dem Satz steht immer unter dem Fenster, 16 px unter seinem Rahmen. Dafür
+    macht das Fenster ihr Platz: Es rückt nach oben und wird, wenn es sein muss, niedriger; Überschrift, Kreuz und
+    Knöpfe bleiben stehen, von einer langen Liste ist dann nur der Anfang zu sehen (rollen lässt sie sich in der
+    Einführung nicht: Antippen lässt sich nur das Kreuz). Es steht schon so da, wenn der Schritt erscheint (es
+    nimmt den Platz ein, während es aufgeht). „Darüber“ kommt so nicht vor. Das hat Claude gewählt: Er hat „darüber
+    oder darunter“ gesagt, nicht, was geschieht, wenn neben dem Fenster kein Platz ist.
+  - Nur wo das nicht geht, steht die Karte am Rand des Bildschirms, der dem Kreuz gegenüberliegt, und überdeckt
+    vom Fenster den untersten Streifen, nie das Kreuz: auf einem Bildschirm, der so niedrig ist, dass dem Fenster
+    weniger als 256 px blieben (ein Handy im Querformat), und bei einem Fenster, das nicht in der gemeinsamen
+    Hülle der App-Fenster steht (`DialogHuelle`). Auch auf dem niedrigen Bildschirm bleibt das Fenster in der
+    Einführung im Bild, sonst wäre sein Kreuz nicht zu erreichen.
+  - Das Kochtagebuch und das Fenster der Bewertung wachsen mit ihren Einträgen über den Bildschirm hinaus (mit
+    fünf Kochtagen liegt am kleinen Handy das Kreuz außerhalb des Bildes, auch ohne Einführung). Claude hatte
+    deshalb beide für die ganze App auf 90 % des Bildschirms begrenzt und ihn danach gefragt. Gewählt hat er
+    „Nur in der Einführung“ (01.01.2027): Begrenzt sind die beiden Fenster seither nur, solange die Einführung sie
+    zeigt. Ohne Einführung sind sie unverändert; der Fehler bleibt und steht im Tech-Check (M32, offen).
+  - Daraus gelesen für alle Einführungen: Eine Einführung ändert die App außerhalb der Einführung nicht. Fällt beim
+    Bauen ein Fehler der App auf, bekommt er ihn als Vorschlag (Tech-Check), mitbehoben wird er nicht. Gesagt hat
+    er es nur zu diesen beiden Fenstern.
+  - Damit dem Fenster mehr Platz bleibt, ist die Karte aller Schritte niedriger geworden: „Überspringen“ steht jetzt
+    oben rechts neben „Schritt x von y“ statt in einer eigenen Zeile darunter. Das hatte Claude so gewählt, es
+    ändert die Karte in jeder Einführung; er hat es am 01.01.2027 im Auswahl-Dialog bestätigt („So lassen“).
   - Gewählt hat er Knopf für Knopf. Gelesen ist es als Regel für jeden weiteren: Der Tipp zählt nur, wo der echte
     etwas veröffentlichte, einen Vorgang begänne (planen, ein Formular), etwas aus der App herausgäbe (Teilen) oder
     mitten in der Einführung von der Seite wegführte. Ob er es so allgemein meint, hat er nicht gesagt.
@@ -533,12 +570,69 @@ ihn übermittelt hat; nachprüfen lässt er sich von hier aus nicht.
 - **Umgesetzt**: Schritt mit `ohneWirkung` und Schritt mit `fenster` in `src/components/einfuehrung/SeitenEinfuehrung.js`.
   Die Rezeptansicht nutzt beides seit dem 01.01.2027 (`src/components/einfuehrung/rezeptansicht.js`: `oeffnet`,
   `schliesst`, `zaehltNur`), Küche, Kochbuch und Festtafel `ohneWirkung` am Knopf zum Anlegen (`kueche.js`,
-  `kochbuch.js`, `festtafel.js`), die Menüansicht beides (`menueansicht.js`). Welche Folge was nutzt, steht im Tracker bei den Ablaufplänen 3 bis 6.
+  `kochbuch.js`, `festtafel.js`), die Menüansicht beides (`menueansicht.js`). Welche Folge was nutzt, steht im
+  Tracker bei den Ablaufplänen 3 bis 7.
+  Das Fenster als Stelle: Den Schritt, der ein Fenster zeigt und schließt, baut jede Einführung mit
+  `schliesstFenster` (`src/components/einfuehrung/fenster.js`), so die Rezeptansicht und die Menüansicht. Die Stelle
+  ist die Karte des Fensters, bedienbar ist nur das Kreuz (`bedienbar`), und es trägt den Ring (`ring`). Ein weiteres
+  Fenster nicht von Hand nachbauen: Die Menüansicht entstand neben der Korrektur noch in der früheren Form (nur das
+  Kreuz im Rahmen, das Fenster unscharf) und ist am 01.01.2027 umgestellt.
+  Den Platz für die Karte nimmt `macheKartePlatz` in `SeitenEinfuehrung.js` (schon beim Aufgehen: `schaueVoraus`); es
+  setzt am Grund des Fensters `data-einfuehrung-platz`, den Rest macht `SeitenEinfuehrung.css`. Wo die Karte steht,
+  entscheidet `verfolge` (`data-lage`). Dass die Mitte von Kochtagebuch und Bewertung dann nachgibt, statt die Knöpfe
+  aus dem Fenster zu schieben, steht in `src/components/CookDateModal.css` und `RatingModal.css`, dort nur unter
+  `[data-einfuehrung-platz]`: Ohne das Attribut gilt nichts davon.
 - **Prüfen**: In der laufenden App am Handy. Nach einem Tipp, der nur zählt, ist nichts geschehen: kein Fenster,
   kein Formular, kein Link, nichts veröffentlicht, kein Plan am Menü. Ein Fenster öffnet sich, im Fenster lässt sich
   nur das Kreuz antippen, und nach dem Schließen ist nichts gespeichert (kein Kochdatum, keine Bewertung, keine
   Liste). Was ein Knopf schon beim Öffnen tut, tut er auch in der Einführung: Die Einkaufsliste trägt Umrechnungen,
   die ihr fehlen, in die Tabelle der Einstellungen ein.
+  Am Bild (Bildschirme `…-einkauf-zu` der Rezeptansicht und der Menüansicht, `…-kochtagebuch-zu`, `…-bewerten-zu` der
+  Sichtprüfung, hell und dunkel): Das Fenster steht ganz im Bild, hell und scharf, der Ring liegt um das Kreuz, und
+  die Karte mit dem Satz steht darunter, nicht darauf. Die Testdaten der Sichtprüfung haben je einen Eintrag; den schweren Fall zeigt nur eine
+  Probe an der laufenden App: ein Rezept mit fünf Kochtagen und vier Bewertungen, auch am kleinsten Handy
+  (320 × 568). Dort außerdem: Solange das Fenster hervorgehoben ist, bewegt es sich nicht; beim Schließen springt
+  es nicht; nach „Überspringen“ steht ein offenes Fenster wieder so da wie ohne Einführung; und ohne Einführung
+  sind beide Fenster so hoch und stehen so wie vor der Korrektur (sie wachsen mit ihren Einträgen).
+
+### R13 · Eine Stelle steht mittig im Bild, bevor ihr Schritt erscheint
+
+- **Wunsch** (01.01.2027, nach seinem ersten Durchgang am iPhone, mit einem Bildschirmfoto des Schritts „Portionen“
+  der Rezeptansicht: Die Zeile „Zutaten für …“ stand am unteren Rand des Bildschirms, der Rahmen war unten
+  abgeschnitten, und der runde Knopf zum Bearbeiten lag auf dem Plus): „Dieser Schritt sollte erst gezeigt werden,
+  wenn der Regler sich zentraler auf dem Display befindet“
+- **Heißt**: Steht die Stelle eines Schritts am Rand des Bildschirms, rollt die Einführung die Seite zuerst so, dass
+  die Stelle mittig steht. Rahmen und Satz erscheinen erst, wenn die Seite wieder ruht.
+- **Deutung**:
+  - Gesagt hat er es zu einem Schritt. Gelesen ist es als Regel für jede Stelle jeder Einführung, die mit der Seite
+    rollt.
+  - „Erst gezeigt werden, wenn“: Die Einführung rollt selbst dorthin. Darauf, dass der Anwender rollt, wartet sie
+    nicht; das kann er während der Einführung gar nicht. Solange die Seite rollt, ist alles abgedunkelt und nichts
+    hervorgehoben, auch kein Umriss der Stelle, und antippen lässt sich nur „Überspringen“. Wer am Handy „Bewegung
+    reduzieren“ eingestellt hat, bekommt statt des Rollens einen Sprung.
+  - „Zentraler“: Gemessen wird der Rahmen, also die Stelle samt dem, was er dazunimmt (an den Portionen die ersten
+    vier Zutaten). Mittig genug ist das mittlere Feld des Bildschirms: zwischen den Leisten der App, ohne je ein
+    Fünftel oben und unten. Liegt der Rahmen darin, bleibt die Seite stehen; sonst rollt sie ihn in die Mitte. Ist
+    er höher als das mittlere Feld, muss er nur ganz zu sehen sein. Das Maß hat Claude gewählt.
+  - Zu den Leisten zählt am Rezept der klebende Titel, auch solange er noch ausgeblendet ist: Er erscheint, sobald
+    die Seite rollt. Und das Feld endet 8 px über den runden Knöpfen, die fest über der Seite stehen (Bearbeiten,
+    Löschen am Rezept), soweit sie dem Rahmen im Weg stehen. Sein Foto zeigte genau das: Der runde Knopf lag auf
+    dem Plus.
+  - Was nicht mit der Seite rollt (die Leisten, die runden Knöpfe, ein Fenster), bleibt, wo es ist. Am Anfang und
+    am Ende einer Seite rollt sie nur so weit, wie sie kann: Eine Stelle ganz oben auf der Seite steht weiter oben.
+    Kann die Seite nicht weiter rollen und stünde ein runder Knopf auf dem, was der Rahmen dazunimmt, endet der
+    Rahmen über dem Knopf.
+  - Für eine Liste, die über der Seite liegt und selbst scrollt (das aufgeklappte Menü), gilt dasselbe im Kleinen:
+    Sie scrollt nur, bis ihr Eintrag samt Rahmen ganz in ihr zu sehen ist, nicht bis in die Mitte. Scrollt sie,
+    erscheint der Schritt, wenn sie ruht; kann sie nicht weiter, steht er sofort da.
+- **Umgesetzt**: `holeInsBild`, `untereKante`, `festeKnoepfe` und das Warten auf die Ruhe (`ruht`) in
+  `src/components/einfuehrung/SeitenEinfuehrung.js`.
+- **Prüfen**: Am Bild: Im Schritt „Portionen“ stehen die Zeile „Zutaten für …“ und die Zutaten darunter in der
+  Mitte des Bildschirms, der Rahmen ist an allen vier Seiten zu sehen, und kein runder Knopf liegt darauf (Bildschirm
+  `rezeptansicht-einfuehrung-portionen` der Sichtprüfung). Seinen Fall, die Zeile beim Öffnen genau am unteren
+  Rand, zeigt nur eine Probe an der laufenden App mit einem Rezept, dessen Titel drei Zeilen braucht; dort auch am
+  kleinsten Handy (320 × 568) prüfen. In der laufenden App: Rahmen und Satz erscheinen erst, wenn die Seite steht.
+  Jede andere Einführung ansehen: Ihre Stellen dürfen nicht unnötig rollen.
 
 ## Ausgangswerte
 

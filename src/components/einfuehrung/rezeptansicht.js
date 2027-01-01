@@ -1,3 +1,5 @@
+import schliesstFenster from './fenster';
+
 /**
  * Einführung der Rezeptansicht. Die Stellen hat der Eigentümer am 01.01.2027 ausgewählt und den Ablauf freigegeben
  * (docs/vorhaben/onboarding-videos.md, „Ablaufplan 3“). Aufbau eines Schritts: SeitenEinfuehrung.js.
@@ -9,8 +11,8 @@
  *   beiden runden Knöpfe hat, endet bei Teilen: Dafür gibt es den Schritt mit dem Satz für das Ende (R12).
  * - `rezeptansicht-veroeffentlichen`: das Schloss am eigenen Rezept, das noch nicht alle sehen.
  *
- * Ein Fenster der App öffnet sich echt, und der Schritt danach schließt es über sein Kreuz (.claude/skills/onboarding-videos/regeln.md,
- * R12). Wo der echte Tipp veröffentlichte, etwas aus der App herausgäbe oder mitten in der Einführung wegführte (Schloss, Teilen,
+ * Ein Fenster der App öffnet sich echt, und der Schritt danach zeigt es und schließt es über sein Kreuz
+ * (.claude/skills/onboarding-videos/regeln.md, R12). Wo der echte Tipp veröffentlichte, etwas aus der App herausgäbe oder mitten in der Einführung wegführte (Schloss, Teilen,
  * Bearbeiten, eigene Version), zählt er nur (`ohneWirkung`). Echt bleiben Favorit und Portionen, sie lassen sich mit einem Tipp
  * zurücknehmen, und der Kochmodus am Ende der ersten Folge.
  *
@@ -72,15 +74,8 @@ const oeffnet = (text, name, fenster) => ({
   rand: KNOPF_RAND,
 });
 
-/** Das Kreuz im Kopf des Fensters schließt es wieder; gespeichert wird dabei nichts. Ohne den Knopf `name` gibt es kein Fenster */
-const schliesst = (text, name, fenster) => ({
-  text,
-  wenn: gibtEs(name),
-  fenster: fenster.karte,
-  ziel: () => finde(fenster.kreuz),
-  ereignis: 'click',
-  rand: KNOPF_RAND,
-});
+/** Das Fenster steht hell und scharf im Rahmen und schließt über sein Kreuz (fenster.js). Ohne den Knopf `name` gibt es kein Fenster */
+const schliesst = (text, name, fenster) => schliesstFenster(text, gibtEs(name), fenster);
 
 /** Der Tipp zählt nur: Der echte gäbe das Rezept heraus, veröffentlichte es oder führte aus der Rezeptansicht weg */
 const zaehltNur = (text, ziel) => ({ text, wenn: () => Boolean(ziel()), ziel, ereignis: 'click', ohneWirkung: true, rand: KNOPF_RAND });

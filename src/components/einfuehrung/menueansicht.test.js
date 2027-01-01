@@ -1,5 +1,5 @@
 import React from 'react';
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import MenuDetail from '../MenuDetail';
 import folgenVon from './folgen';
 import { istBereit, schritteFuer } from './seiten';
@@ -80,7 +80,7 @@ test('hat ein Gang schon eine Uhrzeit, fehlt deren Schritt; gibt es einen Plan, 
   expect(schritt('menueansichtTeilen').ziel()).toBe(document.querySelector('.share-copy-url-button'));
 });
 
-test('die Auswahl der Portionen öffnet sich echt, der Schritt danach schließt sie über ihr Kreuz; eine Liste entsteht nicht', async () => {
+test('die Auswahl der Portionen öffnet sich echt; der Schritt danach zeigt das Fenster selbst, und sein Kreuz schließt es', async () => {
   await zeige();
   const oeffnen = schritt('menueansichtEinkauf');
   const schliessen = schritt('menueansichtEinkaufZu');
@@ -92,11 +92,15 @@ test('die Auswahl der Portionen öffnet sich echt, der Schritt danach schließt 
   expect(fenster()).toHaveTextContent('Portionen für Einkaufsliste');
   // Das Fenster gehört zum Schritt: Die Einführung tritt davor nicht zurück
   expect(fenster().matches(schliessen.fenster)).toBe(true);
-  expect(fenster()).toContainElement(schliessen.ziel());
-  expect(schliessen).toMatchObject({ ereignis: 'click' });
+  // Hell und scharf steht das ganze Fenster da (R12); bedienen lässt sich darin nur das Kreuz, und es trägt den Ring
+  expect(schliessen.ziel()).toBe(fenster());
+  const kreuz = schliessen.bedienbar(schliessen.ziel());
+  expect(kreuz).toBe(within(fenster()).getByRole('button', { name: 'Portionsauswahl schließen' }));
+  expect(schliessen).toMatchObject({ ereignis: 'click', ring: true, ohneNachklang: true });
 
-  fireEvent.click(schliessen.ziel());
+  fireEvent.click(kreuz);
   await waitFor(() => expect(fenster()).toBeNull());
+  // Eine Liste entsteht dabei nicht
   expect(document.querySelector('.shopping-list-modal')).toBeNull();
 });
 

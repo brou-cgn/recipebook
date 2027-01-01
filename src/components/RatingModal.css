@@ -103,6 +103,20 @@
   border-top: 1px solid var(--color-border-subtle);
 }
 
+/* Nur in der Einführung (regeln.md R12): Solange sie das Fenster zeigt, bleibt es über der Karte mit dem Satz im Bild und wird
+   dafür, wenn es sein muss, niedriger (SeitenEinfuehrung.css). Dann gibt die Mitte nach, Kopf und Knöpfe bleiben stehen.
+   Ohne Einführung gilt nichts davon: Das Fenster wächst mit seinen Einträgen (Tech-Check M32). */
+[data-einfuehrung-platz] .rating-modal-body {
+  min-height: 0;
+  overflow: hidden;
+}
+
+/* Was in der Mitte steht, behält seine Höhe: Sonst stauchte sich das Kommentarfeld, statt dass die Liste unten endet */
+[data-einfuehrung-platz] .rating-modal-body > *,
+[data-einfuehrung-platz] .rating-modal-footer {
+  flex-shrink: 0;
+}
+
 /* Guest name input */
 .rating-name-input {
   width: 100%;

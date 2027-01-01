@@ -177,15 +177,31 @@ describe('eine Stelle in einer Liste, die über der Seite liegt und selbst scrol
     return this.tagName === 'MAIN' ? LISTE : { left: 0, top: 0, right: 0, bottom: 0 };
   });
   let messen;
+  let hoehen;
+  let ausschnitte;
+  let staende;
+  // Wie weit die Liste gescrollt ist: 800 hoch ihr Inhalt, 330 davon zu sehen
+  let stand;
+  const blende = () => wurzel().getAttribute('data-blende');
 
-  // jsdom kennt beides nicht
+  // jsdom kennt weder scrollBy noch eine Liste, die scrollt
   beforeEach(() => {
+    stand = 200;
     Element.prototype.scrollBy = jest.fn();
     Element.prototype.scrollIntoView = jest.fn();
+    hoehen = jest.spyOn(Element.prototype, 'scrollHeight', 'get').mockImplementation(function hoch() {
+      return this.tagName === 'MAIN' ? 800 : 0;
+    });
+    ausschnitte = jest.spyOn(Element.prototype, 'clientHeight', 'get').mockImplementation(function hoch() {
+      return this.tagName === 'MAIN' ? 330 : 0;
+    });
+    staende = jest.spyOn(Element.prototype, 'scrollTop', 'get').mockImplementation(function wo() {
+      return this.tagName === 'MAIN' ? stand : 0;
+    });
   });
 
   afterEach(() => {
-    messen.mockRestore();
+    [messen, hoehen, ausschnitte, staende].forEach((spion) => spion.mockRestore());
     delete Element.prototype.scrollBy;
     delete Element.prototype.scrollIntoView;
   });
@@ -221,6 +237,268 @@ describe('eine Stelle in einer Liste, die über der Seite liegt und selbst scrol
     expect(Element.prototype.scrollIntoView).not.toHaveBeenCalled();
     // Oben und unten 8 Rand, links und rechts die Kanten der Liste
     expect(['--x', '--y', '--w', '--h'].map((name) => wurzel().style.getPropertyValue(name))).toEqual(['100px', '192px', '280px', '66px']);
+  });
+
+  test('scrollt die Liste, erscheint der Schritt erst, wenn sie ruht; bis dahin zählt ein Tipp auf die Stelle nicht', () => {
+    messen = messe({ left: 100, top: 400, right: 380, bottom: 450 });
+    oeffne([IN_LISTE]);
+    expect(Element.prototype.scrollBy).toHaveBeenCalledTimes(1);
+    expect(blende()).toBe('zu');
+    fireEvent.click(screen.getByRole('button', { name: 'Neue Rezepte' }));
+    expect(geklickt).not.toHaveBeenCalled();
+    vor(250);
+    expect(blende()).toBe('auf');
+    fireEvent.click(screen.getByRole('button', { name: 'Neue Rezepte' }));
+    expect(geklickt).toHaveBeenCalledWith('pille');
+  });
+
+  // Der erste Eintrag eines Menüs liegt dichter an dessen Kante, als der Rand des Rahmens breit ist: Weiter zurück geht es nicht
+  test.each([
+    ['am Anfang der Liste, die Stelle ragt oben heraus', 0, { left: 100, top: 104, right: 380, bottom: 154 }],
+    ['am Ende der Liste, die Stelle ragt unten heraus', 470, { left: 100, top: 400, right: 380, bottom: 450 }],
+  ])('kann die Liste nicht weiter (%s), scrollt nichts, und der Schritt steht sofort da und lässt sich bedienen', (_, wo, pille) => {
+    stand = wo;
+    messen = messe(pille);
+    oeffne([IN_LISTE]);
+    expect(Element.prototype.scrollBy).not.toHaveBeenCalled();
+    // Der erste Auftritt schneidet: Zu war die Stelle nie
+    expect(blende()).not.toBe('zu');
+    expect(wurzel()).toHaveAttribute('data-stelle', 'ja');
+    fireEvent.click(screen.getByRole('button', { name: 'Neue Rezepte' }));
+    expect(geklickt).toHaveBeenCalledWith('pille');
+  });
+});
+
+describe('eine Stelle am Rand des Bildschirms rollt die Seite zuerst in die Mitte (regeln.md R13)', () => {
+  const NULL = { left: 0, top: 0, right: 0, bottom: 0 };
+  let masse;
+  let messen;
+  let hoehen;
+  let ausschnitte;
+  let da;
+
+  // jsdom kennt weder Maße noch eine Seite, die rollt: 1024 × 768 der Bildschirm, 3000 hoch die Seite
+  const seite = ({ hoehe = 3000, stand = 0 } = {}) => {
+    Object.defineProperty(window, 'scrollY', { configurable: true, writable: true, value: stand });
+    hoehen = jest.spyOn(Element.prototype, 'scrollHeight', 'get').mockImplementation(function hoch() {
+      if (this === document.documentElement) return hoehe;
+      return this.tagName === 'MAIN' ? 2000 : 0;
+    });
+    ausschnitte = jest.spyOn(Element.prototype, 'clientHeight', 'get').mockImplementation(function hoch() {
+      return this.tagName === 'MAIN' ? 600 : 0;
+    });
+  };
+  const blende = () => wurzel().getAttribute('data-blende');
+  const leiste = (id, wo) => {
+    const el = document.createElement('div');
+    el.id = id;
+    el.setAttribute('data-scrollbalken-leiste', wo);
+    document.body.appendChild(el);
+    return el;
+  };
+  // Ein runder Knopf, der fest über der Seite steht (Bearbeiten am Rezept)
+  const runderKnopf = (rechteck) => {
+    const el = document.createElement('button');
+    el.id = 'rund';
+    el.style.position = 'fixed';
+    document.body.appendChild(el);
+    masse.rund = rechteck;
+    return el;
+  };
+
+  beforeEach(() => {
+    masse = { pille: { left: 100, top: 700, right: 180, bottom: 740 } };
+    messen = jest.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function miss() {
+      return masse[this.id] || masse[this.tagName] || NULL;
+    });
+    da = jest.spyOn(Element.prototype, 'getClientRects').mockImplementation(function rechtecke() {
+      return masse[this.id] ? [{}] : [];
+    });
+    window.scrollBy = jest.fn();
+    Element.prototype.scrollBy = jest.fn();
+    Element.prototype.scrollIntoView = jest.fn();
+    seite();
+  });
+
+  afterEach(() => {
+    [messen, hoehen, ausschnitte, da].forEach((spion) => spion.mockRestore());
+    Object.defineProperty(window, 'scrollY', { configurable: true, writable: true, value: 0 });
+    delete Element.prototype.scrollBy;
+    delete Element.prototype.scrollIntoView;
+    delete window.matchMedia;
+    document.querySelectorAll('[data-scrollbalken-leiste], #rund').forEach((el) => el.remove());
+  });
+
+  test('Rahmen und Satz erscheinen erst, wenn die Seite ruht; bis dahin lässt sich die Stelle nicht bedienen', () => {
+    oeffne([TIPPEN]);
+    // Mitte der Stelle 720, Mitte des Bildschirms 384
+    expect(window.scrollBy).toHaveBeenCalledTimes(1);
+    expect(window.scrollBy).toHaveBeenCalledWith({ top: 336, behavior: 'smooth' });
+    expect(Element.prototype.scrollIntoView).not.toHaveBeenCalled();
+    // Abgedunkelt ist die Seite sofort, hervorgehoben noch nichts: auch kein Umriss der Stelle, der mit der Seite mitzöge
+    expect(wurzel()).not.toHaveAttribute('hidden');
+    expect(blende()).toBe('zu');
+    expect(wurzel()).toHaveAttribute('data-stelle', 'nein');
+
+    // Die Seite rollt: Die Stelle wandert nach oben
+    Object.assign(masse.pille, { top: 520, bottom: 560 });
+    vor(50);
+    Object.assign(masse.pille, { top: 364, bottom: 404 });
+    vor(50);
+    expect(blende()).toBe('zu');
+    expect(wurzel()).toHaveAttribute('data-stelle', 'nein');
+    fireEvent.click(screen.getByRole('button', { name: 'Neue Rezepte' }));
+    expect(geklickt).not.toHaveBeenCalled();
+
+    // Sie steht: Jetzt blendet die Stelle ein, wo sie angekommen ist, und im selben Bild steht sie auch da
+    for (let bild = 0; bild < 12 && blende() === 'zu'; bild += 1) vor(16);
+    expect(blende()).toBe('auf');
+    expect(wurzel()).toHaveAttribute('data-stelle', 'ja');
+    expect(wurzel().style.getPropertyValue('--y')).toBe('356px');
+    fireEvent.click(screen.getByRole('button', { name: 'Neue Rezepte' }));
+    expect(geklickt).toHaveBeenCalledWith('pille');
+  });
+
+  test('ein Tipp auf die Stelle, solange die Seite noch rollt, zählt auch als Ereignis nicht', () => {
+    oeffne([{ text: 'kochbuchSortieren', ziel: TIPPEN.ziel, ereignis: 'click' }, WISCHEN]);
+    fireEvent.click(screen.getByRole('button', { name: 'Neue Rezepte' }));
+    vor(1000);
+    expect(karte()).toHaveTextContent('Schritt 1 von 2');
+    expect(blende()).toBe('auf');
+  });
+
+  test('rührt sich die Seite nicht, steht der Schritt nach einem Augenblick trotzdem da', () => {
+    oeffne([TIPPEN]);
+    expect(blende()).toBe('zu');
+    vor(250);
+    expect(blende()).toBe('auf');
+  });
+
+  test('im mittleren Feld bleibt die Stelle, wo sie ist, und der Schritt steht sofort da', () => {
+    masse.pille = { left: 100, top: 300, right: 180, bottom: 340 };
+    oeffne([TIPPEN]);
+    expect(window.scrollBy).not.toHaveBeenCalled();
+    expect(Element.prototype.scrollIntoView).not.toHaveBeenCalled();
+    expect(blende()).not.toBe('zu');
+  });
+
+  test('oben am Rand rollt die Seite zurück', () => {
+    masse.pille = { left: 100, top: 20, right: 180, bottom: 60 };
+    seite({ stand: 900 });
+    oeffne([TIPPEN]);
+    expect(window.scrollBy).toHaveBeenCalledWith({ top: -344, behavior: 'smooth' });
+  });
+
+  test('am Anfang und am Ende der Seite geht es nicht weiter: Die Stelle bleibt, und nichts wartet', () => {
+    // Die Seite ist so hoch wie der Bildschirm
+    seite({ hoehe: 768 });
+    oeffne([TIPPEN]);
+    expect(window.scrollBy).not.toHaveBeenCalled();
+    expect(blende()).not.toBe('zu');
+  });
+
+  test('zum Rahmen zählt, was `bis` dazunimmt: Ragt er unten aus dem Feld, rollt die Seite ihn als Ganzes in die Mitte', () => {
+    masse.pille = { left: 100, top: 500, right: 180, bottom: 540 };
+    masse.kachel = { left: 60, top: 560, right: 300, bottom: 760 };
+    oeffne([{ ...TIPPEN, bis: () => document.getElementById('kachel') }]);
+    // Der Rahmen reicht von 492 bis 768, seine Mitte liegt bei 630
+    expect(window.scrollBy).toHaveBeenCalledWith({ top: 246, behavior: 'smooth' });
+  });
+
+  test('die Mitte liegt zwischen den Leisten der App; von mehreren zählt die, die zu sehen ist', () => {
+    leiste('versteckt', 'oben');
+    leiste('kopf', 'oben');
+    leiste('fuss', 'unten');
+    masse.kopf = { left: 0, top: 0, right: 1024, bottom: 168 };
+    masse.fuss = { left: 0, top: 700, right: 1024, bottom: 768 };
+    masse.pille = { left: 100, top: 640, right: 180, bottom: 680 };
+    oeffne([TIPPEN]);
+    // Das Feld reicht von 168 bis 700: Mitte 434, die Stelle liegt bei 660
+    expect(window.scrollBy).toHaveBeenCalledWith({ top: 226, behavior: 'smooth' });
+  });
+
+  test('das Feld endet über einem runden Knopf, der fest über der Seite steht und dem Rahmen im Weg ist', () => {
+    runderKnopf({ left: 900, top: 680, right: 960, bottom: 740, width: 60 });
+    masse.pille = { left: 100, top: 700, right: 950, bottom: 740 };
+    oeffne([TIPPEN]);
+    // Das Feld reicht bis 8 über den Knopf (672): Mitte 336, die Stelle liegt bei 720
+    expect(window.scrollBy).toHaveBeenCalledWith({ top: 384, behavior: 'smooth' });
+  });
+
+  test('nicht im Weg steht ein Knopf neben der Stelle, einer in der oberen Hälfte des Bildschirms und einer, der mit der Seite rollt', () => {
+    const knopf = runderKnopf();
+    const ohneKnopf = { top: 336, behavior: 'smooth' };
+    [
+      // Neben der Stelle: Der Rahmen reicht bis 188, der Knopf beginnt bei 900
+      { left: 900, top: 680, right: 960, bottom: 740, width: 60 },
+      // Oben: Dort steht kein Knopf über dem unteren Rand der Seite
+      { left: 100, top: 100, right: 160, bottom: 160, width: 60 },
+      // Ein Knopf der Seite selbst, unter der Stelle: Er rollt mit ihr
+      { left: 100, top: 750, right: 160, bottom: 768, width: 60, rolltMit: true },
+    ].forEach(({ rolltMit, ...rechteck }) => {
+      masse.rund = rechteck;
+      knopf.style.position = rolltMit ? '' : 'fixed';
+      window.scrollBy.mockClear();
+      const { unmount } = oeffne([TIPPEN]);
+      expect(window.scrollBy).toHaveBeenCalledWith(ohneKnopf);
+      unmount();
+    });
+  });
+
+  test('kann die Seite nicht weiter rollen, endet, was `bis` zum Rahmen dazunimmt, über dem runden Knopf', () => {
+    seite({ hoehe: 768 });
+    runderKnopf({ left: 240, top: 680, right: 300, bottom: 740, width: 60 });
+    masse.pille = { left: 100, top: 500, right: 180, bottom: 540 };
+    masse.kachel = { left: 60, top: 560, right: 300, bottom: 760 };
+    oeffne([{ ...TIPPEN, bis: () => document.getElementById('kachel') }]);
+    expect(window.scrollBy).not.toHaveBeenCalled();
+    // Von 492 bis 672, acht über dem Knopf; ohne ihn reichte der Rahmen bis 768
+    expect(wurzel().style.getPropertyValue('--y')).toBe('492px');
+    expect(wurzel().style.getPropertyValue('--h')).toBe('180px');
+  });
+
+  test('was fest steht, rollt nicht: der runde Knopf am Rand und alles, was in einer Leiste liegt', () => {
+    const { unmount } = oeffne([{ ...TIPPEN, ziel: () => Object.assign(document.getElementById('pille'), { style: 'position: fixed' }) }]);
+    expect(window.scrollBy).not.toHaveBeenCalled();
+    expect(blende()).not.toBe('zu');
+    unmount();
+
+    // Auch ein runder Knopf darüber ändert daran nichts: Im Weg steht er nur dem, was mit der Seite rollt
+    runderKnopf({ left: 100, top: 600, right: 160, bottom: 660, width: 60 });
+    oeffne([{ ...TIPPEN, ziel: () => {
+      document.querySelector('main').style.position = 'sticky';
+      return document.getElementById('pille');
+    } }]);
+    expect(window.scrollBy).not.toHaveBeenCalled();
+    expect(Element.prototype.scrollIntoView).not.toHaveBeenCalled();
+    expect(blende()).not.toBe('zu');
+  });
+
+  test('steht die Stelle in einer Liste, die selbst scrollt (die Suche), rollt die Liste und nicht die Seite', () => {
+    masse.MAIN = { left: 0, top: 100, right: 1024, bottom: 700 };
+    masse.pille = { left: 100, top: 620, right: 180, bottom: 660 };
+    oeffne([{ ...TIPPEN, ziel: () => {
+      document.querySelector('main').style.overflowY = 'auto';
+      return document.getElementById('pille');
+    } }]);
+    // Das Feld ist der Ausschnitt der Liste (100 bis 700): Mitte 400, die Stelle liegt bei 640
+    expect(Element.prototype.scrollBy).toHaveBeenCalledWith({ top: 240, behavior: 'smooth' });
+    expect(Element.prototype.scrollBy.mock.contexts[0]).toBe(document.querySelector('main'));
+    expect(window.scrollBy).not.toHaveBeenCalled();
+  });
+
+  test('wer weniger Bewegung eingestellt hat, bekommt den Sprung ohne Warten', () => {
+    window.matchMedia = (abfrage) => ({ matches: abfrage.includes('prefers-reduced-motion') });
+    oeffne([TIPPEN]);
+    expect(window.scrollBy).toHaveBeenCalledWith({ top: 336, behavior: 'auto' });
+    expect(blende()).not.toBe('zu');
+  });
+
+  test('liegt die Stelle seitlich außerhalb (eine Pille im Karussell), holt die Seite sie wie bisher herein', () => {
+    masse.pille = { left: 1000, top: 300, right: 1100, bottom: 340 };
+    oeffne([TIPPEN]);
+    expect(Element.prototype.scrollIntoView).toHaveBeenCalledWith({ block: 'nearest', inline: 'center', behavior: 'smooth' });
+    expect(window.scrollBy).not.toHaveBeenCalled();
   });
 });
 
@@ -706,6 +984,339 @@ describe('ein Tipp, der die Stelle selbst wegnimmt: das Kreuz eines Fensters, da
     vor(300);
     expect(onEnde).toHaveBeenCalledWith('fertig');
     expect(onEnde).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('ein Fenster der App als Stelle: hell und scharf im Rahmen, der Ring an seinem Kreuz (regeln.md R12)', () => {
+  const NULL = { left: 0, top: 0, right: 0, bottom: 0 };
+  let masse;
+  let messen;
+  let hoehe;
+
+  // Das Fenster zeichnet sein Kreuz von sich aus neu (von außen angestoßen: Die Seite selbst ist gesperrt)
+  let zeichneKreuzNeu;
+
+  // `bleibt`: Das Fenster schließt mit einer Bewegung und steht nach dem Tipp noch einen Augenblick da
+  // Das Fenster geht erst auf, wenn die Seite es öffnet (`zuerstZu`)
+  let oeffneFenster;
+
+  // `mitGrund`: Das Fenster steht wie in der App in seinem Grund (DialogHuelle.js)
+  function Fenster({ bleibt, mitGrund, zuerstZu }) {
+    const [offen, setOffen] = useState(!zuerstZu);
+    const [fassung, setFassung] = useState(0);
+    zeichneKreuzNeu = () => setFassung((zahl) => zahl + 1);
+    oeffneFenster = () => setOffen(true);
+    if (!offen) return null;
+    const fenster = (
+      <div id="fenster" role="dialog" aria-modal="true" aria-label="Kochtagebuch">
+        <button key={fassung} id="kreuz" onClick={() => { geklickt('kreuz'); if (!bleibt) setOffen(false); }}>Fenster schließen</button>
+        <button id="drin" onClick={() => geklickt('drin')}>Kochdatum speichern</button>
+      </div>
+    );
+    return mitGrund ? <div id="grund" data-dialog-grund="">{fenster}</div> : fenster;
+  }
+  const FENSTER = {
+    text: 'kochbuchSuche',
+    fenster: '#fenster',
+    ziel: () => document.getElementById('fenster'),
+    bedienbar: () => document.getElementById('kreuz'),
+    ring: true,
+    ereignis: 'click',
+    ohneNachklang: true,
+  };
+  const oeffneMitFenster = (schritte, props) => {
+    const ansicht = renderWithProviders(
+      <>
+        <Seite />
+        <Fenster {...props} />
+        <SeitenEinfuehrung schritte={schritte} onEnde={onEnde} />
+      </>
+    );
+    vor(50);
+    return ansicht;
+  };
+  const werte = (...namen) => namen.map((name) => wurzel().style.getPropertyValue(name));
+  const grund = () => document.getElementById('grund');
+  const platz = () => grund().style.getPropertyValue('--einfuehrung-platz');
+
+  beforeEach(() => {
+    masse = {
+      fenster: { left: 40, top: 200, right: 360, bottom: 500 },
+      kreuz: { left: 310, top: 210, right: 350, bottom: 250 },
+    };
+    messen = jest.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function miss() {
+      return masse[this.id] || NULL;
+    });
+    hoehe = jest.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockReturnValue(120);
+  });
+
+  afterEach(() => {
+    messen.mockRestore();
+    hoehe.mockRestore();
+  });
+
+  test('der Rahmen steht um das ganze Fenster, der Ring um sein Kreuz; antippen lässt sich nur das Kreuz', () => {
+    oeffneMitFenster([FENSTER, TIPPEN]);
+    expect(wurzel()).not.toHaveAttribute('hidden');
+    expect(werte('--x', '--y', '--w', '--h')).toEqual(['32px', '192px', '336px', '316px']);
+    expect(wurzel()).toHaveAttribute('data-ring', 'ja');
+    expect(werte('--ring-x', '--ring-y', '--ring-w', '--ring-h')).toEqual(['306px', '206px', '48px', '48px']);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Kochdatum speichern' }));
+    expect(geklickt).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole('button', { name: 'Fenster schließen' }));
+    expect(geklickt).toHaveBeenCalledWith('kreuz');
+
+    // Ohne Nachklang weiter; der nächste Schritt hat keinen Ring mehr
+    vor(300);
+    expect(karte()).toHaveTextContent('Schritt 2 von 2');
+    expect(wurzel()).not.toHaveAttribute('data-ring');
+  });
+
+  test('ohne `ring` bleibt es beim Rahmen: Der Ring gehört nur dorthin, wo ein Teil der Stelle gemeint ist', () => {
+    oeffneMitFenster([{ ...FENSTER, ring: false }]);
+    expect(wurzel()).toHaveAttribute('data-stelle', 'ja');
+    expect(wurzel()).not.toHaveAttribute('data-ring');
+  });
+
+  test('die Karte mit dem Satz steht neben dem Fenster: darunter, wenn dort Platz ist, sonst darüber', () => {
+    oeffneMitFenster([FENSTER]);
+    expect(wurzel()).toHaveAttribute('data-lage', 'unten');
+
+    Object.assign(masse.fenster, { top: 300, bottom: 700 });
+    Object.assign(masse.kreuz, { top: 310, bottom: 350 });
+    vor(50);
+    expect(wurzel()).toHaveAttribute('data-lage', 'oben');
+  });
+
+  test('passt sie nur knapp daneben, steht sie am Rand des Bildschirms und liegt noch nicht auf dem Fenster', () => {
+    // Unter dem Rahmen bleiben 146: Die Karte (120) braucht bequem 152, knapp 142
+    Object.assign(masse.fenster, { top: 100, bottom: 614 });
+    Object.assign(masse.kreuz, { top: 110, bottom: 150 });
+    oeffneMitFenster([FENSTER]);
+    expect(wurzel()).toHaveAttribute('data-lage', 'unten');
+
+    // Dasselbe über dem Fenster
+    Object.assign(masse.fenster, { top: 154, bottom: 700 });
+    Object.assign(masse.kreuz, { top: 164, bottom: 204 });
+    vor(50);
+    expect(wurzel()).toHaveAttribute('data-lage', 'oben');
+  });
+
+  test('füllt das Fenster den Bildschirm, steht die Karte am Rand gegenüber dem Kreuz, nie auf ihm und nicht mitten im Fenster', () => {
+    Object.assign(masse.fenster, { top: 60, bottom: 720 });
+    Object.assign(masse.kreuz, { top: 70, bottom: 110 });
+    oeffneMitFenster([FENSTER]);
+    expect(wurzel()).toHaveAttribute('data-lage', 'unten');
+
+    // Ein Fenster, das unten schließt
+    Object.assign(masse.kreuz, { top: 670, bottom: 710 });
+    vor(50);
+    expect(wurzel()).toHaveAttribute('data-lage', 'oben');
+  });
+
+  describe('ein Fenster in seinem Grund (DialogHuelle) macht der Karte Platz', () => {
+    // Der Platz hängt am Satz der Karte: Es gibt ihn ein Bild, nachdem React sie gezeichnet hat
+    const oeffneMitGrund = (schritte, props) => {
+      const ansicht = oeffneMitFenster(schritte, { mitGrund: true, ...props });
+      vor(50);
+      return ansicht;
+    };
+    // Wie in der App: Mit ihrem Ende verschwindet die Einführung, das Fenster bleibt offen
+    function Ansicht() {
+      const [laeuft, setLaeuft] = useState(true);
+      return (
+        <>
+          <Fenster mitGrund />
+          {laeuft && <SeitenEinfuehrung schritte={[FENSTER]} onEnde={(wie) => { onEnde(wie); setLaeuft(false); }} />}
+        </>
+      );
+    }
+    const oeffneWieInDerApp = () => {
+      renderWithProviders(<Ansicht />);
+      vor(50);
+      vor(50);
+    };
+
+    test('am Grund stehen Attribut und Maß: so viel, dass die Karte (120) mit Abstand unter dem Rahmen steht', () => {
+      oeffneMitGrund([FENSTER]);
+      expect(grund()).toHaveAttribute('data-einfuehrung-platz');
+      // Karte 120, darüber und darunter je 16, dazu der Rand des Rahmens (8)
+      expect(platz()).toBe('160px');
+    });
+
+    test('das Maß hängt am Satz: Wird die Karte höher, wächst der Platz mit', () => {
+      oeffneMitGrund([FENSTER]);
+      hoehe.mockReturnValue(142);
+      vor(50);
+      expect(platz()).toBe('182px');
+    });
+
+    test('öffnet der Handgriff das Fenster des nächsten Schritts, macht es gleich Platz: erst geschätzt, dann genau nach seinem Satz', () => {
+      oeffneMitGrund([TIPPEN, FENSTER], { zuerstZu: true });
+
+      // Der Tipp öffnet das Fenster. Die Karte zeigt noch den ersten Satz: Ihre Höhe (120) ist die Schätzung
+      fireEvent.click(screen.getByRole('button', { name: 'Neue Rezepte' }));
+      act(() => oeffneFenster());
+      vor(50);
+      expect(karte()).toHaveTextContent('Schritt 1 von 2');
+      expect(platz()).toBe('160px');
+
+      // Der zweite Satz ist länger. Die Schätzung bleibt, bis die Karte ihn zeigt: Das Fenster rückt höchstens einmal nach
+      hoehe.mockReturnValue(142);
+      vor(450);
+      expect(karte()).toHaveTextContent('Schritt 2 von 2');
+      expect(platz()).toBe('160px');
+      expect(wurzel()).toHaveAttribute('data-blende', 'zu');
+
+      vor(50);
+      expect(platz()).toBe('182px');
+      expect(wurzel()).toHaveAttribute('data-blende', 'auf');
+    });
+
+    test('das nächste Fenster macht seinen eigenen Platz, auch wenn die Karte dort gleich hoch ist', () => {
+      oeffneMitGrund([FENSTER, FENSTER]);
+      const erstes = grund();
+      fireEvent.click(screen.getByRole('button', { name: 'Fenster schließen' }));
+      expect(grund()).toBeNull();
+
+      act(() => oeffneFenster());
+      vor(400);
+      expect(karte()).toHaveTextContent('Schritt 2 von 2');
+      vor(50);
+      expect(grund()).not.toBe(erstes);
+      expect(platz()).toBe('160px');
+    });
+
+    test('steht das Fenster des nächsten Schritts nicht da, bleibt alles, wie es ist', () => {
+      oeffneMitGrund([TIPPEN, FENSTER], { zuerstZu: true });
+      fireEvent.click(screen.getByRole('button', { name: 'Neue Rezepte' }));
+      vor(300);
+      expect(grund()).toBeNull();
+      expect(document.querySelector('[data-einfuehrung-platz]')).toBeNull();
+    });
+
+    test('die Karte steht dann unter dem Fenster, auch wenn dort einen Bruchteil weniger frei ist, als sie braucht', () => {
+      // Das Fenster endet 160 über dem unteren Rand (768): Unter dem Rahmen bleiben 152, so viel braucht die Karte bequem. Auf
+      // einem Bildschirm mit krummen Maßen fehlt davon ein Bruchteil; über dem Fenster wäre reichlich Platz
+      Object.assign(masse.fenster, { top: 300, bottom: 608.3 });
+      Object.assign(masse.kreuz, { top: 310, bottom: 350 });
+      oeffneMitGrund([FENSTER]);
+      expect(wurzel()).toHaveAttribute('data-lage', 'unten');
+    });
+
+    test('der Platz bleibt, solange das Fenster nach dem Tipp noch dasteht: Es spränge sonst, während es ausblendet', () => {
+      const { unmount } = oeffneMitGrund([FENSTER, TIPPEN], { bleibt: true });
+      fireEvent.click(screen.getByRole('button', { name: 'Fenster schließen' }));
+      vor(300);
+      expect(grund()).toHaveAttribute('data-einfuehrung-platz');
+
+      // Mit der Einführung endet er
+      const nochDa = grund();
+      unmount();
+      expect(nochDa).not.toHaveAttribute('data-einfuehrung-platz');
+      expect(nochDa.style.getPropertyValue('--einfuehrung-platz')).toBe('');
+    });
+
+    test('wer „Überspringen“ tippt, solange das Fenster offen ist, bekommt es zurück, wie es war', () => {
+      oeffneWieInDerApp();
+      expect(platz()).toBe('160px');
+
+      fireEvent.click(screen.getByRole('button', { name: 'Überspringen' }));
+      expect(onEnde).toHaveBeenCalledWith('uebersprungen');
+      expect(wurzel()).toBeNull();
+      expect(grund()).not.toHaveAttribute('data-einfuehrung-platz');
+      expect(platz()).toBe('');
+    });
+
+    test('ohne Ring macht ein Fenster keinen Platz: Dann ist ein Knopf darin die Stelle, und die Karte steht neben ihm', () => {
+      oeffneMitGrund([{ ...FENSTER, ring: false }]);
+      expect(wurzel()).toHaveAttribute('data-stelle', 'ja');
+      expect(grund()).not.toHaveAttribute('data-einfuehrung-platz');
+    });
+
+    test('am Grund steht das Attribut leer: Daran hängt der Platz unter dem Fenster (SeitenEinfuehrung.css)', () => {
+      oeffneMitGrund([FENSTER]);
+      expect(grund().getAttribute('data-einfuehrung-platz')).toBe('');
+    });
+
+    describe('auf einem niedrigen Bildschirm (ein Handy quer)', () => {
+      let vorher;
+      beforeEach(() => {
+        vorher = window.innerHeight;
+        window.innerHeight = 400;
+      });
+      afterEach(() => {
+        window.innerHeight = vorher;
+      });
+
+      test('macht das Fenster keinen Platz, ihm bliebe zu wenig Höhe; im Bild bleibt es trotzdem (`ohne`)', () => {
+        oeffneMitGrund([FENSTER]);
+        expect(wurzel()).toHaveAttribute('data-stelle', 'ja');
+        expect(grund()).toHaveAttribute('data-einfuehrung-platz', 'ohne');
+        expect(platz()).toBe('0px');
+      });
+
+      test('wird der Bildschirm wieder hoch (das Handy steht wieder aufrecht), macht das Fenster Platz', () => {
+        oeffneMitGrund([FENSTER]);
+        window.innerHeight = vorher;
+        vor(50);
+        expect(grund().getAttribute('data-einfuehrung-platz')).toBe('');
+        expect(platz()).toBe('160px');
+      });
+
+      test('nach „Überspringen“ ist das Fenster wieder, wie die App es zeigt', () => {
+        oeffneWieInDerApp();
+        expect(grund()).toHaveAttribute('data-einfuehrung-platz', 'ohne');
+        fireEvent.click(screen.getByRole('button', { name: 'Überspringen' }));
+        expect(wurzel()).toBeNull();
+        expect(grund()).not.toHaveAttribute('data-einfuehrung-platz');
+        expect(platz()).toBe('');
+      });
+    });
+
+    test('wird der Bildschirm niedrig, während das Fenster dasteht (das Handy wird gedreht), bleibt es im Bild, ohne Platz', () => {
+      const vorher = window.innerHeight;
+      oeffneMitGrund([FENSTER]);
+      expect(platz()).toBe('160px');
+      window.innerHeight = 400;
+      vor(50);
+      expect(grund()).toHaveAttribute('data-einfuehrung-platz', 'ohne');
+      window.innerHeight = vorher;
+    });
+  });
+
+  test('steht das Fenster schon, sein Kreuz aber noch nicht, wartet der Schritt darauf', () => {
+    let kreuzDa = false;
+    oeffneMitFenster([{ ...FENSTER, bedienbar: () => (kreuzDa ? document.getElementById('kreuz') : null) }]);
+    expect(wurzel()).toHaveAttribute('data-stelle', 'nein');
+
+    kreuzDa = true;
+    vor(50);
+    expect(wurzel()).toHaveAttribute('data-stelle', 'ja');
+    fireEvent.click(screen.getByRole('button', { name: 'Fenster schließen' }));
+    expect(geklickt).toHaveBeenCalledWith('kreuz');
+  });
+
+  test('zeichnet das Fenster sein Kreuz neu, findet der Schritt es wieder', () => {
+    oeffneMitFenster([FENSTER, TIPPEN]);
+    const altes = document.getElementById('kreuz');
+    act(() => zeichneKreuzNeu());
+    expect(document.getElementById('kreuz')).not.toBe(altes);
+    vor(50);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Fenster schließen' }));
+    expect(geklickt).toHaveBeenCalledWith('kreuz');
+    vor(300);
+    expect(karte()).toHaveTextContent('Schritt 2 von 2');
+  });
+
+  test('schließt das Fenster mit einer Bewegung, blendet der Rahmen trotzdem gleich aus', () => {
+    oeffneMitFenster([FENSTER, TIPPEN], { bleibt: true });
+    fireEvent.click(screen.getByRole('button', { name: 'Fenster schließen' }));
+    expect(document.getElementById('fenster')).not.toBeNull();
+    vor(50);
+    expect(wurzel()).toHaveAttribute('data-blende', 'zu');
   });
 });
 
