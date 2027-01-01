@@ -145,7 +145,8 @@ ihn übermittelt hat; nachprüfen lässt er sich von hier aus nicht.
     Bild einer Lupe.
   - „Variante B“ ist als der zweite Vorschlag verstanden. Sein Rahmen ist derselbe wie in Vorschlag 1. Eingebaut ist
     der Rahmen; die Vergrößerung ist im Entwurf nur ein Schalter (aus), weil er „Rahmen“ schrieb und nicht „Lupe“.
-  - „Temporär“: Die Hervorhebung steht, bis der Anwender die Stelle bedient hat, und wandert dann zur nächsten.
+  - „Temporär“: Die Hervorhebung steht, bis der Anwender die Stelle bedient hat, und blendet dann zur nächsten über
+    (R10).
   - Die App zeichnet den Grund hinter jedem Fenster ebenfalls weich (`src/components/DialogGrund.css`). Der Rahmen
     unterscheidet die Einführung davon; den Einwand hat Claude genannt, gewählt hat er trotzdem so.
 - **Umgesetzt**: `src/components/einfuehrung/SeitenEinfuehrung.css` (Farben in `src/tokens.css`:
@@ -182,7 +183,7 @@ ihn übermittelt hat; nachprüfen lässt er sich von hier aus nicht.
     säße fest, wer die Einführung nicht will oder bei wem ein Schritt nicht gelingt.
   - „Noch nie gesehen“ gilt je Mitglied und Seite, nicht je Gerät (Feld im Profil); seit dem 01.01.2027 je Folge
     der Seite (R8). Gesehen ist sie, wenn das Mitglied sie beendet oder überspringt; bricht es mittendrin ab,
-    beginnt sie beim nächsten Öffnen von vorn. Zum Testen lässt sich das für das eigene Konto abstellen (R9).
+    beginnt sie beim nächsten Öffnen von vorn. Zum Testen lässt es sich für das eigene Konto zurücksetzen (R9).
   - „Funktionen nach Berechtigungen“ ist doppelt gelesen: Die Einführung erscheint nur mit der Berechtigung
     „Onboarding-Testmodus“, und einen Schritt, dessen Funktion die Rolle nicht hat (Sortier-Karussell) oder für den
     etwas fehlt (keine eigene Liste, keine Kulinarik-Filter), lässt sie aus.
@@ -293,40 +294,69 @@ ihn übermittelt hat; nachprüfen lässt er sich von hier aus nicht.
   noch nicht gesehen hat; „gesehen“ steht je Folge am Profil (`einfuehrungenGesehen`). Wie eine Folge für eine neue
   Funktion entsteht: `SKILL.md`, „Zwei Arten von „Video““.
 - **Prüfen**: In der laufenden App mit eingeschaltetem Testmodus, am Handy. Mit einem Konto, das die Seite kennt:
-  Beim Öffnen der Seite erscheint nur die neue Folge. Nach „Einführungen für mich wieder zeigen“ (so sieht es ein
-  neues Mitglied): erst die Folge der Seite, danach die neue. Nach dem Ende oder nach „Überspringen“ kommt keine
+  Beim Öffnen der Seite erscheint nur die neue Folge. Nach „Intro erneut anzeigen“ (R9; so sieht es ein neues
+  Mitglied): erst die Folge der Seite, danach die neue. Nach dem Ende oder nach „Überspringen“ kommt keine
   von beiden wieder, auch nicht nach dem Neuladen.
 
-### R9 · Zum Testen: ein Schalter am eigenen Konto, mit dem keine Einführung als gesehen gilt
+### R9 · Zum Testen: Der Knopf „Intro erneut anzeigen“ setzt zurück, was als gesehen gilt
 
-- **Wunsch** (01.01.2027): „Um die Onboarding Videos besser testen zu können benötige ich am Anwender eine
-  Einstellung, die bewirkt, dass die Videos nie als bereits gesehen gewertet werden. Diese Einstellung kann für
-  Moderatoren und Admins gerne in den persönlichen Einstellungen erfolgen“
-- **Heißt**: In den persönlichen Daten haben Admins und Moderatoren den Schalter „Einführungen immer zeigen“.
-  Solange er an ist, gilt für dieses Konto keine Einführung als gesehen: Jede erscheint wieder, sobald ihre Seite
-  erneut geöffnet wird.
+- **Wunsch** (01.01.2027, geändert am selben Tag): „Korrektur: das Boolean "Einführungen immer zeigen" soll entfernt
+  werden. Dafür soll ein Button "Intro erneut anzeigen" alle gesehen Flags an den einzelnen Videos zurücksetzen, so
+  dass beim nächsten Öffnen einer Page die Videos wieder alle angezeigt werden.“
+  Früherer Wortlaut, am Morgen desselben Tages: „Um die Onboarding Videos besser testen zu können benötige ich am
+  Anwender eine Einstellung, die bewirkt, dass die Videos nie als bereits gesehen gewertet werden. Diese Einstellung
+  kann für Moderatoren und Admins gerne in den persönlichen Einstellungen erfolgen“. Daraus war der Schalter
+  „Einführungen immer zeigen“ geworden (PR #4099, wenige Stunden in der App); er ist wieder entfernt.
+- **Heißt**: In den persönlichen Daten steht der Knopf „Intro erneut anzeigen“. Er vergisst für das eigene Konto,
+  welche Einführungen schon gesehen sind: Jede erscheint beim nächsten Öffnen ihrer Seite wieder, einmal, und gilt
+  danach wieder als gesehen. Einen Zustand „nie gesehen“, der bleibt, gibt es nicht mehr.
 - **Deutung**:
-  - „Am Anwender“: am eigenen Konto, gespeichert am Profil, gilt also auf jedem Gerät. Jeder stellt es für sich
-    selbst ein, kein Admin für andere.
-  - „Für Moderatoren und Admins“: Nur diese beiden Rollen sehen den Schalter, und nur bei ihnen wirkt er. Wer die
-    Rolle wechselt, käme an den Schalter nicht mehr heran; deshalb wirkt er dann auch nicht mehr.
-  - „Nie als bereits gesehen gewertet“: Mit dem Schalter merkt sich die App nichts und beachtet nicht, was vorher
-    gemerkt war. Im Kreis läuft eine Einführung trotzdem nicht: Nach ihrem Ende oder nach „Überspringen“ kommt sie
-    erst wieder, wenn die Seite verlassen und erneut geöffnet ist. Hat die Seite mehrere Folgen (R8), laufen erst
-    alle, dann beginnt es von vorn.
-  - Der Schalter ersetzt nichts aus R5: Testmodus (Einstellungen › Allgemein), Berechtigung der Rolle und „nur am
-    Handy“ gelten weiter. Moderatoren haben die Berechtigung in der Vorgabe nicht.
-  - Ist der Schalter wieder aus, gilt, was vorher gemerkt war. Was währenddessen lief, zählt nicht.
-- **Umgesetzt**: Schalter in `src/components/PersonalDataPage.js` (Abschnitt „Einstellungen“), Feld
-  `einfuehrungenImmerZeigen` am Profil (`firestore.rules`, Positivliste des eigenen Profils). Wer ihn bekommt und
-  bei wem er wirkt, sagt `darfEinfuehrungenTesten` in `src/utils/userManagement.js`;
-  `src/app/useSeitenEinfuehrung.js` wertet mit ihm nur, was seit dem Öffnen der Seite schon lief. Einstellungen ›
-  Allgemein weist im Abschnitt „Onboarding“ auf den Schalter hin.
-- **Prüfen**: In der laufenden App am Handy, Testmodus an, als Admin oder Moderator mit der Berechtigung: Schalter
-  an, eine Seite mit Einführung öffnen, die Einführung beenden, die Seite verlassen und wieder öffnen: Sie
-  erscheint erneut, auch nach dem Neuladen. Am Profil ändert sich dabei nichts an `einfuehrungenGesehen`. Schalter
-  aus: Es gilt wieder, was vorher gesehen war. Mit der Rolle Bearbeiten steht der Schalter nicht in den
-  persönlichen Daten.
+  - Der Knopf steht, wo der Schalter stand, und für dieselben Rollen: Admins und Moderatoren. Sein Satz nennt keine
+    Rollen; „Korrektur“ ist als Änderung an der Einstellung aus dem früheren Wunsch gelesen. Die andere Lesart wäre
+    ein Knopf für jedes Mitglied.
+  - „Alle gesehen Flags an den einzelnen Videos“: die Liste am eigenen Profil, je Folge ein Eintrag (R8). Sie wird
+    ganz geleert, nicht je Seite.
+  - Gilt für das eigene Konto und damit auf jedem Gerät. Niemand setzt sie für andere zurück.
+  - Der Knopf ersetzt nichts aus R5: Testmodus (Einstellungen › Allgemein), Berechtigung der Rolle und „nur am
+    Handy“ gelten weiter. Moderatoren haben die Berechtigung in der Vorgabe nicht; ohne sie setzt der Knopf zurück,
+    aber es erscheint keine Einführung.
+  - „Einführungen für mich wieder zeigen“ in Einstellungen › Allgemein (nur Admins) tut dasselbe und ist geblieben:
+    Er hat es nicht genannt.
+- **Umgesetzt**: Knopf in `src/components/PersonalDataPage.js` (Abschnitt „Einstellungen“). Wer ihn bekommt, sagt
+  `darfEinfuehrungenTesten` in `src/utils/userManagement.js`; zurückgesetzt wird mit `vergissEinfuehrungen` am
+  Profil (`einfuehrungenGesehen`). Die Bestätigung steht unter dem Knopf auf der Seite, nicht in der Meldungsleiste
+  der App: Die läge sonst über der Einführung, die nach „Zurück“ gleich beginnt. Das Feld `einfuehrungenImmerZeigen`
+  des Schalters gibt es in App und `firestore.rules` nicht mehr; wo es an einem Profil noch steht, bleibt es stehen
+  und wirkt nicht.
+- **Prüfen**: In der laufenden App am Handy, Testmodus an, als Admin oder Moderator mit der Berechtigung, mit einem
+  Konto, das die Einführungen kennt: In den persönlichen Daten „Intro erneut anzeigen“ antippen, dann eine Seite mit
+  Einführung öffnen: Sie erscheint. Nach ihrem Ende die Seite verlassen und wieder öffnen: Sie erscheint nicht noch
+  einmal. Mit der Rolle Bearbeiten steht der Knopf nicht in den persönlichen Daten.
+
+### R10 · Von einem Schritt zum nächsten blendet die Einführung weich über
+
+- **Wunsch** (01.01.2027): „Der Übergang zwischen den einzelnen Schritten eines Videos ist zu hart, hier soll leicht
+  gefadet werden“
+- **Heißt**: Geht eine Einführung zum nächsten Schritt, springt nichts: Die hervorgehobene Stelle schließt sich
+  weich, Rahmen und Satz blenden aus, und an der nächsten Stelle blendet alles wieder ein.
+- **Deutung**:
+  - „Video“ ist die Einführung in der App (R5), „Schritte“ sind ihre Schritte („Schritt 1 von 5“). Die aufgenommenen
+    Filme sind nicht gemeint.
+  - „Leicht“: kurz, und die Einführung wird dadurch nicht langsamer. Das Ausblenden liegt in der Zeit, in der die
+    erledigte Stelle ohnehin noch stehen bleibt.
+  - Der abgedunkelte, unscharfe Grund (R4) bleibt dabei stehen. Es blenden nur die Stelle, ihr Rahmen und die Karte
+    mit dem Satz.
+  - Bis dahin wanderte der Rahmen in einer Viertelsekunde von einer Stelle zur nächsten, und der Satz wechselte
+    sofort. Jetzt blendet der Rahmen an der alten Stelle aus und an der neuen ein.
+  - Nicht geändert sind der erste Auftritt einer Einführung und ihr Ende: Beides schneidet weiter. Das gilt auch
+    für den Wechsel zwischen zwei Folgen einer Seite (R8), den es noch auf keiner Seite gibt.
+  - Wer am Gerät „Bewegung reduzieren“ eingestellt hat, bekommt wie bisher den Wechsel ohne Blende.
+- **Umgesetzt**: `src/components/einfuehrung/SeitenEinfuehrung.js` (Zustand `data-blende`; `AUSBLENDEN_MS`, 0,2 s)
+  und `SeitenEinfuehrung.css` (`__blende` schließt die Stelle, `__rahmen`; dort steht auch die Dauer des
+  Einblendens, gut 0,25 s).
+- **Prüfen**: In der laufenden App am Handy einen Schritt tun und zusehen: Die Stelle schließt sich weich, Rahmen
+  und Karte verschwinden und erscheinen an der nächsten Stelle weich. Der Grund flackert dabei nicht und wird weder
+  heller noch dunkler. Am Bild: Einzelbilder eines Übergangs im Abstand von rund 50 ms.
 
 ## Ausgangswerte
 

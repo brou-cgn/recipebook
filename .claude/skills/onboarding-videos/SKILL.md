@@ -55,11 +55,11 @@ nach `regeln.md`, die kleinste Änderung, dann zeigen. Anders ist:
   Finger-Tipp auf den nächsten Knopf.
 - **Abgeben**: Bilder der Schritte. Dazu in wenigen Zeilen, welche Handgriffe wirklich etwas ändern (eine Stimme
   im Atelier, ein Rezept in einer Liste) und was nicht geprüft ist (iPhone, Safari).
-- **Der Eigentümer prüft am eigenen Handy.** Damit eine Einführung dabei wiederkommt, stellt er (oder ein
-  Moderator) in den persönlichen Daten „Einführungen immer zeigen“ an (R9): Dann gilt für sein Konto nichts als
-  gesehen, und jede Einführung beginnt bei jedem Öffnen ihrer Seite neu. Sag es ihm bei der Abgabe dazu, und auch,
-  dass das Konto sich damit wie ein neues Mitglied verhält: Ob jemand, der die Seite kennt, nur die neue Folge
-  sieht (R8), zeigt sich nur ohne den Schalter.
+- **Der Eigentümer prüft am eigenen Handy.** Damit eine Einführung dabei wiederkommt, tippt er (oder ein
+  Moderator) in den persönlichen Daten auf „Intro erneut anzeigen“ (R9): Sein Konto vergisst, was es gesehen hat,
+  und jede Einführung erscheint beim nächsten Öffnen ihrer Seite noch einmal. Sag es ihm bei der Abgabe dazu, und
+  auch, dass das Konto sich danach wie ein neues Mitglied verhält: Ob jemand, der die Seite kennt, nur die neue
+  Folge sieht (R8), zeigt sich erst, wenn er die Einführung der Seite nach dem Tipp einmal durchgegangen ist.
 
 ## Bevor du etwas aufnimmst
 
