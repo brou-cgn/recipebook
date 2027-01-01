@@ -131,6 +131,10 @@ ihn übermittelt hat; nachprüfen lässt er sich von hier aus nicht.
   kurze Folge“.
   Am selben Tag zum Kochatelier: drei Wische statt einem, je Richtung einer (ganzer Wortlaut bei R12). Damit nennt er
   zum ersten Mal selbst Schritte dieser Seite; bis dahin waren sie ein Vorschlag von Claude.
+  Am selben Tag, spät am Abend, mit einem Bildschirmfoto des Kochateliers an seinem iPhone (dunkel, der Stapel offen;
+  unten links der runde Knopf mit der Lupe, unten rechts einer mit vier Kacheln): „Es fehlt noch der FAB Button unten
+  rechts. Dieser führt zu den eigenen Kandidaten, die für 7 Tage dort angezeigt werden bevor sie wieder im Stapel
+  landen“
 - **Heißt**: Ein Video erklärt genau eine Seite der App und nur das, was dort zu sehen und zu tun ist. Es führt
   nicht über mehrere Seiten (kein Weg „vom Rezept in den Kochmodus“), und es ist kurz. Für das Kochbuch hat er die
   vier Punkte selbst genannt; sie sind der Inhalt von `kochbuch`. Nennt er für eine Seite nur einen Punkt (im Menü
@@ -184,6 +188,19 @@ ihn übermittelt hat; nachprüfen lässt er sich von hier aus nicht.
     er nicht gewählt; sie bleiben Vorschläge im Fahrplan und werden nicht erneut gefragt, solange er sie nicht nennt.
     „Mein Netzwerk“ hat nur, wem die Funktion freigeschaltet ist: Dafür hat er die eigene Folge gewählt (R8), die
     beiden anderen Kacheln stehen in der Folge der Seite.
+  - „Der FAB Button unten rechts“ im Kochatelier (01.01.2027): gelesen als der runde Knopf „Zum Tagesmenü“. Sein Foto
+    zeigt dort die vier Kacheln; verglichen mit den echten Symbolen der App (`scripts/ladeIcons.js`). „Meine Auswahl“
+    (zwei Zahnräder), die auf dem Handy auch unten rechts steht und in der Einführung schon zwei Schritte hat, zeigt
+    sein Foto nicht: Sein Konto hat die Funktion nicht. Für „Zum Tagesmenü“ gab es keinen Schritt.
+    Der Knopf steht nur in einer Liste mit mehreren Mitgliedern, und erst, wenn es dort einen gemeinsamen Kandidaten
+    gibt, für den man selbst gestimmt hat (`Tagesmenu.js`, `listenRezepte.js`). Ein neues Mitglied hat ihn beim ersten
+    Besuch also nie, und die Übungs-Wische der Einführung legen keinen Kandidaten an. Gelesen deshalb wie das Schloss
+    am Rezept: eine eigene Folge, die beginnt, sobald der Knopf dasteht (Tracker, „Ablaufplan 11“; so stand es schon
+    als Vorschlag im Fahrplan). Die andere Lesart: zwei Schritte in der bestehenden Folge, die dann nur sieht, wer
+    beim ersten Besuch schon Kandidaten hat. Beide Wege stehen im Plan, er wählt.
+    Seine „7 Tage“ sind die Gültigkeit eines Kandidaten aus den Einstellungen (Kochatelier, „Status-Gültigkeitsdauer“);
+    der Code hat dafür keine Vorgabe, die Zahl steht nur in den Einstellungen des echten Projekts. Sein Foto trägt
+    seinen Vornamen und kommt nicht ins Repo.
   - „Links-Swipe“: In der App wischt man die Kachel nach rechts, das Symbol erscheint dann links (`RecipeCard.js`).
     Das Video zeigt, was die App tut, und die Einblendung sagt „nach rechts“.
   - Das Hinzufügen selbst zeigt `kochbuch` nicht, nur den Wisch und das Symbol: Die Wahl der Liste ist ein
