@@ -1,13 +1,16 @@
 ---
 name: onboarding-videos
-description: Erstellt, ändert und prüft die Onboarding- und Erklärvideos von brouBook (Bildschirmaufnahmen der App im Handyformat, ohne Ton, mit Text im Bild, Skripte in `scripts/videos/`) und die geführten Einführungen in der App selbst (Onboarding beim ersten Öffnen einer Seite, `src/components/einfuehrung/`; der Eigentümer nennt auch sie „Video“) und lernt aus jedem Anpassungswunsch des Eigentümers – was er an einem Video ändern will, wird sofort zur Regel für alle weiteren. Nutze diesen Skill IMMER, sobald es um ein Video der App geht – „Onboarding-Video“, „Erklärvideo“, „Clip“, „nimm … auf“, „dreh das neu“, „Drehbuch“, „Einblendung“, „Text im Bild“, ein neues Video zu einer Seite oder Funktion, Neuaufnahmen nach einer Änderung der Oberfläche – und auch bei jeder knappen Rückmeldung zu einem gelieferten Video („der Teilen-Knopf soll …“, „zu schnell“, „das sieht nur ein Admin“, „doch mit Ton“), selbst wenn das Wort Video nicht fällt. Nicht für die Kochschule der App (verlinkte Technik-Videos, `tutorials`) als Programmieraufgabe.
+description: Erstellt, ändert und prüft die Onboarding- und Erklärvideos von brouBook (Bildschirmaufnahmen der App im Handyformat, ohne Ton, mit Text im Bild, Skripte in `scripts/videos/`) und die geführten Einführungen in der App selbst (Onboarding beim ersten Öffnen einer Seite, `src/components/einfuehrung/`; der Eigentümer nennt auch sie „Video“) und lernt aus jedem Anpassungswunsch des Eigentümers – was er an einem Video ändern will, wird sofort zur Regel für alle weiteren. Nutze diesen Skill IMMER, sobald es um ein Video oder eine Einführung der App geht – „Onboarding-Video“, „Onboarding“, „Einführung“, „Intro“, „Anleitung“, „Sequenz“, „Erklärvideo“, „Clip“, „nimm … auf“, „dreh das neu“, „Drehbuch“, „Ablaufplan“, „Einblendung“, „Text im Bild“, ein neues Video zu einer Seite oder Funktion, ein weiterer Schritt in einem bestehenden, ein Fahrplan weiterer Videos, Neuaufnahmen nach einer Änderung der Oberfläche – und auch bei jeder knappen Rückmeldung zu einem gelieferten Video, oft nur ein Bildschirmfoto vom iPhone mit einem Satz („der Teilen-Knopf soll …“, „zu schnell“, „das sieht nur ein Admin“, „zeige hier das Modal“, „doch mit Ton“), selbst wenn das Wort Video nicht fällt. Nicht für die Kochschule der App (verlinkte Technik-Videos, `tutorials`) als Programmieraufgabe.
 ---
 
 # Onboarding-Videos
 
 ## Worum es geht
 
-Die Videos entstehen per Skript, nicht von Hand: Die echte App läuft lokal gegen die Firebase-Emulatoren, ein
+„Video“ heißt beim Eigentümer heute fast immer: eine geführte Einführung in der App selbst (nächster Abschnitt).
+Daneben gibt es aufgenommene Filme. Für beide gelten dieselben Regeln (`regeln.md`) und dasselbe Lernen.
+
+Die Filme entstehen per Skript, nicht von Hand: Die echte App läuft lokal gegen die Firebase-Emulatoren, ein
 Drehbuch je Video steuert Finger und Einblendungen, ein Befehl nimmt auf und schneidet. Eine Aufnahme kostet
 deshalb rund zwei Minuten je Video. Daraus folgt die Arbeitsweise bei Anpassungen: einen Wunsch umsetzen und das
 Ergebnis zeigen, statt ihn lange zu besprechen. Ein neuer Ablauf beginnt dagegen mit einem Plan, den der Eigentümer
@@ -27,53 +30,51 @@ wichtigste Teil der Arbeit.
 Seit dem 31.12.2026 (`regeln.md`, R5) ist das Onboarding eine **Einführung in der App selbst**: Öffnet ein Mitglied
 eine Seite zum ersten Mal, führt sie es Schritt für Schritt durch die echte Seite, und es tippt und wischt selbst.
 Der Eigentümer nennt auch sie „Video“. Sagt er „das Video der Festtafel“, meint er im Zweifel die Einführung.
-Aufgenommene Filme (der Rest dieser Datei) entstehen nur noch, wenn er sie ausdrücklich verlangt (Tracker, Frage 9).
+Aufgenommene Filme (unten, ab „Filme: wo was liegt“) entstehen nur noch, wenn er sie ausdrücklich verlangt (Tracker,
+Frage 9).
 
 Für die Einführungen gilt dasselbe Lernen wie für die Filme („Aus Anpassungswünschen lernen“): Wortlaut und Deutung
-nach `regeln.md`, die kleinste Änderung, dann zeigen. Anders ist:
+nach `regeln.md`, die kleinste Änderung, dann zeigen. Wie eine Einführung entsteht, wo ihr Code liegt und woran du
+sie prüfst, steht in „Eine Einführung bauen“.
 
-- **Wo**: `src/components/einfuehrung/`, je Seite eine Datei mit ihren Schritten, Vorgaben der Sätze in
-  `src/i18n/texte/einfuehrung.js` (Deutsch, Englisch, Französisch). Was ein Schritt angeben kann, steht am Kopf von
-  `SeitenEinfuehrung.js`. Welche Schritte jede Seite hat, wer sie genannt hat und was eine neue Seite braucht, steht
-  im Tracker, Abschnitt „Einführung in der App“.
-- **Sätze** ändert der Eigentümer selbst (Einstellungen › Allgemein, R6). Eine andere Vorgabe oder eine andere Folge
-  von Stellen ist eine Änderung am Code.
-- **Neue Funktion auf einer Seite, die schon eine Einführung hat** (R8): Sie bekommt eine eigene Folge, ihre
-  Schritte kommen nicht in die bestehende. Dort sähe sie nie, wer die Seite schon kennt; mit einer eigenen Folge
-  sieht er nur sie, und wer neu ist, beide nacheinander. Die Schritte stehen in der Datei der Seite unter `folgen`
-  (Name `<seite>-<funktion>`), derselbe Name in `folgen.js`, dazu die Sätze und der Name in `EINFUEHRUNG_SEITEN` der
-  Sichtprüfung. Hängt die Funktion an einer Berechtigung, trägt jeder ihrer Schritte `wenn`. Lass die Folge auf der
-  Seite enden: Führt ihr letzter Handgriff weg, beginnt eine spätere Folge erst beim Zurückkommen. Ein Name bleibt
-  für immer und wird nie neu vergeben, er steht an den Profilen. Eine Funktion auf einer neuen Seite bekommt die
-  Einführung dieser Seite. Mehr dazu im Tracker, „Folgen je Seite“.
-- **Führt ein Handgriff aus der App hinaus** (R11), zeigt die Einführung vorher an Bildschirmfotos des Eigentümers,
-  was dort kommt: Schritte mit `bild`, erste Einführung damit ist die am Menü oben rechts (`menue.js`). Die Fotos
-  kommen von ihm; du kannst sie nicht aufnehmen. Sieh jedes an, bevor es ins Repo geht, und öffne oder lege keines
-  ab, das einen Schlüssel, einen Namen oder eine Adresse zeigt. Wie ein Foto eingebaut wird, steht im Tracker
-  („Neue Fotos einbauen“).
-- **Es ist Code der App**: Es gelten die Projektregeln aus `AGENTS.md` (Texte über `src/i18n`, Tokens, Tests, Lint,
-  knip), und es wirkt erst nach Merge und Deploy. Bis er sie freigibt, bleibt jede Einführung hinter
-  Onboarding-Testmodus und Berechtigung.
-- **Prüfen**: an der laufenden App im Handyformat gegen die Emulatoren, nicht am Film. Jeden Schritt selbst gehen,
-  auch: Ein Tipp neben die Stelle bewirkt nichts. Dazu die Bildschirme `<seite>-einfuehrung-<schritt>` mit
-  `scripts/screenshots/run.sh` fotografieren und ansehen (`SEITEN_EINFUEHRUNGEN` in
-  `scripts/screenshots/capture.js`). Ein Probe-Tipp gehört nicht knapp neben „Überspringen“: Der Browser zieht einen
-  Finger-Tipp auf den nächsten Knopf. Geh die Schritte auch im Format eines kleinen Handys (iPhone SE): Steht die
-  Stelle in einem Menü oder einer Liste, die über der Seite liegt, ragt der Rahmen sonst über deren Kanten, oder
-  die Liste schneidet die Stelle an (dafür nennt der Schritt sie mit `innerhalb`). Geh sie auch in den Rollen, die
-  Mitglieder wirklich haben, und an einem fremden Rezept oder Menü, nicht nur als Admin am eigenen der Testdaten:
-  Dort fehlen Knöpfe, eine Folge endet an einem anderen Schritt (dessen Satz dann das Ende ansagen muss, R12), und
-  ein echter Handgriff kann an den Rechten scheitern. An der Rezeptansicht fiel so erst beim Prüfen auf, dass für
-  die Rolle „Lesen“ der Schritt „Teilen“ der letzte ist.
-- **Abgeben**: Bilder der Schritte. Dazu in wenigen Zeilen, welche Handgriffe wirklich etwas ändern (eine Stimme
-  im Atelier, ein Rezept in einer Liste) und was nicht geprüft ist (iPhone, Safari).
-- **Der Eigentümer prüft am eigenen Handy.** Damit eine Einführung dabei wiederkommt, tippt er (oder ein
-  Moderator) in den persönlichen Daten auf „Intro erneut anzeigen“ (R9): Sein Konto vergisst, was es gesehen hat,
-  und jede Einführung erscheint beim nächsten Öffnen ihrer Seite noch einmal. Sag es ihm bei der Abgabe dazu, und
-  auch, dass das Konto sich danach wie ein neues Mitglied verhält: Ob jemand, der die Seite kennt, nur die neue
-  Folge sieht (R8), zeigt sich erst, wenn er die Einführung der Seite nach dem Tipp einmal durchgegangen ist.
-  Hängt eine Einführung an seinem Konto (die am Menü erscheint nur ohne Kurzbefehl-Schlüssel), sag ihm auch, was
-  er dafür vorher tun muss.
+**Seine Wörter.** Er benennt Seiten und Dinge anders als die App. Was bisher vorkam (Wortlaute in `regeln.md`):
+
+| Er sagt | Gemeint ist |
+|---|---|
+| Video, Onboarding-Video, Anleitung, Intro, Sequenz | die Einführung in der App, genauer eine ihrer Folgen (R5, R8) |
+| „im bestehenden Video“, „um einen Schritt ergänzen“ | ein weiterer Schritt in der Folge, die die Seite schon hat |
+| Startseite | die Küche |
+| Rezeptübersicht | das Kochbuch |
+| Rezeptdetailansicht | die Rezeptansicht |
+| Menüübersicht | die Festtafel |
+| Menüdetailansicht | das geöffnete Menü der Festtafel (Menüansicht) |
+| Chefkochseite | „Chefkoch & mehr“ |
+| 3-Strich-Menü | das Menü oben rechts |
+| Kochideenkarussell | das Karussell „Meine Kochideen“ der Küche |
+| Page | eine Seite der App |
+| Modal | ein Fenster der App |
+| Longpress | langes Drücken |
+| Select-Antwort | eine Auswahlfrage zum Antippen (Werkzeug AskUserQuestion) |
+
+Nennt er eine Stelle an einer Seite, die sie nicht hat, such, wo es sie gibt, und lies seinen Satz dafür. Am
+01.01.2027 schrieb er „Suchfilterbutton in Rezeptdetailansicht“; einen Such-Knopf hat nur das Kochbuch. Im
+Ablaufplan steht dann, wie du es gelesen hast, und er bestätigt es mit der Freigabe.
+
+## Bevor du anfängst
+
+1. `regeln.md` ganz lesen. Sie gilt für jede Einführung und jedes Video, auch für eins, das nur neu aufgenommen
+   wird. Am Anfang nennt sie die beiden Regeln aus `AGENTS.md`.
+2. Den Tracker `docs/vorhaben/onboarding-videos.md` lesen. Er ist lang und öffnet sich nicht in einem Zug;
+   `grep -n '^#\|^\*\*' docs/vorhaben/onboarding-videos.md` zeigt seine Gliederung. Immer lesen: den Stand am Kopf,
+   „Entschieden“, im Abschnitt „Einführung in der App“ die Tabelle der Seiten und „Was die Einführungen nach sich
+   ziehen“, den „Fahrplan“ und die offenen Fragen. Die Ablaufpläne und „Geprüft an …“ nur für die Seite, an der du
+   arbeitest.
+3. Den Stand von `main` holen und den eigenen Zweig daraufsetzen, bevor du baust. An den Einführungen arbeiten oft
+   mehrere Sitzungen am selben Tag, und Regeln wie Bausteine der einen fehlen der anderen, bis sie gemergt sind. Am
+   01.01.2027 entstand die Menüansicht so noch mit der früheren Form des Fensters, während eine andere Sitzung
+   diese Form nach seinem Wunsch umbaute (R12); es brauchte einen Nachzug.
+4. Bei Bedarf die Technik: `docs/setup/screenshots.md` (Sichtprüfung: die Bilder der Schritte) und
+   `docs/setup/videos.md` (Filme: Voraussetzungen, Befehl, Aufbau eines Drehbuchs, Fallen).
 
 ## Erst der Ablaufplan, dann bauen
 
@@ -94,6 +95,10 @@ etc., die du erklären würdest, und ich bestätige dir dann, was davon relevant
 dem Bestätigten. Eine Stelle, die er im fertigen Plan streicht, hat dich einen Satz gekostet; eine, die er im Plan
 vermisst, einen zweiten Plan.
 
+- Der Fahrplan im Tracker (Abschnitt „Fahrplan“) nennt je Seite die Stellen, die am Code gefunden sind, und Claudes
+  Empfehlung dazu. Er ist der Ausgangspunkt der Auswahl, nicht die Auswahl: Gelesen ist er am Code, nicht an der
+  laufenden App, und er altert mit jeder Änderung der Oberfläche. Was du an der Seite anders findest, trägst du
+  dort nach.
 - Sieh dir die Seite vorher an, im Code und an der laufenden App im Handyformat, in der Rolle Edit (`regeln.md`,
   R1): was dort steht, was ein Tipp wirklich bewirkt (speichert er etwas, kostet er einen KI-Aufruf, verlässt er die
   Seite; auch was er nebenbei schreibt: Jede geöffnete Einkaufsliste trägt fehlende Umrechnungen in die
@@ -107,7 +112,8 @@ vermisst, einen zweiten Plan.
   so markiert, dann die weiteren. Jede Antwort nennt die Stelle, wie sie in der App heißt, und was ihr Tipp bewirkt.
   Ein Aufruf fasst vier Fragen mit je vier Antworten.
 - Sag dazu, was du nicht vorschlägst und warum. Eine Einführung bleibt kurz (R3): Wählt er viele Stellen, nennst du
-  ihm im Plan, wie lang sie damit wird.
+  ihm im Plan, wie lang sie damit wird (ein Knopf, der ein Fenster öffnet, braucht zwei Schritte) und ob die Seite
+  damit mehr als eine Folge braucht („Eine Einführung bauen“, „Ein Schritt mehr oder eine eigene Folge“).
 - Stellen und seine Auswahl stehen im Tracker, mit Datum.
 
 Der Plan steht in deiner Antwort und im Tracker, dort mit dem Stand „zur Freigabe vorgelegt am …“, später
@@ -115,7 +121,11 @@ Der Plan steht in deiner Antwort und im Tracker, dort mit dem Stand „zur Freig
 
 - **Beginn**: wodurch es startet und wer es sieht (Gerät, Rolle, was sonst erfüllt sein muss).
 - **Je Schritt**: was hervorgehoben ist, der Satz im Wortlaut, was das Mitglied tut, und was sein Handgriff
-  wirklich bewirkt (was gespeichert wird, ob er die Seite oder die App verlässt).
+  wirklich bewirkt (was gespeichert wird, ob er die Seite oder die App verlässt). Bei einer Einführung dazu die Art
+  des Tipps: echt, das Fenster öffnet sich echt, oder der Tipp zählt nur („Eine Einführung bauen“, „Welcher Tipp
+  ist echt“).
+- **Wer was sieht**: welche Schritte je nach Rolle, Funktions-Schalter oder Daten fehlen und an welchem Schritt die
+  Folge dann endet.
 - **Ende**: wodurch es endet und was dann dasteht.
 - **Zur Entscheidung**: wo sein Wunsch zwei Lesarten hat oder du etwas annehmen musstest, beide Wege mit ihrer
   Folge und deiner Empfehlung. Höchstens drei Punkte.
@@ -134,17 +144,160 @@ Deutung (Claude, 01.01.2027; er hat sie nicht bestätigt): Keinen Plan braucht, 
 er selbst schon festgelegt hat, etwa ein Satz, den er vorgibt, Aussehen, Tempo, ein Fehler. Das setzt du wie bisher
 gleich um („Aus Anpassungswünschen lernen“). Die andere Lesart wäre ein Plan vor jeder Änderung an einem Video.
 
-## Bevor du etwas aufnimmst
+## Eine Einführung bauen
 
-1. `regeln.md` ganz lesen. Sie gilt für jedes Video, auch für eins, das nur neu aufgenommen wird. Am Anfang nennt
-   sie die beiden Regeln aus `AGENTS.md`.
-2. Den Tracker `docs/vorhaben/onboarding-videos.md` lesen: welche Videos es gibt, wie weit sie sind, welche Fragen
-   an den Eigentümer offen sind.
-3. Bei Bedarf die Technik: `docs/setup/videos.md` (Voraussetzungen, Befehl, Aufbau eines Drehbuchs, Fallen).
+Gebaut wird nach dem freigegebenen Ablaufplan, auf dem Stand von `main`. Eine Einführung bedient nichts selbst und
+kennt keine Daten: Sie findet ihre Stellen über Attribute, die die Seite setzt (`data-einfuehrung`), und liest an
+der Seite ab, dass ein Handgriff getan ist. Was ein Schritt angeben kann, steht am Kopf von `SeitenEinfuehrung.js`.
+Welche Schritte jede Seite hat, wer sie genannt hat und was eine neue Seite braucht, steht im Tracker, Abschnitt
+„Einführung in der App“.
 
-## Wo was liegt
+### Wo was liegt
 
-Alles unter `scripts/videos/`. Die Tabelle erspart die Suche: Fast jeder Wunsch trifft genau eine dieser Stellen.
+Alles unter `src/components/einfuehrung/`, wo kein anderer Ordner dasteht.
+
+| Der Wunsch betrifft … | … dann hier ändern |
+|---|---|
+| welche Stellen eine Seite erklärt, in welcher Reihenfolge, für wen (`wenn`) | `<seite>.js`; die Seite selbst markiert die Stelle mit `data-einfuehrung` |
+| die Vorgabe eines Satzes (Deutsch, Englisch, Französisch) | `src/i18n/texte/einfuehrung.js`. Einen eigenen Satz trägt der Eigentümer selbst ein (Einstellungen › Allgemein, R6) |
+| eine weitere Folge einer Seite und wann sie läuft | `folgen` in `<seite>.js`, derselbe Name in `folgen.js` |
+| eine neue Seite | `seiten.js`, ihre Sätze, und in `src/app/Hauptapp.js`, wann sie offen dasteht |
+| wer eine Einführung bekommt und wann sie als gesehen gilt | `src/app/useSeitenEinfuehrung.js` |
+| Aussehen: Abdunkeln, Rahmen, Ring, Karte mit dem Satz, Blende | `SeitenEinfuehrung.css`, Farben in `src/tokens.css` |
+| Mechanik: wann ein Schritt erscheint, die Stelle mittig holen, Platz für die Karte, Gesten | `SeitenEinfuehrung.js`; was gesperrt ist, `sperre.js` |
+| ein Fenster zeigen und über sein Kreuz schließen | `fenster.js` (`schliesstFenster`) |
+| ein Bildschirmfoto als Schritt | `bild` am Schritt, das Foto in `public/einfuehrung/` (Tracker, „Neue Fotos einbauen“) |
+| die Felder der Sätze in den Einstellungen | entstehen aus `seiten.js` (`src/components/einstellungen/EinfuehrungTexte.js`) |
+| „Intro erneut anzeigen“ | `src/components/PersonalDataPage.js`, `darfEinfuehrungenTesten` in `src/utils/userManagement.js` |
+| die Bilder der Schritte | `scripts/screenshots/capture.js` (`SEITEN_EINFUEHRUNGEN`, `EINFUEHRUNG_SEITEN`) |
+
+### Ein Schritt mehr oder eine eigene Folge
+
+- **Neue Funktion auf einer Seite, die schon eine Einführung hat** (R8): Sie bekommt eine eigene Folge, ihre
+  Schritte kommen nicht in die bestehende. Dort sähe sie nie, wer die Seite schon kennt; mit einer eigenen Folge
+  sieht er nur sie, und wer neu ist, beide nacheinander. Die Schritte stehen in der Datei der Seite unter `folgen`
+  (Name `<seite>-<funktion>`), derselbe Name in `folgen.js`, dazu die Sätze und der Name in `EINFUEHRUNG_SEITEN` der
+  Sichtprüfung. Hängt die Funktion an einer Berechtigung, trägt jeder ihrer Schritte `wenn`. Lass die Folge auf der
+  Seite enden: Führt ihr letzter Handgriff weg, beginnt eine spätere Folge erst beim Zurückkommen. Ein Name bleibt
+  für immer und wird nie neu vergeben, er steht an den Profilen; dort passen höchstens 50 (`firestore.rules`). Eine
+  Funktion auf einer neuen Seite bekommt die Einführung dieser Seite. Mehr dazu im Tracker, „Folgen je Seite“.
+- **Ein Knopf, den es auf der Seite längst gibt und den er nachträglich nennt** (R3): Sein Schritt kommt in die
+  bestehende Folge, an die Stelle, die er im Plan wählt. So hat er es am 01.01.2027 dreimal gesagt („um einen
+  Schritt“, „im bestehenden Video“): für den runden Knopf zum Anlegen in Kochbuch und Festtafel, für das Plus an
+  „Meine Kochideen“ und für das lange Drücken am Such-Knopf. Nenn ihm im Plan, was daraus folgt: Wer die Seite
+  schon kennt, sieht den Schritt nicht mehr; er selbst erst nach „Intro erneut anzeigen“ (R9). Soll ihn jeder
+  sehen, wäre es eine eigene Folge; das ist dann seine Wahl, nicht deine.
+- **Mehr Stellen, als eine kurze Einführung fasst** (R3, R8): auf kurze Folgen verteilen, die an verschiedenen
+  Besuchen laufen. Gewählt hat er das für die Rezeptansicht (neun Stellen, drei Folgen). Eine Stelle, die es nur an
+  manchen Rezepten oder Menüs gibt (das Schloss), bekommt eine Folge, die dort beginnt, wo es sie gibt. Beziffert
+  hat er „kurz“ nicht; gebaut sind Folgen mit einem bis acht Schritten, die meisten mit drei bis sechs.
+
+### Welcher Tipp ist echt (R12)
+
+Für jede Stelle steht im Plan, was ihr Tipp in der Einführung tut. Es gibt drei Arten:
+
+- **Echt**: was auf der Seite bleibt und sich mit einem Tipp zurücknehmen lässt (Favorit, Portionen, sortieren,
+  filtern), und der letzte Handgriff einer Folge, der woandershin führt (der Kochmodus, eine Kachel).
+- **Das Fenster öffnet sich echt**: Der Knopf öffnet sein Fenster wirklich, der nächste Schritt zeigt es und
+  schließt es über sein Kreuz; gespeichert wird dort nichts. Das sind zwei Schritte für eine Stelle. Den zweiten
+  baust du mit `schliesstFenster` (`fenster.js`), nie von Hand: Nur so steht jedes Fenster gleich da, hell und
+  scharf im Rahmen, der Ring am Kreuz, der Satz darunter.
+- **Der Tipp zählt nur** (`ohneWirkung`): wo der echte Tipp etwas veröffentlichte, einen Vorgang begänne (planen,
+  ein Formular), etwas aus der App herausgäbe (Teilen) oder mitten in der Folge von der Seite wegführte. Der Satz
+  sagt, was der Knopf sonst tut, und endet mit „Tippe darauf, und es geht weiter.“, im letzten Schritt mit „Tippe
+  darauf, und die Einführung ist zu Ende.“ Führt der Tipp aus der App hinaus, zeigt die Einführung davor an seinen
+  Bildschirmfotos, was dort kommt (R11, unten).
+
+Gewählt hat er Knopf für Knopf, und zweimal anders als vorgeschlagen: Am Schloss und an „Ablauf planen“ zählt der
+Tipp nur. Wo zwei Arten möglich sind, stellst du sie deshalb im Plan zur Wahl, statt eine zu setzen. Sieh vorher am
+Code nach, was der Tipp nebenbei tut: Ruft er eine KI (am Rezept starten „Passenden Wein finden“ und „Nährwerte
+berechnen“ schon beim ersten Tipp, ohne Rückfrage), schreibt er etwas, verschickt er eine Mail oder Mitteilung,
+öffnet er einen Dialog des Handys? Ein Fenster, das dem Handy gehört (das Auswahlfenster einer Liste, Teilen,
+Drucken, die Kamera), liegt über der Einführung: Sie kann dort nichts hervorheben und nichts sperren, und hier lässt
+es sich nicht prüfen.
+
+### Sätze
+
+- Ein Satz sagt, was zu tun ist und was dann geschieht, in höchstens zwei Zeilen, in der Du-Form.
+- Er nennt kein Symbol, wo sich die Symbole der Knöpfe einrichten lassen („Tippe hier“), und nutzt `{name}`, wo die
+  Beschriftung der Stelle wechselt.
+- Ist ein Schritt je nach Rolle oder Rezept einmal der letzte und einmal nicht, hat er für beide Fälle einen Satz
+  (R12; so „Teilen“ an der Rezeptansicht).
+- Legt ein Knopf gleich in einer bestimmten Liste an, nennt der Satz die Liste, in der das Rezept wirklich landet:
+  am Plus von „Meine Kochideen“ die Inspirationssammlung (seine Wahl vom 01.01.2027).
+- Jede Vorgabe steht in allen drei Sprachen. Einen eigenen Satz trägt er selbst ein (R6); eine andere Vorgabe oder
+  eine andere Folge von Stellen ist eine Änderung am Code.
+
+### Was sonst gilt
+
+- **Führt ein Handgriff aus der App hinaus** (R11), zeigt die Einführung vorher an Bildschirmfotos des Eigentümers,
+  was dort kommt: Schritte mit `bild`, erste Einführung damit ist die am Menü oben rechts (`menue.js`). Die Fotos
+  kommen von ihm; du kannst sie nicht aufnehmen. Sieh jedes an, bevor es ins Repo geht, und öffne oder lege keines
+  ab, das einen Schlüssel, einen Namen oder eine Adresse zeigt. Wie ein Foto eingebaut wird, steht im Tracker
+  („Neue Fotos einbauen“).
+- **Eine Einführung ändert die App nicht.** Was sie an einer Seite oder einem Fenster braucht, gilt nur, solange
+  sie läuft: ein Attribut `data-einfuehrung` zum Finden, und Regeln für ein Fenster nur unter
+  `[data-einfuehrung-platz]`. Fällt beim Bauen ein Fehler der App auf (ein Fenster, das über den Bildschirm
+  hinauswächst; ein Filter, der nicht alles löst), behebst du ihn nicht nebenbei. Du fragst ihn als Auswahl: mit
+  beheben oder als Befund in den Tech-Check. Am 01.01.2027 hat er dreimal so entschieden: „Ja, mit beheben“ (der
+  Filter), „Als Befund eintragen“ (A25) und „Nur in der Einführung“ (M32; dort hatte Claude zwei Fenster schon für
+  die ganze App begrenzt und nahm es zurück). Die allgemeine Fassung ist Claudes Deutung (`regeln.md`, R12).
+- **Es ist Code der App**: Es gelten die Projektregeln aus `AGENTS.md` (Texte über `src/i18n`, Tokens, Tests, Lint,
+  knip), und es wirkt erst nach Merge und Deploy. Bis er sie freigibt, bleibt jede Einführung hinter
+  Onboarding-Testmodus und Berechtigung. Die CI prüft auch, wie viel beim Start der App lädt
+  (`scripts/startBudget.js`; am 01.01.2027 lag `main` 1,7 kB unter der Grenze, und die ersten Einführungen hatten
+  sie gerissen). Von einer neuen Seite lädt am Start deshalb nur, wann sie offen dasteht; Schritte, Sätze und Fotos
+  laden erst mit der Einführung.
+
+### Prüfen
+
+An der laufenden App im Handyformat gegen die Emulatoren, nicht am Film.
+
+- Jeden Schritt selbst gehen, auch: Ein Tipp neben die Stelle bewirkt nichts. Dazu die Bildschirme
+  `<seite>-einfuehrung-<schritt>` mit `scripts/screenshots/run.sh` fotografieren und ansehen
+  (`SEITEN_EINFUEHRUNGEN` in `scripts/screenshots/capture.js`). Ein Probe-Tipp gehört nicht knapp neben
+  „Überspringen“: Der Browser zieht einen Finger-Tipp auf den nächsten Knopf.
+- Am Bild jedes Schritts (R12, R13): Die Stelle steht im mittleren Feld des Bildschirms, der Rahmen ist an allen
+  vier Seiten zu sehen, kein runder Knopf liegt darauf, und die Karte mit dem Satz verdeckt weder die Stelle noch
+  das Kreuz eines Fensters.
+- Geh die Schritte auch im Format eines kleinen Handys (320 × 568): Steht die Stelle in einem Menü oder einer Liste,
+  die über der Seite liegt, ragt der Rahmen sonst über deren Kanten, oder die Liste schneidet die Stelle an (dafür
+  nennt der Schritt sie mit `innerhalb`).
+- Die Testdaten der Sichtprüfung sind der leichte Fall: kurze Titel, je Fenster ein Eintrag. Den schweren baust du
+  für die Probe selbst: ein Rezept, dessen Titel drei Zeilen braucht (dann steht eine Stelle beim Öffnen am unteren
+  Rand, R13), mit fünf Kochtagen und vier Bewertungen (dann wächst ein Fenster über den Bildschirm, R12) und einem
+  verlinkten Rezept (die Einkaufsliste fragt dann zuerst nach den Portionen). Geh ihn in 393 × 793 (sein iPhone, aus
+  seinen Bildschirmfotos abgeleitet), hell und dunkel, und einmal mit „Bewegung reduzieren“.
+- Geh sie auch in den Rollen, die Mitglieder wirklich haben, und an einem fremden Rezept oder Menü, nicht nur als
+  Admin am eigenen der Testdaten: Dort fehlen Knöpfe, eine Folge endet an einem anderen Schritt (dessen Satz dann
+  das Ende ansagen muss, R12), und ein echter Handgriff kann an den Rechten scheitern. An der Rezeptansicht fiel so
+  erst beim Prüfen auf, dass für die Rolle „Lesen“ der Schritt „Teilen“ der letzte ist.
+- Nach einer Änderung an der Mechanik (`SeitenEinfuehrung.js`, `SeitenEinfuehrung.css`, `sperre.js`, `fenster.js`)
+  jede Einführung ansehen, nicht nur die, um die es ging, und `npm run test:ci` ganz laufen lassen. Am 01.01.2027
+  fiel ein Fehler am Menü erst in `Header.test.js` auf; die Tests der Einführungen zeigten ihn nicht. Ein neuer
+  Test der Mechanik taugt erst, wenn er an einem absichtlich eingebauten Fehler scheitert: So fiel auf, dass ein
+  Fenster als Stelle gezählt hätte, das auf der Seite steht, aber nicht zu sehen ist.
+
+### Abgeben
+
+- Bilder der Schritte. Dazu in wenigen Zeilen, welche Handgriffe wirklich etwas ändern (eine Stimme im Atelier, ein
+  Rezept in einer Liste) und was nicht geprüft ist (iPhone, Safari).
+- **Der Eigentümer prüft am eigenen Handy.** Damit eine Einführung dabei wiederkommt, tippt er (oder ein
+  Moderator) in den persönlichen Daten auf „Intro erneut anzeigen“ (R9): Sein Konto vergisst, was es gesehen hat,
+  und jede Einführung erscheint beim nächsten Öffnen ihrer Seite noch einmal. Sag es ihm bei der Abgabe dazu, und
+  auch, dass das Konto sich danach wie ein neues Mitglied verhält: Ob jemand, der die Seite kennt, nur die neue
+  Folge sieht (R8), zeigt sich erst, wenn er die Einführung der Seite nach dem Tipp einmal durchgegangen ist.
+  Hängt eine Einführung an seinem Konto (die am Menü erscheint nur ohne Kurzbefehl-Schlüssel), sag ihm auch, was
+  er dafür vorher tun muss.
+- **Seine Rückmeldung kommt meist als Bildschirmfoto mit einem Satz.** Das Foto ist der Prüffall: Lies daran ab,
+  was die Testdaten nicht zeigen (wie lang der Titel ist, wo die Stelle steht, was sonst auf dem Bildschirm liegt,
+  wie groß er ist), bau die Probe so nach und prüfe die Korrektur dort. Das Foto trägt seinen Namen und kommt nicht
+  ins Repo. Ändert der Wunsch keinen Schritt und keinen Satz, nur wo und wie ein Schritt dasteht, braucht er keinen
+  neuen Ablaufplan; was du dabei selbst entscheiden musstest, legst du ihm danach als Auswahl vor.
+
+## Filme: wo was liegt
+
+Alles unter `scripts/videos/`. Für eine Einführung gilt die Tabelle in „Eine Einführung bauen“. Die Tabelle erspart die Suche: Fast jeder Wunsch trifft genau eine dieser Stellen.
 
 | Der Wunsch betrifft … | … dann hier ändern |
 |---|---|
@@ -156,15 +309,16 @@ Alles unter `scripts/videos/`. Die Tabelle erspart die Suche: Fast jeder Wunsch 
 | ein Icon oder das Logo der App | nicht hier: Sie kommen aus dem echten Projekt (`scripts/ladeIcons.js` lädt sie, `demoDaten.js` legt sie in die Emulatoren). Ein falsches Icon ändert der Eigentümer in der App (Einstellungen › Bilder & Icons) |
 | was nie im Bild stehen darf | `regelpruefung.js` |
 
-## Ein Video erstellen oder ändern
+## Einen Film aufnehmen oder ändern
 
 Ein Video erklärt eine Seite der App, nicht einen Weg durch mehrere (`regeln.md`, R3): Der Weg zur Seite gehört in
 `vorher`, nicht ins Bild. Welche Punkte der Seite es zeigt, entscheidet der Eigentümer; hat er sie nicht genannt,
 stehen deine Vorschläge im Ablaufplan, und du nimmst erst auf, wenn er ihn freigegeben hat („Erst der Ablaufplan,
 dann bauen“).
 
-Welche Videos es gibt, entscheidet der Eigentümer; die Liste steht im Tracker. Fehlt dort ein Video, das du für
-sinnvoll hältst, schlag es vor und trag es als Vorschlag ein, statt ungefragt eine ganze Reihe aufzunehmen.
+Welche Videos es gibt, entscheidet der Eigentümer; die Liste steht im Tracker, und welche Seiten als Nächstes eine
+Einführung bekommen könnten, im „Fahrplan“ dort. Fehlt eine Seite, die du für sinnvoll hältst, schlag sie vor und
+trag sie als Vorschlag ein, statt ungefragt eine ganze Reihe zu bauen oder aufzunehmen.
 
 1. **Drehbuch** schreiben oder ändern: `scripts/videos/filme/<name>.js`. Eine Szene ist eine Einblendung und die
    Handlung am Bildschirm. Eine Aussage je Szene, und die Handlung zeigt genau das, was der Satz sagt – sonst liest
@@ -185,10 +339,10 @@ sinnvoll hältst, schlag es vor und trag es als Vorschlag ein, statt ungefragt e
 5. **Tracker nachführen**: Stand des Videos, erledigte und neue offene Fragen. Regeln stehen nur in `regeln.md`;
    der Tracker und `docs/setup/videos.md` wiederholen sie nicht, sonst gibt es bald zwei Fassungen.
 
-## Selbst prüfen, bevor der Eigentümer es sieht
+## Einen Film selbst prüfen, bevor der Eigentümer ihn sieht
 
-Was du selbst hättest sehen können, soll er nicht finden müssen. Der Lauf legt dafür Prüfbilder ab, sieh dir jedes
-an:
+Was du selbst hättest sehen können, soll er nicht finden müssen (für eine Einführung: „Eine Einführung bauen“,
+„Prüfen“). Der Lauf legt dafür Prüfbilder ab, sieh dir jedes an:
 
 - `videos-out/<name>/kontakt-1.png` und folgende: je Szene ein Streifen mit sechs Einzelbildern.
 - `videos-out/<name>/finger.png`: jede Berührung im Ausschnitt. Trifft der Finger, wovon der Satz spricht, ist er
@@ -239,7 +393,8 @@ Jede Rückmeldung des Eigentümers zu einem Video ist ein Wunsch: „soll … se
    schnell“, „zu kurz“, „sieht man schlecht“ stehen die Zeiten je Szene in der Ausgabe des Laufs
    (`scripts/videos/run.sh <name> --nur-schnitt` zeigt sie für die letzte Aufnahme noch einmal), die Bilder in
    `videos-out/<name>/`. Dann: Warum zeigte das Video das? Liegt es an Demo-Daten, Rolle, Aufnahme oder Schnitt,
-   dort ändern („Wo was liegt“), damit es für jedes Video gilt. Suche dabei nach Geschwistern des Fehlers: Wer
+   dort ändern („Filme: wo was liegt“; bei einer Einführung die Tabelle in „Eine Einführung bauen“), damit es für
+   jedes Video gilt. Suche dabei nach Geschwistern des Fehlers: Wer
    „Index“ und „Ablauf prüfen“ als Admin-Elemente nennt, meint alle Admin-Elemente.
 4. **Die Regel eintragen – sofort, vor der Neuaufnahme.** In `regeln.md`, in der Form, die dort am Anfang steht.
    Nicht am Ende der Sitzung und nicht erst auf Nachfrage: Bricht die Sitzung vorher ab, wäre der Wunsch verloren,
@@ -278,7 +433,8 @@ Was dabei zählt:
   in `regeln.md` von den Ausgangswerten zu den Regeln. So ändert ein späterer Lauf es nicht ohne Not.
 - **Ein Wunsch an die App ist kein Wunsch ans Video.** „Der Knopf soll anders aussehen“ kann heißen: im Video einen
   anderen Zustand zeigen – oder die App ändern. Das Zweite ist eine eigene Aufgabe nach den Projektregeln
-  (`AGENTS.md`). Sag, wie du es verstanden hast.
+  (`AGENTS.md`). Sag, wie du es verstanden hast. Dasselbe gilt für einen Fehler der App, der dir beim Bauen auffällt:
+  Er bekommt ihn als Auswahl, mit beheben oder als Befund („Eine Einführung bauen“, „Was sonst gilt“).
 - **Ein Wunsch gegen `AGENTS.md` wird dort entschieden.** Will er doch Ton oder ein eigens gezeichnetes Symbol,
   widerspricht das einer Regel, die für alle Agenten gilt. Sag ihm das in einem Satz und ändere sie dort erst mit
   seinem ausdrücklichen Ja; danach folgen Skripte und `regeln.md`.
@@ -305,4 +461,6 @@ Bau keinen Ersatz, um die Aufnahme nachzustellen: Er kostet mehr als die Aufnahm
 - Einen offenen PR aus dieser Arbeit betreust du selbst (Eigentümer am 31.12.2026: „Schaue auch immer nach den PRs
   und merge sie“): CI verfolgen, Rotes an der Ursache beheben, bei grüner CI mergen und ihm das Ergebnis sagen.
   Vor dem Merge steht im Tracker nichts mehr, was danach falsch wäre („PR offen“).
+- Den Fahrplan im Tracker nachführen: Eine gebaute Seite wandert dort zu den bestehenden, und was sich an den
+  Stellen einer Seite geändert hat, steht danach dort.
 - Die Videos selbst (`videos-out/`) liegen nicht im Repo. Was der Eigentümer behalten soll, bekommt er als Datei.

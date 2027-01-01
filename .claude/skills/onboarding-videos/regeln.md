@@ -267,7 +267,7 @@ ihn übermittelt hat; nachprüfen lässt er sich von hier aus nicht.
     Einführung zurück.
 - **Umgesetzt**: `src/components/einfuehrung/` (`SeitenEinfuehrung.js` führt durch die Schritte, `sperre.js` sperrt
   den Rest der Seite, je Seite eine Datei mit ihren Schritten: `kueche.js`, `kochbuch.js`, `festtafel.js`,
-  `atelier.js`, `chefkoch.js`, `menue.js`, `rezeptansicht.js`), Sätze in
+  `atelier.js`, `chefkoch.js`, `menue.js`, `rezeptansicht.js`, `menueansicht.js`), Sätze in
   `src/i18n/texte/einfuehrung.js`. Wer sie bekommt, entscheidet `src/app/useSeitenEinfuehrung.js`; „gesehen“ steht
   am Profil (`einfuehrungenGesehen`). Einstellungen › Allgemein hat „Einführungen für mich wieder zeigen“. Stand
   je Seite: Tracker, Abschnitt „Einführung in der App“.
@@ -376,7 +376,7 @@ ihn übermittelt hat; nachprüfen lässt er sich von hier aus nicht.
   oder Menü (`besuch`, aus `src/app/Hauptapp.js`) und merkt sich je Öffnen, welche Seite dort schon eine Folge hatte
   und welche Folge dort nichts fand. Die Rezeptansicht ist die erste Seite mit mehreren Folgen (`rezeptansicht`,
   `rezeptansicht-danach`, `rezeptansicht-veroeffentlichen`). Wie eine Folge für eine neue Funktion entsteht:
-  `SKILL.md`, „Zwei Arten von „Video““.
+  `SKILL.md`, „Eine Einführung bauen“.
 - **Prüfen**: In der laufenden App mit eingeschaltetem Testmodus, am Handy. Mit einem Konto, das die Seite kennt:
   Beim Öffnen der Seite erscheint nur die neue Folge. Nach „Intro erneut anzeigen“ (R9; so sieht es ein neues
   Mitglied): erst die Folge der Seite, danach die neue. Nach dem Ende oder nach „Überspringen“ kommt keine
