@@ -116,8 +116,8 @@ ihn übermittelt hat; nachprüfen lässt er sich von hier aus nicht.
     reicht keine Einführung über echte Stellen der App (R5). Claude las die Bilder deshalb zuerst nur als Wissen für
     den Satz; er will sie in der Einführung sehen (seine Antwort oben). Angenommen: als Bildschritte, ein Foto mit
     einer markierten Stelle, auf die man tippt, um weiterzukommen; das ist eine neue Art von Schritt. Wie genau,
-    steht im Ablaufplan 2 (Tracker, Frage 17), den er noch freigibt. Das vierte Foto zeigt einen echten Schlüssel:
-    Es wird nicht verwendet und kommt nicht ins Repo.
+    steht im Ablaufplan 2 (Tracker), den er am 01.01.2027 freigegeben hat („Ja, so bauen“). Das vierte Foto zeigt
+    einen echten Schlüssel: Es wird nicht verwendet und kommt nicht ins Repo.
   - „Seite“ ist ein Bildschirm der App, wie er nach einem Tipp in der unteren Leiste, auf eine Kachel oder auf einen
     Knopf dasteht: Küche, Kochbuch, Rezeptansicht, Kochmodus, Rezeptformular. Was sich auf der Seite über sie legt
     (die Suche mit ihren Filtern), gehört zu ihr.
@@ -138,8 +138,9 @@ ihn übermittelt hat; nachprüfen lässt er sich von hier aus nicht.
     nennt, wozu das Symbol da ist. Nachgestellt oder hineinmontiert wird nichts.
 - **Umgesetzt**: `scripts/videos/filme/kochbuch.js`. `filme/kochmodus.js` zeigt seit dem 31.12.2026 nur noch den
   Kochmodus; vorher führte es über vier Seiten. `dreh.js` warnt bei einem Video über 30 Sekunden (`KURZ`). Die
-  Einführung am Menü ist nicht gebaut: Ihr Ablaufplan 2 liegt dem Eigentümer seit dem 01.01.2027 zur Freigabe vor
-  (Tracker, „Ablaufplan 2“); Plan 1 ohne die Bilder hat er nicht freigegeben.
+  Einführung am Menü ist nicht gebaut: Ihren Ablaufplan 2 hat der Eigentümer am 01.01.2027 freigegeben (Tracker,
+  „Ablaufplan 2“; Plan 1 ohne die Bilder nicht). Gebaut wird sie, sobald er die Frage im Kurzbefehl geändert und
+  neue Fotos samt Link geschickt hat (seine Antwort: „Erst Frage ändern“; Tracker, Frage 17).
 - **Prüfen**: Jede Einblendung nennt etwas, das auf dieser einen Seite liegt. Die Seite wechselt höchstens mit dem
   letzten Handgriff. Der Lauf nennt die Länge und warnt über 30 Sekunden.
 

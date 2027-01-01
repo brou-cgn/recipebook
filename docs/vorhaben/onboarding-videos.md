@@ -14,8 +14,10 @@ Moderatoren in den persönlichen Daten mit „Intro erneut anzeigen“ zurück, 
 Einführung weich über, R10. Seit dem 01.01.2027 beginnt jedes neue Video mit einem Ablaufplan, den der Eigentümer
 freigibt (Skill, „Erst der Ablaufplan, dann bauen“), und offene Fragen und Empfehlungen bekommt er als
 Auswahlfragen. Den ersten Plan, eine Einführung am Menü oben rechts mit einem Schritt, hat er nicht freigegeben:
-Seine Bildschirmfotos der Einrichtung sollen hinein. Der zweite liegt ihm vor (fünf Schritte, drei mit seinen
-Bildern); gebaut ist nichts, Frage 17. Daneben stehen
+Seine Bildschirmfotos der Einrichtung sollen hinein. Den zweiten (fünf Schritte, drei mit seinen Bildern) hat er am
+01.01.2027 freigegeben. Gebaut ist die Einführung noch nicht. Er hat zuerst die Frage geändert, die der Kurzbefehl
+beim Einrichten stellt, und den neuen Link geschickt; der steht seit dem 01.01.2027 in der App. Die neuen Fotos
+schickt er, sobald der neue Kurzbefehl in der App verfügbar ist, Frage 17. Daneben stehen
 Technik und Skill für aufgenommene Filme, es gibt zwei, Kochbuch und Kochmodus, beide nicht abgenommen; ob sie
 weiterlaufen, ist offen, Frage 9).
 
@@ -54,7 +56,7 @@ Technik, Aufbau eines Drehbuchs und Fallen: `docs/setup/videos.md`.
 | Neue Funktion: eigene Folge (01.01.2027, Eigentümer) | „Folgendes Szenario: ich führe ein neues Feature ein und möchte dazu ein Onboarding-Video bereitstellen. Dann sollen Anwender, die die restlichen Onboarding-Sequenz bereits gesehen haben, nur die neue Sequenz angezeigt bekommen. Anwender die noch kein Onboarding-Video gezeigt bekommen haben, sollen beide Sequenzen nacheinander angezeigt bekommen“. Gelesen: je Seite mehrere Folgen, „gesehen“ je Folge. `regeln.md`, R8; gebaut am 01.01.2027 (Abschnitt „Einführung in der App“, „Folgen je Seite“). |
 | Zum Testen: „Intro erneut anzeigen“ (01.01.2027, Eigentümer) | „Korrektur: das Boolean "Einführungen immer zeigen" soll entfernt werden. Dafür soll ein Button "Intro erneut anzeigen" alle gesehen Flags an den einzelnen Videos zurücksetzen, so dass beim nächsten Öffnen einer Page die Videos wieder alle angezeigt werden.“ Das ändert seinen Wunsch vom Morgen desselben Tages („Um die Onboarding Videos besser testen zu können benötige ich am Anwender eine Einstellung, die bewirkt, dass die Videos nie als bereits gesehen gewertet werden. Diese Einstellung kann für Moderatoren und Admins gerne in den persönlichen Einstellungen erfolgen“), aus dem der Schalter „Einführungen immer zeigen“ geworden war (PR #4099). Gelesen: Der Knopf steht, wo der Schalter stand, für Admins und Moderatoren, und leert die Liste der gesehenen Folgen am eigenen Profil; jede Einführung erscheint danach einmal wieder. `regeln.md`, R9. |
 | Weicher Übergang zwischen den Schritten (01.01.2027, Eigentümer) | „Der Übergang zwischen den einzelnen Schritten eines Videos ist zu hart, hier soll leicht gefadet werden“. Gelesen: Die erledigte Stelle schließt sich, Rahmen und Satz blenden aus und an der nächsten Stelle wieder ein; der abgedunkelte Grund bleibt dabei stehen, und die Einführung wird nicht langsamer. `regeln.md`, R10. |
-| Einführung am Menü: nur „Kurzbefehl installieren“, mit seinen Bildschirmfotos (01.01.2027, Eigentümer) | „Erstelle als Nächstes eine Anleitung bei Klick auf das 3-Strich Menü, hier soll nur Kurzbefehl installieren erklärt werden“, dazu vier Bildschirmfotos der Einrichtung am iPhone (iCloud-Seite „Kurzbefehl erhalten“, Kurzbefehle-App „Kurzbefehl konfigurieren“, die Frage nach dem Kurzbefehl-Schlüssel, der eingefügte Schlüssel). Claude las die Bilder zuerst nur als Wissen für den Satz (Plan 1, ein Schritt). Seine Antworten im Auswahl-Dialog am selben Tag: zum Plan „Erst ändern“; zu den Bildern „Baue die Screenshots in das Onboarding Video für Kurzbefehl installieren ein“; wer schon einen Schlüssel hat, bekommt die Einführung nicht („Nur ohne Schlüssel“); der lange Satz. `regeln.md`, R3 (erweitert); Ablaufplan 2 im Abschnitt „Einführung in der App“; nicht gebaut. |
+| Einführung am Menü: nur „Kurzbefehl installieren“, mit seinen Bildschirmfotos (01.01.2027, Eigentümer) | „Erstelle als Nächstes eine Anleitung bei Klick auf das 3-Strich Menü, hier soll nur Kurzbefehl installieren erklärt werden“, dazu vier Bildschirmfotos der Einrichtung am iPhone (iCloud-Seite „Kurzbefehl erhalten“, Kurzbefehle-App „Kurzbefehl konfigurieren“, die Frage nach dem Kurzbefehl-Schlüssel, der eingefügte Schlüssel). Claude las die Bilder zuerst nur als Wissen für den Satz (Plan 1, ein Schritt). Seine Antworten im Auswahl-Dialog am selben Tag: zum Plan „Erst ändern“; zu den Bildern „Baue die Screenshots in das Onboarding Video für Kurzbefehl installieren ein“; wer schon einen Schlüssel hat, bekommt die Einführung nicht („Nur ohne Schlüssel“); der lange Satz. Ablaufplan 2 hat er am selben Tag im Auswahl-Dialog freigegeben: „Ja, so bauen“; Ende: „Echter Tipp am Eintrag“; Englisch und Französisch: „Deutsche Fotos“; die Frage im Kurzbefehl: „Erst Frage ändern“, gebaut wird also erst mit seinem neuen Foto und dem Link. Kurz darauf schickte er den Link des neu geteilten Kurzbefehls und schrieb: „Sobald der neue Kurzbefehl in der App verfügbar ist, schicke ich dir neue Fotos“. Der Link geht deshalb vor der Einführung in die App. `regeln.md`, R3 (erweitert); Ablaufplan 2 im Abschnitt „Einführung in der App“; die Einführung ist nicht gebaut. |
 | Erst der Ablaufplan, dann bauen (01.01.2027, Eigentümer) | „Baue immer zuerst einen Ablaufplan für das Video, welchen du dir freigeben lässt.“ Gesagt, als Claude die Einführung am Menü schon vorbereitete, ohne ihm den Ablauf gezeigt zu haben. Gelesen: Vor jedem neuen Video, jeder neuen Einführung oder Folge und vor jeder Änderung an ihrem Ablauf bekommt er den Plan (Beginn, Schritte mit Stelle, Satz und Wirkung, Ende, was zu entscheiden ist); gebaut wird nach seinem Ja. Was den Ablauf nicht berührt (Aussehen, Tempo, ein Fehler), geht wie bisher gleich. Steht im Skill, „Erst der Ablaufplan, dann bauen“. |
 | Fragen und Empfehlungen als Auswahl (01.01.2027, Eigentümer) | „Offene Fragen oder Empfehlungen immer als Select Antwort“. Gesagt, nachdem Claude ihm Plan 1 mit drei Punkten zur Entscheidung als Text vorgelegt hatte. Gelesen: Was Claude von ihm wissen will oder ihm empfiehlt, kommt als Auswahlfrage zum Antippen, die Empfehlung zuerst; der Plan selbst steht weiter im Text. Steht im Skill („Erst der Ablaufplan, dann bauen“, „Abschluss der Arbeit“). |
 | PRs betreuen und mergen (31.12.2026, Eigentümer) | „Schaue auch immer nach den PRs und merge sie“. Gelesen: Den PR aus dieser Arbeit verfolgt Claude selbst, behebt eine rote CI und mergt bei grüner. Steht im Skill unter „Abschluss der Arbeit“. Ob Claude ohne Auftrag einen neuen PR öffnen darf, hat er damit nicht gesagt. |
@@ -191,14 +193,14 @@ Blende weich ein- und ausblendet oder springen lässt.
 | Kochatelier | Vorschlag von Claude: die oberste Karte des Stapels wischen (die Stimme ist echt); „Meine Auswahl“ öffnen und mit demselben Knopf wieder schließen (nur mit der Funktion „Testmodus Tagesmenü“); den Filter öffnen, das beendet die Einführung. „Zum Tagesmenü“ bleibt außen vor. Die frühere Einführung hinter demselben Testmodus (Willkommen, Kategorien, Wisch-Training) ist seit dem 01.01.2027 entfernt (R7) | gebaut am 31.12.2026, nicht abgenommen |
 | Festtafel | Vorschlag von Claude: der Favoriten-Knopf (nur die Favoriten zeigen), derselbe Knopf noch einmal (wieder alle), dann ein Menü antippen; das öffnet es und beendet die Einführung. Auf der leeren Festtafel ein einziger Schritt: der Knopf für ein neues Menü, der Tipp öffnet das Formular | gebaut am 31.12.2026, nicht abgenommen |
 | Chefkoch & mehr | Vorschlag von Claude: „Mein Kochbuch“ antippen (die Zeitleiste öffnet sich, der Rahmen reicht dann bis zu ihrem ersten Eintrag), noch einmal antippen (sie schließt sich), dann das eigene Profil antippen; das öffnet die persönlichen Daten und beendet die Einführung | gebaut am 31.12.2026, nicht abgenommen |
-| Menü oben rechts (drei Striche) | Vom Eigentümer genannt (01.01.2027): nur „Kurzbefehl installieren“, mit seinen Bildschirmfotos. Fünf Schritte: der Eintrag, drei Bilder mit markiertem Knopf, der echte Tipp auf den Eintrag; siehe „Ablaufplan 2“ | Ablaufplan 2 zur Freigabe vorgelegt am 01.01.2027 (Plan 1 nicht freigegeben), nicht gebaut |
+| Menü oben rechts (drei Striche) | Vom Eigentümer genannt (01.01.2027): nur „Kurzbefehl installieren“, mit seinen Bildschirmfotos. Fünf Schritte: der Eintrag, drei Bilder mit markiertem Knopf, der echte Tipp auf den Eintrag; siehe „Ablaufplan 2“ | Ablaufplan 2 freigegeben am 01.01.2027, nicht gebaut: Der neue Link des Kurzbefehls steht in der App; die neuen Fotos kommen, sobald er live ist (Frage 17) |
 
-**Ablaufplan 2: Einführung am Menü mit seinen Bildschirmfotos (zur Freigabe vorgelegt am 01.01.2027, nicht gebaut).**
+**Ablaufplan 2: Einführung am Menü mit seinen Bildschirmfotos (freigegeben am 01.01.2027, nicht gebaut).**
 Plan 1 vom selben Tag (ein Schritt auf dem Eintrag, die Bilder nur als Wissen für den Satz) hat er nicht freigegeben:
 „Erst ändern“, und zu den Bildern: „Baue die Screenshots in das Onboarding Video für Kurzbefehl installieren ein“. Aus
 seinen Antworten gilt außerdem: Wer schon einen Kurzbefehl-Schlüssel hat, bekommt die Einführung nicht; und der lange
-Satz, dessen Inhalt sich jetzt auf die Schritte 1 und 4 verteilt. Gebaut wird nach seinem Ja, und zwar das, was er
-freigibt.
+Satz, dessen Inhalt sich jetzt auf die Schritte 1 und 4 verteilt. Plan 2 hat er im Auswahl-Dialog freigegeben: „Ja,
+so bauen“. Gebaut wird genau dieser Ablauf, aber erst mit den Fotos des geänderten Kurzbefehls (unten, „Entschieden“).
 
 - **Beginn:** Ein Mitglied öffnet das Menü oben rechts (drei Striche) zum ersten Mal, auf welcher Seite auch immer.
   Das Menü klappt auf, die Einführung legt sich darüber.
@@ -228,17 +230,18 @@ freigibt.
   Rahmen liegt um den Knopf, der Satz steht darüber. Bedienbar ist nur die markierte Stelle im Bild. Das vierte Foto
   (mit eingefügtem Schlüssel) wird nicht verwendet und kommt nicht ins Repo: Es zeigt einen echten Schlüssel; Bild 3
   mit dem leeren Feld genügt. Geladen werden die Bilder erst, wenn die Einführung läuft.
-- **Zur Entscheidung** (Frage 17, als Auswahlfragen gestellt):
-  1. Ende: der echte Tipp als eigener fünfter Schritt (Empfehlung), oder die Einrichtung startet nach dem Tipp im
-     dritten Bild von selbst (vier Schritte; wer eben „Kurzbefehl hinzufügen“ im Bild getippt hat, landet dann ohne
-     Ansage auf der echten iCloud-Seite).
-  2. Englisch und Französisch: dieselben deutschen Bilder, die Sätze übersetzt und ohne Knopfnamen („der blaue
-     Knopf“) (Empfehlung); oder Bilder nur auf Deutsch, in den anderen Sprachen bleibt ein Schritt mit dem echten
-     Tipp; oder er liefert Fotos in beiden Sprachen nach.
-  3. Die Frage im Kurzbefehl („… aus deinem Chefkochprofil?“): Sie steht in Bild 3, und im Profil ist der Schlüssel
-     nach dem Erzeugen nicht mehr zu lesen. Jetzt mit diesen Bildern bauen; der Satz sagt, dass der Schlüssel schon
-     kopiert ist, und Bild 3 samt Link werden getauscht, falls er die Frage später ändert (Empfehlung). Oder er
-     ändert erst die Frage im Kurzbefehl und schickt ein neues Foto und den neuen Link; gebaut wird dann danach.
+- **Entschieden** (seine Antworten im Auswahl-Dialog am 01.01.2027):
+  1. Ende: „Echter Tipp am Eintrag“. Es bleibt bei fünf Schritten; nur eine echte Stelle der App löst etwas aus.
+  2. Englisch und Französisch: „Deutsche Fotos“. Dieselben drei Fotos; die übersetzten Sätze nennen keinen
+     Knopfnamen, sondern „der blaue Knopf“, weil sich die englischen und französischen Namen hier nicht prüfen
+     lassen.
+  3. Die Frage im Kurzbefehl („… aus deinem Chefkochprofil?“; im Profil ist der Schlüssel nach dem Erzeugen nicht
+     mehr zu lesen): „Erst Frage ändern“. Er ändert die Frage im Kurzbefehl, teilt ihn neu und schickt Fotos und
+     Link; die Einführung wird erst danach gebaut. Der Link kam am selben Tag und ersetzt den alten in der App
+     (Menü, Test, `docs/setup/apple-shortcut.md`); von hier ließ er sich nicht öffnen, das Netz dieser Umgebung
+     lässt iCloud nicht zu. Die Fotos: „Sobald der neue Kurzbefehl in der App verfügbar ist, schicke ich dir neue
+     Fotos“. Der Link muss also zuerst live sein. Foto 2 zeigt das Datum des Teilens, deshalb alle drei Fotos
+     neu, das Feld für den Schlüssel leer.
 - **Was es nach sich zieht:** Fünf Schritte statt einem. Die Mechanik bekommt zwei neue Arten von Schritt: ein Bild
   mit markierter Stelle, und einen Tipp, der zählt, aber nichts auslöst (Schritt 1); bisher führt jeder Handgriff
   über eine echte Stelle der App und wirkt auch (R5). Die Bilder altern: Ändert Apple die Seiten oder er den
@@ -448,10 +451,12 @@ entdeckt. Hier nicht aufnehmbar: Kurzbefehl einrichten, App auf den Home-Bildsch
 16. **Übergang abnehmen** (`regeln.md`, R10): am eigenen Handy ansehen, ob die Blende so passt (0,2 s aus, gut
     0,25 s ein) und ob auch der erste Auftritt und das Ende einer Einführung weich werden sollen; beides schneidet
     weiterhin.
-17. **Ablaufplan 2 der Einführung am Menü freigeben** (Abschnitt „Einführung in der App“, „Ablaufplan 2“; vorgelegt
-    am 01.01.2027 als Auswahlfragen): Ja oder Änderungen, dazu die drei Punkte „Zur Entscheidung“ (Ende mit echtem
-    Tipp oder von selbst; Bilder in Englisch und Französisch; die Frage im Kurzbefehl). Vorher wird nichts gebaut.
-    Plan 1 (ein Schritt, ohne Bilder) hat er am 01.01.2027 nicht freigegeben.
+17. **Neue Fotos des Kurzbefehls** (Abschnitt „Einführung in der App“, „Ablaufplan 2“, freigegeben am 01.01.2027):
+    Der Eigentümer hat die Frage geändert, die der Kurzbefehl beim Einrichten stellt, und den neuen Link geschickt;
+    er steht in der App. Die drei Bildschirmfotos (iCloud-Seite, Kurzbefehle-App, Frage nach dem Schlüssel mit
+    leerem Feld) schickt er, sobald der neue Kurzbefehl in der App verfügbar ist, also nach dem Merge des Links.
+    Bis dahin stehen in einem Bau der Einführung die alten Fotos als Platzhalter; mit ihnen geht sie nicht nach
+    `main`.
 
 ## Nebenbefunde
 
