@@ -59,7 +59,7 @@ describe('sessionRestore', () => {
     });
 
     test('drops a view that needs additional state to render', () => {
-      saveSessionSnapshot({ view: 'atelierCategorySelection', recipeId: null, scrollY: 0 });
+      saveSessionSnapshot({ view: 'groups', recipeId: null, scrollY: 0 });
 
       expect(readRecoverySnapshot()).toEqual({ view: null, recipeId: null, scrollY: 0 });
     });

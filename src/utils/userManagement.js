@@ -1129,19 +1129,19 @@ export const setUserSprache = async (userId, sprache) => {
 };
 
 /**
- * Merkt am eigenen Profil, dass jemand die Einführung einer Seite gesehen hat (`users/{uid}.einfuehrungenGesehen`,
- * docs/vorhaben/onboarding-videos.md). Sie erscheint dann auf keinem seiner Geräte noch einmal.
+ * Merkt am eigenen Profil, welche Folgen der Einführungen jemand gesehen hat (`users/{uid}.einfuehrungenGesehen`,
+ * docs/vorhaben/onboarding-videos.md). Sie erscheinen dann auf keinem seiner Geräte noch einmal.
  *
  * @param {string} userId
- * @param {string} seite - Schlüssel der Seite, z. B. 'kochbuch'
+ * @param {string[]} folgen - Namen der Folgen (components/einfuehrung/folgen.js), z. B. ['kochbuch']
  * @returns {Promise<void>}
  */
-export const merkeEinfuehrungGesehen = async (userId, seite) => {
-  if (!userId || !seite) return;
-  await updateDoc(doc(db, 'users', userId), { einfuehrungenGesehen: arrayUnion(seite) });
+export const merkeEinfuehrungGesehen = async (userId, folgen) => {
+  if (!userId || !folgen?.length) return;
+  await updateDoc(doc(db, 'users', userId), { einfuehrungenGesehen: arrayUnion(...folgen) });
   if (currentUserCache && currentUserCache.id === userId) {
     const bisher = currentUserCache.einfuehrungenGesehen || [];
-    currentUserCache = { ...currentUserCache, einfuehrungenGesehen: bisher.includes(seite) ? bisher : [...bisher, seite] };
+    currentUserCache = { ...currentUserCache, einfuehrungenGesehen: [...new Set([...bisher, ...folgen])] };
   }
 };
 
@@ -1157,6 +1157,32 @@ export const vergissEinfuehrungen = async (userId) => {
   await updateDoc(doc(db, 'users', userId), { einfuehrungenGesehen: [] });
   if (currentUserCache && currentUserCache.id === userId) {
     currentUserCache = { ...currentUserCache, einfuehrungenGesehen: [] };
+  }
+};
+
+/**
+ * Wer die Einführungen für sich auf „immer zeigen“ stellen darf, und bei wem der Schalter wirkt: Admins und Moderatoren
+ * (.claude/skills/onboarding-videos/regeln.md, R9). Beides hängt an derselben Frage: Wer die Rolle wechselt, sieht den Schalter nicht
+ * mehr und könnte ihn nicht mehr ausschalten.
+ *
+ * @param {object} user
+ * @returns {boolean}
+ */
+export const darfEinfuehrungenTesten = (user) => hasPermission(user, ROLES.MODERATOR);
+
+/**
+ * Schalter „Einführungen immer zeigen“ aus den persönlichen Daten (`users/{uid}.einfuehrungenImmerZeigen`): zum Testen. Solange er an
+ * ist, gilt für das Konto keine Einführung als gesehen (app/useSeitenEinfuehrung.js).
+ *
+ * @param {string} userId
+ * @param {boolean} an
+ * @returns {Promise<void>}
+ */
+export const setEinfuehrungenImmerZeigen = async (userId, an) => {
+  if (!userId) return;
+  await updateDoc(doc(db, 'users', userId), { einfuehrungenImmerZeigen: !!an });
+  if (currentUserCache && currentUserCache.id === userId) {
+    currentUserCache = { ...currentUserCache, einfuehrungenImmerZeigen: !!an };
   }
 };
 

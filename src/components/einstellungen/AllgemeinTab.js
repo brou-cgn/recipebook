@@ -99,7 +99,8 @@ function Testfehler() {
 
 /**
  * Die Einführung einer Seite sieht jedes Mitglied einmal (app/useSeitenEinfuehrung.js). Wer sie prüft, braucht sie öfter: Der Knopf
- * vergisst für das eigene Konto, welche schon gesehen sind. Wirkt sofort, ohne „Einstellungen speichern“.
+ * vergisst für das eigene Konto, welche schon gesehen sind. Wirkt sofort, ohne „Einstellungen speichern“. Auf Dauer geht das mit dem
+ * Schalter „Einführungen immer zeigen“ in den persönlichen Daten (PersonalDataPage.js), den auch Moderatoren haben.
  */
 function EinfuehrungenWiederZeigen({ currentUser, aendereNutzer }) {
   const [laeuft, setLaeuft] = useState(false);
@@ -119,7 +120,9 @@ function EinfuehrungenWiederZeigen({ currentUser, aendereNutzer }) {
     <>
       <p className="section-description">
         Zum Onboarding gehören die Einführungen der Seiten am Handy: Jede führt Schritt für Schritt durch ihre Seite, und bedienen lässt
-        sich nur die hervorgehobene Stelle. Jedes Mitglied sieht eine Einführung einmal, bis es sie beendet oder überspringt.
+        sich nur die hervorgehobene Stelle. Jedes Mitglied sieht eine Einführung einmal, bis es sie beendet oder überspringt. Zum Testen
+        stellen Admins und Moderatoren in ihren persönlichen Daten „Einführungen immer zeigen“ an: Dann erscheint jede bei jedem Öffnen
+        ihrer Seite wieder.
       </p>
       <Button variant="secondary" onClick={zeigeWieder} loading={laeuft}>Einführungen für mich wieder zeigen</Button>
     </>

@@ -16,6 +16,7 @@ jest.mock('../utils/shortcutToken', () => ({
 
 jest.mock('../utils/userManagement', () => ({
   canUseShortcuts: (user) => user.role === 'edit',
+  darfEinfuehrungenTesten: () => false,
   updateUserProfile: jest.fn(),
   changePassword: jest.fn(),
   saveFcmToken: jest.fn(),

@@ -4,6 +4,22 @@ import { renderWithProviders } from '../../test-utils';
 import { getEinfuehrungTexte } from '../../utils/einfuehrungSaetze';
 
 jest.mock('../../utils/einfuehrungSaetze', () => ({ getEinfuehrungTexte: jest.fn() }));
+// Die Küche hat hier neben ihrer eigenen Folge zwei weitere (regeln.md R8): eine zu einer neuen Funktion und eine, deren Funktion
+// nur mancher Rolle gehört
+jest.mock('./kueche', () => {
+  const knopf = (name) => () => global.document.querySelector(`[data-probe="${name}"]`);
+  return {
+    __esModule: true,
+    default: {
+      bereich: 'kueche',
+      schritte: [{ text: 'kuecheKarussell', ziel: knopf('alt'), ereignis: 'click' }],
+      folgen: {
+        'kueche-neu': [{ text: 'kuecheLeiste', ziel: knopf('neu'), ereignis: 'click' }],
+        'kueche-fuer-manche': [{ text: 'kuecheLeiste', wenn: ({ currentUser }) => Boolean(currentUser.hatFunktion), ziel: knopf('neu') }],
+      },
+    },
+  };
+});
 
 beforeEach(() => {
   jest.useFakeTimers();
@@ -22,7 +38,7 @@ const oeffne = async (onEnde = jest.fn(), oeffneSuche = jest.fn()) => {
   renderWithProviders(
     <>
       <button data-einfuehrung="suche" aria-label="Suche" onClick={oeffneSuche} />
-      <Einfuehrung seite="kochbuch" currentUser={{ sortCarousel: false }} listen={[]} onEnde={onEnde} />
+      <Einfuehrung folge="kochbuch" currentUser={{ sortCarousel: false }} listen={[]} onEnde={onEnde} />
     </>
   );
   // Erst die eigenen Sätze aus den Einstellungen, dann der erste Schritt
@@ -57,7 +73,7 @@ test('beginnt erst, wenn die eigenen Sätze geladen sind: Vorher steht nichts da
   renderWithProviders(
     <>
       <button data-einfuehrung="suche" aria-label="Suche" />
-      <Einfuehrung seite="kochbuch" currentUser={{ sortCarousel: false }} listen={[]} onEnde={jest.fn()} />
+      <Einfuehrung folge="kochbuch" currentUser={{ sortCarousel: false }} listen={[]} onEnde={jest.fn()} />
     </>
   );
   await act(async () => {});
@@ -67,4 +83,58 @@ test('beginnt erst, wenn die eigenen Sätze geladen sind: Vorher steht nichts da
   await act(async () => { liefere({}); });
   act(() => { jest.advanceTimersByTime(50); });
   expect(screen.getByRole('dialog', { name: 'Einführung' })).toHaveTextContent('Such-Symbol');
+});
+
+describe('eine Seite mit mehreren Folgen (regeln.md R8)', () => {
+  const kueche = (folge, onEnde, currentUser = {}) => (
+    <>
+      <button data-probe="alt" aria-label="Alt" />
+      <button data-probe="neu" aria-label="Neu" />
+      <Einfuehrung folge={folge} currentUser={currentUser} listen={[]} onEnde={onEnde} />
+    </>
+  );
+  const karte = () => screen.getByRole('dialog', { name: 'Einführung' });
+
+  test('ist eine Folge zu Ende, beginnt die nächste mit eigener Zählung; die eigenen Sätze lädt sie nicht noch einmal', async () => {
+    const onEnde = jest.fn();
+    const { rerender } = renderWithProviders(kueche('kueche', onEnde));
+    await act(async () => {});
+    act(() => { jest.advanceTimersByTime(50); });
+    expect(karte()).toHaveTextContent('Schritt 1 von 1');
+    expect(karte()).toHaveTextContent('Wische nach links, um mehr Rezepte zu sehen.');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Alt' }));
+    act(() => { jest.advanceTimersByTime(600); });
+    expect(onEnde).toHaveBeenCalledWith('fertig');
+
+    // Die App nennt die nächste Folge, sobald die erste als gesehen gilt (app/useSeitenEinfuehrung.js)
+    rerender(kueche('kueche-neu', onEnde));
+    act(() => { jest.advanceTimersByTime(50); });
+    expect(karte()).toHaveTextContent('Schritt 1 von 1');
+    expect(karte()).toHaveTextContent('Unten wechselst du zwischen den Bereichen. Tippe auf einen davon.');
+    expect(getEinfuehrungTexte).toHaveBeenCalledTimes(1);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Neu' }));
+    act(() => { jest.advanceTimersByTime(600); });
+    expect(onEnde).toHaveBeenCalledTimes(2);
+    expect(onEnde).toHaveBeenLastCalledWith('fertig');
+  });
+
+  test('hat die Rolle nichts von dem, was eine Folge zeigt, meldet sie „leer“ und zeigt nichts: Gesehen ist sie damit nicht', async () => {
+    const onEnde = jest.fn();
+    renderWithProviders(kueche('kueche-fuer-manche', onEnde));
+    await act(async () => {});
+    act(() => { jest.advanceTimersByTime(3000); });
+
+    expect(screen.queryByRole('dialog', { name: 'Einführung' })).not.toBeInTheDocument();
+    expect(onEnde).toHaveBeenCalledTimes(1);
+    expect(onEnde).toHaveBeenCalledWith('leer');
+  });
+
+  test('hat die Rolle die Funktion, läuft dieselbe Folge', async () => {
+    renderWithProviders(kueche('kueche-fuer-manche', jest.fn(), { hatFunktion: true }));
+    await act(async () => {});
+    act(() => { jest.advanceTimersByTime(50); });
+    expect(karte()).toHaveTextContent('Schritt 1 von 1');
+  });
 });

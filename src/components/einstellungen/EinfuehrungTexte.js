@@ -1,5 +1,5 @@
 import './EinfuehrungTexte.css';
-import SEITEN from '../einfuehrung/seiten';
+import SEITEN, { alleSchritte } from '../einfuehrung/seiten';
 import bereicheTexte from '../../i18n/texte/bereiche';
 import einfuehrungTexte from '../../i18n/texte/einfuehrung';
 import { EINFUEHRUNG_SATZ_MAX } from '../../utils/einfuehrungSaetze';
@@ -10,9 +10,9 @@ const istGeaendert = (texte, schritt) => SPRACHEN.some(([sprache]) => (texte[sch
 
 /**
  * Die Sätze der Einführungen einrichten (Wunsch des Eigentümers vom 31.12.2026, .claude/skills/onboarding-videos/regeln.md, R6): je
- * Seite ihre Schritte, je Schritt ein Feld je Sprache der App. Im leeren Feld steht grau der Satz, den die App mitbringt; er gilt, bis
- * jemand einen eigenen einträgt. Welche Seiten und Schritte es gibt, kommt aus components/einfuehrung/seiten.js: Eine neue Einführung
- * steht hier von selbst.
+ * Seite die Schritte aller ihrer Folgen, je Schritt ein Feld je Sprache der App. Im leeren Feld steht grau der Satz, den die App
+ * mitbringt; er gilt, bis jemand einen eigenen einträgt. Welche Seiten und Schritte es gibt, kommt aus
+ * components/einfuehrung/seiten.js: Eine neue Einführung steht hier von selbst, auch die Folge zu einer neuen Funktion (R8).
  *
  * Einrichtbar ist der Satz, nicht die Folge der Schritte oder die hervorgehobene Stelle.
  *
@@ -32,7 +32,8 @@ export default function EinfuehrungTexte({ texte, onChange }) {
         Steht in der Vorgabe <code>{'{name}'}</code>, setzt die App dort die Beschriftung der hervorgehobenen Stelle ein, etwa
         „Neue Rezepte“; das geht dann auch im eigenen Satz. Welche Stelle ein Schritt hervorhebt, lässt sich hier nicht ändern.
       </p>
-      {Object.entries(SEITEN).map(([seite, { bereich, schritte }]) => {
+      {Object.entries(SEITEN).map(([seite, { bereich }]) => {
+        const schritte = alleSchritte(seite);
         const geaendert = schritte.filter((schritt) => istGeaendert(texte, schritt)).length;
         return (
           <details key={seite} className="einfuehrung-texte__seite">

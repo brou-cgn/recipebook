@@ -16,7 +16,6 @@ const MenuList = lazy(() => import('../components/MenuList'));
 const GroupList = lazy(() => import('../components/GroupList'));
 const GroupDetail = lazy(() => import('../components/GroupDetail'));
 const Tagesmenu = lazy(() => import('../components/Tagesmenu'));
-const AtelierCategorySelectionPage = lazy(() => import('../components/AtelierCategorySelectionPage'));
 const EventsPage = lazy(() => import('../components/EventsPage'));
 const Kueche = lazy(() => import('../components/Kueche'));
 const AppCallsPage = lazy(() => import('../components/AppCallsPage'));
@@ -277,16 +276,6 @@ function Bereich({
           onRestoreStateConsumed={() => nav.setAtelierStand(null)}
           cookDatesMap={cookDatesMap}
           seasonMatrixEntries={seasonMatrixEntries}
-        />
-      );
-
-    case 'atelierCategorySelection':
-      return (
-        <AtelierCategorySelectionPage
-          categoryOptions={atelier.kategorien}
-          selectedCategories={atelier.gewaehlt}
-          onSelectedCategoriesChange={atelier.setAuswahl}
-          onContinue={atelier.nachKategorien}
         />
       );
 

@@ -1,12 +1,15 @@
 # Vorhaben: Onboarding-Videos
 
 Tracker nach `CLAUDE.md`. Hier steht, was entschieden, was erledigt und was offen ist.
-Zu Beginn jeder Arbeit daran zuerst lesen, nicht auf alte Chats verlassen. Stand: 31.12.2026 (Der Eigentümer hat
+Zu Beginn jeder Arbeit daran zuerst lesen, nicht auf alte Chats verlassen. Stand: 01.01.2027 (Der Eigentümer hat
 am 31.12.2026 entschieden, dass das Onboarding in der App läuft: Es startet beim ersten Öffnen einer Seite, und der
 Anwender klickt sich selbst durch, `regeln.md`, R5. Die Hervorhebung ist gewählt, R4. Die Einführungen aller fünf
 Seiten der unteren Leiste sind gebaut (Küche, Kochbuch, Festtafel, Kochatelier, Chefkoch & mehr), ihre Sätze sind in
 den Einstellungen einrichtbar, R6. Genannt hat der Eigentümer nur die Schritte des Kochbuchs; die übrigen sind
-Vorschläge, die er im Testmodus abnimmt, Abschnitt „Einführung in der App“ und Fragen 12 und 13. Daneben stehen
+Vorschläge, die er im Testmodus abnimmt, Abschnitt „Einführung in der App“ und Frage 13. Die frühere Einführung
+des Kochateliers ist seit dem 01.01.2027 entfernt, R7. Seit demselben Tag kann eine Seite mehrere Folgen haben:
+Eine neue Funktion bekommt eine eigene, und wer die Seite kennt, sieht nur sie, R8. Zum Testen haben Admins und
+Moderatoren seit demselben Tag in den persönlichen Daten den Schalter „Einführungen immer zeigen“, R9. Daneben stehen
 Technik und Skill für aufgenommene Filme, es gibt zwei, Kochbuch und Kochmodus, beide nicht abgenommen; ob sie
 weiterlaufen, ist offen, Frage 9).
 
@@ -41,6 +44,9 @@ Technik, Aufbau eines Drehbuchs und Fallen: `docs/setup/videos.md`.
 | Onboarding in der App, selbst durchklicken (31.12.2026, Eigentümer) | „Das Video soll starten, wenn ein Anwender das erste Mal eine Seite öffnet und das Onboarding Video noch nie gesehen hat. Er soll durch eigene Klickgesten selbst durch das Video navigieren, soll aber immer nur auf die hervorgehobenen Stellen Klicken können.“ Dazu die Folge für das Kochbuch und: „Beachte die bestehende Logik in den Einstellungen: Testmodus im Reiter Allgemein und Funktionen nach Berechtigungen“. Voller Wortlaut und Deutung: `regeln.md`, R5. Damit ist offene Frage 1 beantwortet. |
 | Erklärungstexte einrichtbar (31.12.2026, Eigentümer) | „Baue die Erklärungstexte einrichtbar.“ `regeln.md`, R6. |
 | Die nächsten Seiten (31.12.2026, Eigentümer) | „Mache danach mit der Startseite weiter, dann das Atelier, dann die Festtafel, dann die Chefkochseite, jeweils einzelne Videos“. Gelesen: Nach dem Kochbuch bekommen die Küche (Startseite), das Kochatelier, die Festtafel und „Chefkoch & mehr“ je eine eigene Einführung in der App (R5; „Video“ nennt er sie weiterhin), gebaut in dieser Reihenfolge. Welche Handgriffe jede zeigt, hat er nicht gesagt: Vorschlag von Claude (Abschnitt „Einführung in der App“). Damit ist offene Frage 2 für diese fünf Seiten beantwortet. |
+| Frühere Einführung des Ateliers entfernen (01.01.2027, Eigentümer) | „Das alte Onboardingvideo für das Atelier soll entfernt werden.“ Gelesen: die ganze frühere Folge hinter dem Testmodus (Hinweis an der Leiste, Seite der Speisekategorien, Swipe-Training, „Nach dem Kochen“), nicht nur ihr erstes Bild. Das Atelier hat nur noch die Einführung nach R5. `regeln.md`, R7. |
+| Neue Funktion: eigene Folge (01.01.2027, Eigentümer) | „Folgendes Szenario: ich führe ein neues Feature ein und möchte dazu ein Onboarding-Video bereitstellen. Dann sollen Anwender, die die restlichen Onboarding-Sequenz bereits gesehen haben, nur die neue Sequenz angezeigt bekommen. Anwender die noch kein Onboarding-Video gezeigt bekommen haben, sollen beide Sequenzen nacheinander angezeigt bekommen“. Gelesen: je Seite mehrere Folgen, „gesehen“ je Folge. `regeln.md`, R8; gebaut am 01.01.2027 (Abschnitt „Einführung in der App“, „Folgen je Seite“). |
+| Zum Testen: nie als gesehen werten (01.01.2027, Eigentümer) | „Um die Onboarding Videos besser testen zu können benötige ich am Anwender eine Einstellung, die bewirkt, dass die Videos nie als bereits gesehen gewertet werden. Diese Einstellung kann für Moderatoren und Admins gerne in den persönlichen Einstellungen erfolgen“. Gelesen: ein Schalter am eigenen Konto in den persönlichen Daten, den nur Admins und Moderatoren sehen und der nur bei ihnen wirkt; solange er an ist, erscheint jede Einführung bei jedem Öffnen ihrer Seite wieder, und am Profil wird nichts gemerkt. `regeln.md`, R9. |
 | PRs betreuen und mergen (31.12.2026, Eigentümer) | „Schaue auch immer nach den PRs und merge sie“. Gelesen: Den PR aus dieser Arbeit verfolgt Claude selbst, behebt eine rote CI und mergt bei grüner. Steht im Skill unter „Abschluss der Arbeit“. Ob Claude ohne Auftrag einen neuen PR öffnen darf, hat er damit nicht gesagt. |
 | Kein Ton, echte Icons und Logos (31.12.2026, Eigentümer in einer anderen Sitzung; `AGENTS.md`, PR #4095) | Die Regeln kamen nach `main`, während hier noch mit Sprecherstimme und einem gezeichneten Teilen-Symbol aufgenommen wurde. Umgesetzt am selben Tag: Stimme samt Code entfernt, Takt nach der Lesezeit der Texte, der Lauf lädt den Bestand des echten Projekts und legt ihn in die Emulatoren. Sein Wortlaut, wie die andere Sitzung ihn übermittelt hat, und die Deutung stehen in `regeln.md`. |
 | Skill erprobt (31.12.2026, Claude) | Drei frische Agenten bekamen je einen erfundenen Wunsch (Tempo und Fingerpunkt; fehlende Szene und verdeckter Inhalt; Umkehr von R2). Alle trugen Wortlaut und Deutung getrennt ein, änderten die Regel an Ort und Stelle, versteckten nichts und sagten, was sie nicht prüfen konnten. Alle brauchten aber 33 bis 50 Minuten und bauten mehr als verlangt. Daraufhin ergänzt: im Skill die Tabelle „Wo was liegt“, „Klein halten“ und der Fall ohne Aufnahme; in den Skripten `finger.png`, die Zeiten je Szene, `--nur-schnitt` und die Prüfung eines Knopfs ohne Text. Die erfundenen Wünsche selbst sind verworfen und stehen nirgends. Nach der Ergänzung nicht erneut erprobt. |
@@ -53,14 +59,17 @@ Alles, was Claude sonst gewählt hat (Format, Texte, Tempo, Demo-Daten), steht i
 Seit R5 ist das Onboarding eine geführte Einführung je Seite, in der App selbst (der Eigentümer nennt auch sie
 „Video“). Zu sehen ist sie nur, solange der Onboarding-Testmodus an ist (Einstellungen › Allgemein) und die Rolle
 die Berechtigung „Onboarding-Testmodus“ hat (Benutzerverwaltung, Funktionen nach Berechtigung; Admins haben sie
-ohne Eintrag), und nur am Handy. Jedes Mitglied sieht eine Einführung einmal; „Einführungen für mich wieder
-zeigen“ (Einstellungen › Allgemein) setzt das für das eigene Konto zurück.
+ohne Eintrag), und nur am Handy. Jedes Mitglied sieht jede Folge einer Einführung einmal (R8); „Einführungen für
+mich wieder zeigen“ (Einstellungen › Allgemein) setzt das für das eigene Konto zurück. Zum Testen stellen Admins und
+Moderatoren in ihren persönlichen Daten „Einführungen immer zeigen“ an (R9): Dann gilt für ihr Konto nichts als
+gesehen.
 
 **Code:** `src/components/einfuehrung/`: `SeitenEinfuehrung.js` führt durch die Schritte und zeichnet die
 Hervorhebung, `sperre.js` sperrt den Rest der Seite, je Seite eine Datei mit ihren Schritten, `seiten.js` zählt die
-Seiten auf, `Einfuehrung.js` lädt die eigenen Sätze und beginnt. Vorgaben der Sätze in
+Seiten und die Schritte ihrer Folgen auf, `folgen.js` nennt die Folgen je Seite (R8), `Einfuehrung.js` lädt die
+eigenen Sätze und beginnt. Vorgaben der Sätze in
 `src/i18n/texte/einfuehrung.js`. Wer sie bekommt: `src/app/useSeitenEinfuehrung.js`. „Gesehen“
-steht am Profil (`einfuehrungenGesehen`, eigenes Profil in `firestore.rules`). Die Einführung bedient nichts selbst
+steht je Folge am Profil (`einfuehrungenGesehen`, eigenes Profil in `firestore.rules`). Die Einführung bedient nichts selbst
 und kennt keine Daten: Sie findet ihre Stellen über Attribute, die die Seite setzt (`data-einfuehrung` u. a.), und
 liest an der Seite ab, dass ein Handgriff getan ist. Welche Schritte es für jemanden gibt, steht beim Öffnen fest
 (`wenn`: nach Rolle, eigenen Listen und Menüs der Festtafel). Eine neue Seite braucht also ihre Schritte-Datei, einen Eintrag
@@ -82,11 +91,72 @@ Geprüft gegen die Emulatoren: Ein gespeicherter Satz steht in der Einführung, 
 Sprache und ein geleerter Schritt verschwinden aus dem Speicher, der Testmodus bleibt. Am Bild:
 `einstellungen-einfuehrung-saetze`.
 
+**Folgen je Seite (R8, gebaut am 01.01.2027):** Die Einführung einer Seite besteht aus Folgen: der der Seite selbst,
+sie heißt wie die Seite, und je später dazugekommener Funktion einer weiteren. „Gesehen“ steht je Folge am Profil.
+`src/app/useSeitenEinfuehrung.js` nimmt die erste Folge der offenen Seite, die das Mitglied noch nicht gesehen hat;
+ist sie zu Ende und steht die Seite noch offen da, folgt die nächste, jede mit eigener Zählung. Wer die Seite kennt,
+bekommt so nur, was dazugekommen ist, und wer neu ist, alles nacheinander. „Überspringen“ erledigt alles, was auf der
+Seite gerade ansteht. Eine Folge, von der die Rolle nichts hat (`wenn` an jedem Schritt) oder die keine ihrer Stellen
+findet, gilt nicht als gesehen und ist beim nächsten Start der App wieder dran; bis dahin kommt die nächste Folge
+der Seite an die Reihe. Heute hat keine Seite eine weitere Folge: Die Mechanik ist für die nächste Funktion da.
+
+Eine weitere Folge braucht: ihre Schritte in der Datei der Seite unter `folgen` (Name `<seite>-<funktion>`),
+denselben Namen in `src/components/einfuehrung/folgen.js` (dort entscheidet sich die Reihenfolge; ein Test hält beide
+Stellen gleich), ihre Sätze und ihren Namen in `EINFUEHRUNG_SEITEN` der Sichtprüfung. Die Felder in den Einstellungen
+entstehen von selbst (R6). Ein Name bleibt für immer und wird nie neu vergeben, er steht an den Profilen; dort
+passen höchstens 50 (`firestore.rules`), und die Namen entfernter Folgen bleiben stehen.
+
+Was daraus folgt: Vier der fünf Seiten enden mit einem Handgriff, der von der Seite wegführt oder ein Fenster öffnet
+(Küche, Festtafel, Kochatelier, „Chefkoch & mehr“). Dort beginnt eine weitere Folge für ein neues Mitglied nicht
+gleich im Anschluss, sondern sobald die Seite wieder frei dasteht; im Kochbuch, sobald die Suche zu ist. Eine
+Folge, die auf der Seite endet, lässt die nächste sofort folgen. Hat eine Rolle die Funktion einer Folge nicht,
+lädt die App die Einführung bei ihr einmal je Start umsonst nach, wenn sie die Seite öffnet.
+
+**Geprüft an den Folgen** (01.01.2027, Chromium im Handyformat mit Berührung, gegen die Emulatoren, mit einer
+Probe-Folge am Kochbuch, die nicht im Repo steht): Ein Konto, das das Kochbuch kennt, bekommt nur die neue Folge
+(„Schritt 1 von 1“), danach steht ihr Name am Profil. Ein Konto, das es nicht kennt, geht die fünf Schritte der
+Seite; danach steht `kochbuch` am Profil, und solange die Suche offen ist, steht keine Einführung im Bild. Nach dem
+Schließen der Suche beginnt die neue Folge, am Ende stehen beide Namen am Profil. „Überspringen“ im ersten Schritt:
+beide Namen stehen am Profil, keine Einführung mehr. Mit zwei Probe-Folgen, die beide auf der Seite enden: Die
+zweite beginnt gut eine halbe Sekunde nach dem letzten Handgriff der ersten, mit eigener Zählung; nach beiden ist
+die Seite frei, und nach dem Neuladen kommt keine wieder. Automatisch: `src/app/useSeitenEinfuehrung.test.js`, die Tests
+in `src/components/einfuehrung/` (`Einfuehrung`, `seiten`, `folgen`), `src/App.auth.test.js`,
+`src/components/einstellungen/EinfuehrungTexte.test.js` und der Regel-Test des Profils. Nicht geprüft: am iPhone.
+
+**Zum Testen immer zeigen (R9, gebaut am 01.01.2027):** In den persönlichen Daten (Abschnitt „Einstellungen“) haben
+Admins und Moderatoren den Schalter „Einführungen immer zeigen“. Er speichert sofort am eigenen Profil
+(`einfuehrungenImmerZeigen`, Positivliste des eigenen Profils in `firestore.rules`) und gilt damit auf jedem Gerät.
+Solange er an ist, wertet `src/app/useSeitenEinfuehrung.js` nicht, was am Profil als gesehen steht, und merkt nichts
+dazu: Es zählt nur, was seit dem Öffnen der Seite schon lief. Eine Einführung beginnt deshalb nach ihrem Ende oder
+nach „Überspringen“ nicht gleich wieder, aber bei jedem erneuten Öffnen ihrer Seite, auch nach dem Schließen eines
+Rezepts oder der persönlichen Daten. Hat eine Seite mehrere Folgen (R8), laufen erst alle, dann beginnt es von vorn.
+Der Schalter ersetzt keine der drei Bedingungen aus R5: Testmodus, Berechtigung der Rolle und Handy. Bei anderen
+Rollen steht er nicht da und wirkt nicht, auch wenn das Feld am Profil noch gesetzt ist (`darfEinfuehrungenTesten`
+in `src/utils/userManagement.js`). Ist er aus, gilt wieder, was vorher gemerkt war. Einstellungen › Allgemein weist
+im Abschnitt „Onboarding“ auf ihn hin.
+
+Was daraus folgt: Moderatoren haben die Berechtigung „Onboarding-Testmodus“ in der Vorgabe nicht; ohne sie sehen sie
+den Schalter, aber keine Einführung. Mit dem Schalter verhält sich das Konto bei jedem Öffnen einer Seite wie ein
+neues Mitglied: Ob jemand, der die Seite kennt, nur die neue Folge sieht (R8), lässt sich nur ohne ihn prüfen. Und
+er stört im Alltag: Auch die Startseite zeigt ihre Einführung dann bei jedem Öffnen, und von „Chefkoch & mehr“ führt
+ihr letzter Schritt jedes Mal in die persönlichen Daten.
+
+**Geprüft am Schalter** (01.01.2027, Chromium im Handyformat mit Berührung, gegen die Emulatoren): Als Admin, dem
+alle fünf Einführungen am Profil als gesehen stehen: Schalter an und zurück auf „Chefkoch & mehr“, ihre Einführung
+beginnt; nach „Überspringen“ bleibt die Seite frei. Im Kochbuch beginnt die Einführung, nach „Überspringen“ kommt
+auch drei Sekunden später keine; ein Rezept öffnen und schließen, sie beginnt wieder; zur Festtafel und zurück,
+wieder. Am Profil steht danach dieselbe Liste wie vorher. Schalter aus: keine Einführung mehr. Als Moderator mit der
+Berechtigung: Der Schalter steht da, speichert (über die Positivliste des Profils, nicht als Admin) und wirkt. Mit
+der Rolle Bearbeiten und noch gesetztem Feld: kein Schalter, keine Einführung. Am Bild: `persoenliche-daten`, hell
+und dunkel, Handy und Rechner; auf Französisch bricht die Beschriftung in zwei Zeilen um. Automatisch:
+`src/app/useSeitenEinfuehrung.test.js`, `src/components/PersonalDataPage.test.js`, `src/utils/userManagement.test.js`
+und der Regel-Test des Profils. Nicht geprüft: am iPhone.
+
 | Seite | Schritte | Stand |
 |---|---|---|
 | Kochbuch | Vom Eigentümer genannt (R5): Sortier-Pille („Neue Rezepte“; kam zuletzt kein Rezept dazu, „Nach Bewertung“), eine Kachel nach rechts wischen, das freigelegte Symbol antippen und eine Liste wählen, Such-Knopf, Filter-Pille („Italienische Küche“, sonst die erste freie) | gebaut am 31.12.2026, nicht abgenommen |
 | Küche (Startseite) | Vorschlag von Claude: im ersten Karussell, in dem mehr Kacheln stehen, als nebeneinander passen, nach links wischen; dann die untere Leiste, ein Tipp auf einen Bereich führt dorthin und beendet die Einführung | gebaut am 31.12.2026, nicht abgenommen |
-| Kochatelier | Vorschlag von Claude: die oberste Karte des Stapels wischen (die Stimme ist echt); „Meine Auswahl“ öffnen und mit demselben Knopf wieder schließen (nur mit der Funktion „Testmodus Tagesmenü“); den Filter öffnen, das beendet die Einführung. „Zum Tagesmenü“ bleibt außen vor. Die bisherige Einführung hinter demselben Testmodus (Willkommen, Kategorien, Wisch-Training) ist unverändert | gebaut am 31.12.2026, nicht abgenommen |
+| Kochatelier | Vorschlag von Claude: die oberste Karte des Stapels wischen (die Stimme ist echt); „Meine Auswahl“ öffnen und mit demselben Knopf wieder schließen (nur mit der Funktion „Testmodus Tagesmenü“); den Filter öffnen, das beendet die Einführung. „Zum Tagesmenü“ bleibt außen vor. Die frühere Einführung hinter demselben Testmodus (Willkommen, Kategorien, Wisch-Training) ist seit dem 01.01.2027 entfernt (R7) | gebaut am 31.12.2026, nicht abgenommen |
 | Festtafel | Vorschlag von Claude: der Favoriten-Knopf (nur die Favoriten zeigen), derselbe Knopf noch einmal (wieder alle), dann ein Menü antippen; das öffnet es und beendet die Einführung. Auf der leeren Festtafel ein einziger Schritt: der Knopf für ein neues Menü, der Tipp öffnet das Formular | gebaut am 31.12.2026, nicht abgenommen |
 | Chefkoch & mehr | Vorschlag von Claude: „Mein Kochbuch“ antippen (die Zeitleiste öffnet sich, der Rahmen reicht dann bis zu ihrem ersten Eintrag), noch einmal antippen (sie schließt sich), dann das eigene Profil antippen; das öffnet die persönlichen Daten und beendet die Einführung | gebaut am 31.12.2026, nicht abgenommen |
 
@@ -102,8 +172,9 @@ ein Tipp auf eine Kachel öffnet kein Rezept, ein Tipp aufs Menü oder (in Schri
 der Tipp auf „Kochbuch“ in der Leiste führt hin, die Küche gilt als gesehen, und die Einführung des Kochbuchs
 beginnt. Am Bild: `kueche-einfuehrung-karussell`, `kueche-einfuehrung-leiste`, hell und dunkel.
 
-**Geprüft am Kochatelier** (31.12.2026, ebenso): Über den Reiter der unteren Leiste läuft im Testmodus zuerst die
-bisherige Einführung des Ateliers, danach beginnt die neue; über das Menü beginnt sie sofort. Ein Tipp auf die Karte
+**Geprüft am Kochatelier** (31.12.2026, ebenso; am 01.01.2027 erneut, seit die frühere Einführung entfernt ist): Der
+Tipp auf den Reiter „Atelier“ der unteren Leiste öffnet das Atelier sofort, und die Einführung beginnt mit der
+obersten Karte; davor kommt nichts mehr, auch im Testmodus nicht. Ein Tipp auf die Karte
 öffnet kein Rezept, ein Tipp auf die Leiste wechselt nicht, ein zu kurzer Wisch stimmt nicht ab; der Wisch nach
 rechts parkt das Rezept wirklich und bringt Schritt 2; „Meine Auswahl“ zeigt es, eine Kachel dort lässt sich nicht
 antippen; derselbe Knopf schließt sie; der Tipp auf den Filter öffnet ihn, und das Atelier gilt als gesehen. Am Bild:
@@ -140,7 +211,14 @@ nicht mehr mit dem Start: Kacheln und Leisten brauchten daraus nur die Frage, ob
 (`src/utils/bildArt.js`), und der Import verkleinert Fotos erst, wenn einer läuft. Stand danach: 350,2 kB, also
 1,8 kB weniger als vor den Einführungen. `src/startBundlePolicy.test.js` hält `imageUtils.js` vom Start fern. Nach
 dem Umbau erneut fotografiert: die Seiten oben bildgleich, bei den Einführungen weicht nur die Animation des
-Rahmens ab; die gebaute App startet (`scripts/startProbe.js`).
+Rahmens ab; die gebaute App startet (`scripts/startProbe.js`). Dass der Start damit nur 1,8 kB unter der Grenze
+lag, steht als P88 im Tech-Check. Seit die frühere Einführung des Ateliers entfernt ist (01.01.2027), sind es
+349,6 kB, mit den Folgen je Seite (R8) 349,7 kB und mit dem Test-Schalter (R9) 349,8 kB. Zusammen mit dem Stand von
+`main` vom selben Tag (PR #4098, die App meldet Verstöße gegen die Inhaltsrichtlinie) sind es 349,9 kB, also 2,1 kB
+unter der Grenze. Vergleichbar mit der Grenze ist nur
+ein Build mit den Platzhaltern der CI (`.github/workflows/ci.yml`, Schritt „Build“): Ohne sie fällt er 0,6 kB
+kleiner aus. So kam am 01.01.2027 zuerst die falsche Zahl 349,0 kB in diesen Tracker und in die Nachricht des
+Commits 020d4f98e.
 
 **Nicht geprüft, weil hier kein iPhone läuft:** Safari (der Weichzeichner, die Berührungen, das Wischen im
 Karussell und der Karte des Ateliers), die Bildschirmtastatur im Suchfenster (die Karte soll über der Pille stehen),
@@ -150,7 +228,7 @@ Karte des Ateliers soll über der unteren Leiste enden). Das prüft der Eigentü
 **Was die Einführungen nach sich ziehen:**
 
 - Die Handgriffe sind echt. Nach der des Kochbuchs ist es so sortiert und gefiltert, wie das Mitglied es getan hat,
-  die Suche steht offen, und das Rezept liegt in der gewählten Liste; die Kachel bleibt verschoben (Nebenbefunde).
+  die Suche steht offen, und das Rezept liegt in der gewählten Liste; die Kachel bleibt verschoben (Tech-Check P85).
 - Kochbuch: Wer keine eigene Liste hat, bekommt drei statt fünf Schritte; ohne die Funktion „Sortier-Karussell“ fehlt
   der erste; hat das Kochbuch weder Kulinarik noch Speisekategorie, endet sie nach dem Öffnen der Suche.
 - Küche: Passen in jedem Karussell alle Kacheln nebeneinander, gibt es nichts zu wischen, und nach kurzem Warten
@@ -160,8 +238,11 @@ Karte des Ateliers soll über der unteren Leiste enden). Das prüft der Eigentü
 - Kochatelier: Der Wisch ist eine echte Stimme, das Rezept steht danach in „Meine Auswahl“ (geparkt, archiviert
   oder Kandidat). Wessen Rolle die Funktion „Testmodus Tagesmenü“ nicht hat, bekommt zwei statt vier Schritte (Karte
   und Filter). Ist das Atelier leer, kommt die Einführung nicht und gilt nicht als gesehen; sie kommt, sobald Karten
-  da sind. Über den Reiter „Atelier“ läuft im Testmodus vorher jedes Mal die bisherige Einführung: Wer beide sieht,
-  wischt erst die Übungskarten und dann eine echte (offene Frage 12).
+  da sind. Seit die frühere Einführung entfernt ist (01.01.2027, R7), erklärt in der Einführung nur noch der Satz
+  des ersten Schritts die drei Richtungen („nach rechts parken, nach links archivieren, nach oben kochen“); die
+  FAQ erklärt sie weiter (`public/FAQ.md`, `faq-kochatelier`). Nirgends mehr steht, was die Übungskarten dazu
+  an Zahlen nannten: Geparktes kommt nach 30 Tagen wieder, ein Match gilt 7 Tage, das Tagesmenü zeigt höchstens
+  6 Rezepte. Soll das bleiben, gehört es in die Sätze der Einführung (einrichtbar, R6) oder in die FAQ.
 - Festtafel: Wer Menüs sieht, lernt den Knopf für ein neues Menü in der Einführung nicht kennen: Ein Tipp darauf
   führte von der Seite weg, und das tut schon der Tipp auf ein Menü. Wer keine Menüs sieht und keins anlegen darf,
   bekommt die Einführung erst, wenn es ein Menü gibt. Die Sätze nennen kein Symbol („Tippe hier“), weil sich die
@@ -230,7 +311,7 @@ entdeckt. Hier nicht aufnehmbar: Kurzbefehl einrichten, App auf den Home-Bildsch
    soll es auch auf die Bühne?
 7. **Wisch zur Liste:** Das Video zeigt den Wisch und das Symbol, nicht das Hinzufügen. Hinter dem Symbol liegt ein
    Auswahlfenster des Handys, das die Aufnahme nicht wiedergibt, und nach der Wahl meldet die App nichts
-   (Nebenbefunde). Reicht ihm das, oder soll die App dort eine eigene Auswahl samt Rückmeldung bekommen? Das wäre
+   (Tech-Check P85, dort mit Vorschlag und Anleitung). Reicht ihm das, oder soll die App dort eine eigene Auswahl samt Rückmeldung bekommen? Das wäre
    eine Änderung an der App, kein Wunsch ans Video; danach ließe sich das Hinzufügen zeigen.
 8. **Hervorhebung wählen (R4):** Gewählt am 31.12.2026: der Rest der Seite abgedunkelt und unscharf, das Ziel
    im Rahmen (`regeln.md`, R4). Der Entwurf mit den drei Vorschlägen:
@@ -240,43 +321,56 @@ entdeckt. Hier nicht aufnehmbar: Kurzbefehl einrichten, App auf den Home-Bildsch
    oder entfallen. Bis er sich äußert, bleiben Technik und Skill stehen, neue Filme entstehen nicht.
 10. **Annahmen zur Einführung bestätigen** (`regeln.md`, R5, „Deutung“): der Knopf „Überspringen“; dass die
     Handgriffe wirklich wirken (das Rezept liegt danach in der gewählten Liste); vorerst nur auf dem Handy;
-    „gesehen“ je Mitglied und Seite.
+    „gesehen“ je Mitglied und Seite (seit R8 je Folge der Seite).
 11. **Freigabe über den Testmodus hinaus:** Wann sehen alle Mitglieder die Einführungen, und sollen bestehende
-    Mitglieder sie dann auch bekommen? Bis dahin bleibt alles hinter Testmodus und Berechtigung.
-12. **Kochatelier: zwei Einführungen.** Die bisherige (Willkommen, Kategorien wählen, Wisch-Training mit
-    Übungskarten) läuft im Testmodus bei jedem Tipp auf den Reiter „Atelier“, die neue danach einmal auf der Seite
-    selbst. Bleiben beide, ersetzt die neue das Wisch-Training, oder entfällt ihr erster Schritt? Bis er sich
-    äußert, ist die bisherige unverändert.
+    Mitglieder sie dann auch bekommen? Bis dahin bleibt alles hinter Testmodus und Berechtigung. Nach R8 bekäme
+    jedes bestehende Mitglied am Tag der Freigabe alle Einführungen, Seite für Seite beim Öffnen: Gesehen hat bis
+    dahin nur, wer im Testmodus war. Bestätigt hat er das so nicht.
+12. **Kochatelier: zwei Einführungen.** Beantwortet am 01.01.2027: „Das alte Onboardingvideo für das Atelier soll
+    entfernt werden.“ Die frühere (Willkommen, Kategorien wählen, Wisch-Training mit Übungskarten, „Nach dem
+    Kochen“) ist aus der App entfernt, `regeln.md` R7. Geblieben sind seine Entwürfe dazu
+    (`docs/broubook-onboarding-v2.html`, `docs/broubook-onboarding-s3.html`) und der Name der Kategorien-Seite in
+    der Liste der Ansichten für Fehlermeldungen (`functions/shared/fehlerListen.js`, `atelierCategorySelection`):
+    Ältere Fassungen der App können ihn noch melden, und die Zeile zu streichen hieße, alle Functions neu
+    auszuliefern. Sie kann mit der nächsten Änderung an `functions/` gehen.
 13. **Schritte der Seiten abnehmen:** Nur die des Kochbuchs hat er genannt. Die der übrigen Seiten sind Vorschläge
     (Tabelle im Abschnitt „Einführung in der App“); er sieht sie im Testmodus und sagt, was anders sein soll.
+14. **Annahmen zu den Folgen bestätigen** (`regeln.md`, R8, „Deutung“): „Überspringen“ erledigt alles, was auf der
+    Seite ansteht; jede Folge zählt ihre Schritte für sich; die nächste beginnt erst, wenn die Seite wieder frei
+    dasteht; wer eine Folge kennt, sieht eine spätere Änderung an ihr nicht noch einmal.
+15. **Annahmen zum Test-Schalter bestätigen** (`regeln.md`, R9, „Deutung“): Die Einführung kommt bei jedem Öffnen
+    ihrer Seite wieder (die Alternative wäre einmal je Start der App); der Schalter steht bei Admins und Moderatoren
+    auch dann da, wenn ihrer Rolle die Berechtigung „Onboarding-Testmodus“ fehlt, und wirkt dann nicht; jeder stellt
+    ihn nur für sich selbst.
 
 ## Nebenbefunde
 
-Beim Bau aufgefallen, nicht behoben, nicht im Tech-Check eingetragen:
+Beim Bau aufgefallen, nicht behoben. Seit dem 31.12.2026 stehen sie im Tech-Check-Dashboard, am Code geprüft und
+eingestuft; gepflegt werden sie nur noch dort. Was die Prüfung gegenüber der ersten Beobachtung geändert hat, steht
+dabei:
 
-- Favoriten-Knopf der Festtafel (`src/components/MenuList.js`): Für das Symbol des gewählten Zustands
-  („Menü-Favoriten (aktiv)“) ist die Vorgabe leer (`src/utils/buttonIconDefaults.js`). Ohne eingerichtetes Symbol
-  ist der gewählte Knopf eine leere orange Fläche, so in den Testdaten. Ob im echten Projekt eins eingerichtet ist,
-  ist nicht geprüft.
-- Geöffnetes Menü: „Zurück“ des Browsers führte im gesteuerten Browser aus der App hinaus statt zur Festtafel
-  (31.12.2026, beobachtet, Ursache nicht gesucht; auf einem Handy mit Zurück-Geste nicht geprüft).
-- Rezeptkachel im Kochbuch (`src/components/RecipeCard.js`, `legeInListe` in `src/app/useRezeptAktionen.js`): Nach
-  der Wahl einer Liste meldet die App nichts, und die Kachel bleibt verschoben stehen. Ob das Rezept in der Liste
-  liegt, sieht man erst am Haken, wenn man die Auswahl noch einmal öffnet. Am Code gelesen (31.12.2026), am Bild
-  nicht geprüft: Im gesteuerten Browser ist die Auswahl kein Fenster des Handys.
-- Die FAQ der App (`public/FAQ.md`) sagt nicht, wie ein Rezept in eine Liste kommt: Unter „Listen“ steht, wo die
-  Listen liegen und wie man Mitglieder einlädt. Der Wisch auf der Kachel kommt nicht vor.
-- Dieselbe Kachel: Beim Wischen meldete der Browser „Unable to preventDefault inside passive event listener“. Der
-  Aufruf, mit dem die Kachel die Seite beim Wischen festhalten will (`handleTouchMove`), bleibt also ohne Wirkung.
-  Ob die Seite auf einem Handy deshalb mitscrollt, ist nicht geprüft; die Löschzeilen halten sie über
-  `useSwipeToDelete` fest.
-- Suche des Kochbuchs: Beim Antippen eines Filters meldete React „Cannot update a component while rendering a
-  different component“. Die Ursache ist nicht gesucht; im Bild war nichts davon zu sehen.
-- Portionen in der Rezeptansicht (`src/components/rezeptansicht/Portionswahl.js`): Ein Wisch, der auf dem Minus-
-  oder Plus-Knopf beginnt, zählte in der Aufnahme weiter, solange der Finger auflag (6 Portionen wurden zu 1). Nur im
-  gesteuerten Browser beobachtet; ein echtes Handy bricht die Berührung beim Scrollen vermutlich ab. Ungeprüft.
-- Dieselben Knöpfe tragen als Namen nur „-“ und „+“, kein `aria-label`.
-- Rezeptansicht: Das Kochmodus-Symbol und das Kreuz liegen weiß und ohne Fläche oder Schatten dahinter oben auf dem
-  Foto (`.overlay-cooking-mode-icon-img` in `src/components/RecipeDetail.css`). Auf einem Foto mit hellem oberem Rand
-  war das Symbol in der Aufnahme kaum zu erkennen; das dürfte echte Rezeptfotos genauso treffen. Für das Video ist
-  das Demo-Foto getauscht, die App ist unverändert.
+- **P85** Rezept in eine Liste legen (`src/components/RecipeCard.js`): Nach der Wahl einer Liste meldet die App
+  nichts, und die Kachel bleibt verschoben stehen. Dazugekommen: Noch einmal wählen nimmt das Rezept ohne
+  „Rückgängig“ heraus, und mit der Maus gibt es den Weg nicht. Die Rückfrage aus S40 greift auch hier.
+- **DOC9** Die FAQ der App (`public/FAQ.md`) sagt nicht, wie ein Rezept in eine Liste kommt.
+- **M30** Der Wisch auf der Kachel hält die Seite nicht fest („Unable to preventDefault inside passive event
+  listener“), ein Geschwister von M20.
+- **M31** „Zurück“ des Browsers führt aus der App hinaus. Beobachtet war es am geöffneten Menü; es gilt für jede
+  Ansicht: Die App legt keinen Eintrag im Verlauf an und hört nirgends auf `popstate`.
+- **P86** Favoriten-Knopf der Festtafel: Die Vorgabe für „Menü-Favoriten (aktiv)“ ist leer
+  (`src/utils/buttonIconDefaults.js`). Im echten Projekt ist das Symbol eingerichtet (geprüft am 31.12.2026); es
+  trifft also nur Testdaten und ein zurückgesetztes Symbol.
+- **A24** Suche des Kochbuchs, Meldung „Cannot update a component while rendering a different component“: Die
+  Ursache ist gefunden. Die vier Pillen-Handler in `src/components/MobileSearchOverlay.js` rufen die übergeordnete
+  Ansicht innerhalb der Zustandsberechnung auf.
+- **P87** Portionen in der Rezeptansicht: Ein Wisch, der auf Minus oder Plus beginnt, zählt weiter (6 wurden zu 1),
+  und die Knöpfe tragen kein `aria-label`. Die Vermutung von hier, ein echtes Handy breche die Berührung beim
+  Scrollen ab, ist gestrichen: Der Knopf endet nur bei `touchend` und `touchcancel`, und Handy-Browser brechen die
+  Berührung beim Scrollen soweit bekannt nicht ab. Am Gerät weiter ungeprüft.
+- **P88** Die Startdateien lagen am 31.12.2026 nur 1,8 kB unter der Grenze der CI (oben, „Startdateien“).
+
+Nicht eingetragen ist das Kochmodus-Symbol auf hellem Foto: Die App wählt dunkle Symbole, wenn am Foto „hell“
+vermerkt ist (`useSymbole` in `src/components/rezeptansicht/Rezeptbilder.js`; die Angabe entsteht beim Hochladen im
+Rezeptformular). Im echten Bestand tragen 118 von 120 Fotos die Angabe (Abfrage am 31.12.2026); das Demo-Foto der
+Testdaten trug sie nicht, daher die Beobachtung. Offen und nicht gemessen: Fotos ohne die Angabe (2 von 120, dazu 2
+Rezepte mit dem alten Bildfeld) und dass sie grob misst (ein Wert für beide oberen Ecken).

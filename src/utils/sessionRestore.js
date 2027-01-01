@@ -29,9 +29,9 @@ const KEY = 'lastSessionSnapshot';
 const MAX_AGE_MS = 6 * 60 * 60 * 1000;
 
 // Views that render correctly from currentView alone. Anything that needs
-// additional state to make sense (a selected group, a step inside the
-// Atelier flow, an admin tab selection) is deliberately not restored - the
-// recipe overview is a better landing place than a half-populated screen.
+// additional state to make sense (a selected group, an admin tab selection)
+// is deliberately not restored - the recipe overview is a better landing
+// place than a half-populated screen.
 const RESTORABLE_VIEWS = new Set([
   'recipes',
   'startseite',

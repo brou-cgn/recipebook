@@ -30,7 +30,7 @@ export default {
     festtafelAlle: 'Tippe noch einmal, und alle Menüs sind wieder da.',
     festtafelMenue: 'Tippe auf ein Menü, um es zu öffnen.',
     festtafelNeu: 'Noch ist die Festtafel leer. Tippe hier und lege dein erstes Menü an.',
-    // Kochatelier (atelier.js); die drei Richtungen heißen wie im Swipe-Training (atelier.js der Texte)
+    // Kochatelier (atelier.js)
     atelierStapel: 'Wische die Karte: nach rechts parken, nach links archivieren, nach oben kochen.',
     atelierAuswahl: 'Tippe auf „{name}“: Dort steht, was du gewischt hast.',
     atelierZurueck: 'Tippe noch einmal auf „{name}“, und die Auswahl schließt sich wieder.',

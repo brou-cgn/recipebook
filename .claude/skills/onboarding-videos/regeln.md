@@ -180,8 +180,9 @@ ihn übermittelt hat; nachprüfen lässt er sich von hier aus nicht.
   - „seinen“ ist als „wischen“ gelesen, „Dach Such Icon“ als „das Such-Icon“.
   - „Nur auf die hervorgehobenen Stellen“: Daneben gibt es einen einzigen weiteren Knopf, „Überspringen“. Ohne ihn
     säße fest, wer die Einführung nicht will oder bei wem ein Schritt nicht gelingt.
-  - „Noch nie gesehen“ gilt je Mitglied und Seite, nicht je Gerät (Feld im Profil). Gesehen ist sie, wenn das
-    Mitglied sie beendet oder überspringt; bricht es mittendrin ab, beginnt sie beim nächsten Öffnen von vorn.
+  - „Noch nie gesehen“ gilt je Mitglied und Seite, nicht je Gerät (Feld im Profil); seit dem 01.01.2027 je Folge
+    der Seite (R8). Gesehen ist sie, wenn das Mitglied sie beendet oder überspringt; bricht es mittendrin ab,
+    beginnt sie beim nächsten Öffnen von vorn. Zum Testen lässt sich das für das eigene Konto abstellen (R9).
   - „Funktionen nach Berechtigungen“ ist doppelt gelesen: Die Einführung erscheint nur mit der Berechtigung
     „Onboarding-Testmodus“, und einen Schritt, dessen Funktion die Rolle nicht hat (Sortier-Karussell) oder für den
     etwas fehlt (keine eigene Liste, keine Kulinarik-Filter), lässt sie aus.
@@ -235,6 +236,97 @@ ihn übermittelt hat; nachprüfen lässt er sich von hier aus nicht.
 - **Prüfen**: In Einstellungen › Allgemein einen Satz eintragen und speichern: Er steht in der Einführung der Seite
   statt der Vorgabe, für Mitglieder dieser Sprache, und `{name}` ist durch die Beschriftung der Stelle ersetzt.
   Feld leeren und speichern: Die Vorgabe gilt wieder. Jeder Schritt jeder Einführung hat dort seine drei Felder.
+
+### R7 · Die frühere Einführung des Kochateliers ist entfernt
+
+- **Wunsch** (01.01.2027): „Das alte Onboardingvideo für das Atelier soll entfernt werden.“
+- **Heißt**: Das Kochatelier hat nur noch die Einführung nach R5. Die frühere, die im Testmodus bei jedem Tipp auf
+  den Reiter „Atelier“ davor lief, gibt es nicht mehr: Der Reiter öffnet das Atelier sofort.
+- **Deutung**:
+  - „Das alte Onboardingvideo“ ist die ganze frühere Folge, nicht nur ihr erstes Bild: der Hinweis „Dein Atelier,
+    dein Kreativraum“ an der unteren Leiste, die Seite „Wonach suchst du heute?“ mit den Speisekategorien, das
+    Swipe-Training mit den vier Übungskarten und die zwei Karten „Let's Taste“ und „The Final Bite“. Er antwortet
+    damit auf die Frage, ob beide Einführungen bleiben (Tracker, frühere Frage 12).
+  - Die Seite der Speisekategorien geht mit: Sie war nur über diese Folge zu erreichen. Nach Speisekategorien
+    filtert man im Atelier weiter über den Filter.
+  - Gestrichen am 01.01.2027: „Für jede Seite gilt: eine Einführung. Bekommt eine Seite eine neue, ersetzt sie die
+    frühere, statt davor oder danach zu laufen.“ Das war Claudes Verallgemeinerung, nicht sein Wortlaut. Sein
+    Wunsch vom selben Tag (R8) gibt einer Seite mehrere Folgen, die nacheinander laufen.
+  - Nicht gemeint sind seine Entwürfe dazu in `docs/` (`broubook-onboarding-v2.html`, `broubook-onboarding-s3.html`):
+    Sie liegen nicht in der App und bleiben, bis er sie nennt.
+- **Umgesetzt**: Entfernt sind `src/app/AtelierEinfuehrung.js`, die Bausteine `AtelierOnboardingOverlay`,
+  `AtelierCategorySelectionPage`, `AtelierSwipeTrainerOverlay` und `AtelierTasteIntroOverlay` in `src/components/`,
+  ihre Texte (`src/i18n/texte/atelier.js`) und die Ansicht `atelierCategorySelection`. `src/app/useAtelier.js` kennt
+  keine Einführung mehr.
+- **Prüfen**: Im Testmodus auf den Reiter „Atelier“ tippen: Das Atelier steht sofort da, und beim ersten Mal beginnt
+  die Einführung nach R5 mit der obersten Karte. Kein Hinweis an der Leiste, keine Seite „Wonach suchst du heute?“,
+  keine Übungskarten.
+
+### R8 · Eine neue Funktion bekommt eine eigene Folge: Wer die Seite kennt, sieht nur sie
+
+- **Wunsch** (01.01.2027): „Folgendes Szenario: ich führe ein neues Feature ein und möchte dazu ein Onboarding-Video
+  bereitstellen. Dann sollen Anwender, die die restlichen Onboarding-Sequenz bereits gesehen haben, nur die neue
+  Sequenz angezeigt bekommen. Anwender die noch kein Onboarding-Video gezeigt bekommen haben, sollen beide Sequenzen
+  nacheinander angezeigt bekommen“
+- **Heißt**: Die Einführung einer Seite besteht aus Folgen. Kommt eine Funktion dazu, bekommt sie eine eigene Folge;
+  die bisherigen bleiben, wie sie sind. „Gesehen“ merkt sich die App je Folge: Wer die bisherigen gesehen hat,
+  bekommt beim nächsten Öffnen der Seite nur die neue. Wer noch keine gesehen hat, bekommt alle in ihrer
+  Reihenfolge, die der Seite zuerst.
+- **Deutung**:
+  - Gilt je Seite (R3, R5). Eine Funktion auf einer Seite, die schon eine Einführung hat, bekommt eine weitere Folge
+    dieser Seite. Eine Funktion auf einer neuen Seite bekommt die Einführung dieser Seite: Die läuft ohnehin für
+    alle, auch für die, die alles andere schon kennen.
+  - „Nacheinander“: eine Folge nach der anderen, jede mit eigener Zählung („Schritt 1 von 2“). Die nächste beginnt,
+    sobald die Seite wieder frei dasteht. Das ist gleich im Anschluss, wenn die Folge davor auf der Seite endet, und
+    beim Zurückkommen, wenn ihr letzter Handgriff von der Seite wegführt oder ein Fenster öffnet (so enden heute
+    Küche, Festtafel, Kochatelier und „Chefkoch & mehr“).
+  - „Überspringen“ gilt allem, was auf der Seite gerade ansteht, nicht nur der laufenden Folge: Sonst begänne nach
+    dem Tipp sofort die nächste. Eine Folge, die später dazukommt, erscheint trotzdem.
+  - „Bereits gesehen“ heißt wie in R5: beendet oder übersprungen.
+  - Eine Folge, deren Funktion die Rolle nicht hat, erscheint nicht und gilt nicht als gesehen (R5, „Funktionen nach
+    Berechtigungen“): Bekommt die Rolle die Funktion später, kommt die Folge dann.
+  - Eine Folge behält ihren Namen für immer, er steht an den Profilen. Wird sie nur geändert, sehen die, die sie
+    kennen, sie nicht noch einmal; soll eine Änderung allen gezeigt werden, ist das eine neue Folge.
+- **Umgesetzt**: `src/components/einfuehrung/folgen.js` nennt je Seite die Namen ihrer Folgen in der Reihenfolge, in
+  der sie laufen; die Folge der Seite heißt wie die Seite. Ihre Schritte stehen bei der Seite (`folgen` in ihrer
+  Datei, `seiten.js`). `src/app/useSeitenEinfuehrung.js` nimmt die erste Folge der offenen Seite, die das Mitglied
+  noch nicht gesehen hat; „gesehen“ steht je Folge am Profil (`einfuehrungenGesehen`). Wie eine Folge für eine neue
+  Funktion entsteht: `SKILL.md`, „Zwei Arten von „Video““.
+- **Prüfen**: In der laufenden App mit eingeschaltetem Testmodus, am Handy. Mit einem Konto, das die Seite kennt:
+  Beim Öffnen der Seite erscheint nur die neue Folge. Nach „Einführungen für mich wieder zeigen“ (so sieht es ein
+  neues Mitglied): erst die Folge der Seite, danach die neue. Nach dem Ende oder nach „Überspringen“ kommt keine
+  von beiden wieder, auch nicht nach dem Neuladen.
+
+### R9 · Zum Testen: ein Schalter am eigenen Konto, mit dem keine Einführung als gesehen gilt
+
+- **Wunsch** (01.01.2027): „Um die Onboarding Videos besser testen zu können benötige ich am Anwender eine
+  Einstellung, die bewirkt, dass die Videos nie als bereits gesehen gewertet werden. Diese Einstellung kann für
+  Moderatoren und Admins gerne in den persönlichen Einstellungen erfolgen“
+- **Heißt**: In den persönlichen Daten haben Admins und Moderatoren den Schalter „Einführungen immer zeigen“.
+  Solange er an ist, gilt für dieses Konto keine Einführung als gesehen: Jede erscheint wieder, sobald ihre Seite
+  erneut geöffnet wird.
+- **Deutung**:
+  - „Am Anwender“: am eigenen Konto, gespeichert am Profil, gilt also auf jedem Gerät. Jeder stellt es für sich
+    selbst ein, kein Admin für andere.
+  - „Für Moderatoren und Admins“: Nur diese beiden Rollen sehen den Schalter, und nur bei ihnen wirkt er. Wer die
+    Rolle wechselt, käme an den Schalter nicht mehr heran; deshalb wirkt er dann auch nicht mehr.
+  - „Nie als bereits gesehen gewertet“: Mit dem Schalter merkt sich die App nichts und beachtet nicht, was vorher
+    gemerkt war. Im Kreis läuft eine Einführung trotzdem nicht: Nach ihrem Ende oder nach „Überspringen“ kommt sie
+    erst wieder, wenn die Seite verlassen und erneut geöffnet ist. Hat die Seite mehrere Folgen (R8), laufen erst
+    alle, dann beginnt es von vorn.
+  - Der Schalter ersetzt nichts aus R5: Testmodus (Einstellungen › Allgemein), Berechtigung der Rolle und „nur am
+    Handy“ gelten weiter. Moderatoren haben die Berechtigung in der Vorgabe nicht.
+  - Ist der Schalter wieder aus, gilt, was vorher gemerkt war. Was währenddessen lief, zählt nicht.
+- **Umgesetzt**: Schalter in `src/components/PersonalDataPage.js` (Abschnitt „Einstellungen“), Feld
+  `einfuehrungenImmerZeigen` am Profil (`firestore.rules`, Positivliste des eigenen Profils). Wer ihn bekommt und
+  bei wem er wirkt, sagt `darfEinfuehrungenTesten` in `src/utils/userManagement.js`;
+  `src/app/useSeitenEinfuehrung.js` wertet mit ihm nur, was seit dem Öffnen der Seite schon lief. Einstellungen ›
+  Allgemein weist im Abschnitt „Onboarding“ auf den Schalter hin.
+- **Prüfen**: In der laufenden App am Handy, Testmodus an, als Admin oder Moderator mit der Berechtigung: Schalter
+  an, eine Seite mit Einführung öffnen, die Einführung beenden, die Seite verlassen und wieder öffnen: Sie
+  erscheint erneut, auch nach dem Neuladen. Am Profil ändert sich dabei nichts an `einfuehrungenGesehen`. Schalter
+  aus: Es gilt wieder, was vorher gesehen war. Mit der Rolle Bearbeiten steht der Schalter nicht in den
+  persönlichen Daten.
 
 ## Ausgangswerte
 

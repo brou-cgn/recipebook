@@ -21,8 +21,7 @@ describe('TutorialCard long press', () => {
 
   const getCard = () => screen.getByRole('button', { name: /abspielen/ });
 
-  // JSDOMs PointerEvent traegt kein clientX/clientY (siehe
-  // AtelierSwipeTrainerOverlay.test.js). MouseEvent tut es - React verteilt
+  // JSDOMs PointerEvent traegt kein clientX/clientY. MouseEvent tut es - React verteilt
   // anhand des Event-Typs, nicht der Konstruktorklasse.
   const firePointer = (card, type, { x = 100, y = 100 } = {}) => {
     const event = new MouseEvent(type, { bubbles: true, cancelable: true, clientX: x, clientY: y });

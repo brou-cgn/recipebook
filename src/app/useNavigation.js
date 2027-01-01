@@ -3,9 +3,9 @@ import { merkeAnsicht } from '../utils/fehlerMeldung';
 
 // Bereiche mit eigener Ansicht. Alle anderen Namen zeigen das Kochbuch, auch `seasonalRecipes`
 const EIGENE_ANSICHT = new Set([
-  'startseite', 'menus', 'groups', 'tagesmenu', 'atelierCategorySelection', 'kueche', 'appCalls', 'meineKuechenstars', 'eventplanung', 'events',
+  'startseite', 'menus', 'groups', 'tagesmenu', 'kueche', 'appCalls', 'meineKuechenstars', 'eventplanung', 'events',
 ]);
-const OHNE_LEISTE = new Set(['atelierCategorySelection', 'events']);
+const OHNE_LEISTE = new Set(['events']);
 
 // Was über einem Bereich offen sein kann. Ein Wechsel des Bereichs schließt alles davon, auch was hier später dazukommt: Früher zählte er
 // einzeln auf, was zu schließen ist, und Profil und Tutorialformular fehlten darin.

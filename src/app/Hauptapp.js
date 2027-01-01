@@ -15,7 +15,6 @@ import { isRecoveryNavigation } from '../utils/navigationType';
 import { resolveImportGroupContext } from '../utils/recipeGroupContext';
 import { readRecoverySnapshot } from '../utils/sessionRestore';
 import Ansicht from './Ansicht';
-import AtelierEinfuehrung from './AtelierEinfuehrung';
 import Fehlergrenze from './Fehlergrenze';
 import KochbuchAnsicht from './KochbuchAnsicht';
 import LadeHinweis from './LadeHinweis';
@@ -28,6 +27,7 @@ import useKochbuchFilter from './useKochbuchFilter';
 import useListenAktionen from './useListenAktionen';
 import useMenueAktionen from './useMenueAktionen';
 import useNavigation, { ohneRezept } from './useNavigation';
+import useOnboardingTestmodus from './useOnboardingTestmodus';
 import usePushAnmeldung from './usePushAnmeldung';
 import useRezeptAktionen from './useRezeptAktionen';
 import useRezeptformular from './useRezeptformular';
@@ -81,7 +81,7 @@ export default function Hauptapp({ anmeldung, startlinks, weiterImKochbuch, onSt
   const tutorialformular = useTutorialFormular(currentUser, nav);
   const menues = useMenueAktionen(currentUser, daten, nav);
   const listen = useListenAktionen(currentUser, aendereNutzer, daten, nav);
-  const atelier = useAtelier(currentUser, daten, nav);
+  const atelier = useAtelier(daten, nav);
   const { geteilt, verwirf: verwirfGeteiltes } = useGeteilteInhalte(links.geteilteInhalte);
   useWiederherstellung(start.vorher, daten, nav);
   usePushAnmeldung(currentUser);
@@ -106,16 +106,16 @@ export default function Hauptapp({ anmeldung, startlinks, weiterImKochbuch, onSt
   }, [startBereit, onStartBereit]);
 
   // Welche Seite mit einer Einführung gerade offen dasteht (components/einfuehrung/seiten.js). Jede beginnt erst, wenn ihre Seite geladen
-  // ist. Die des Kochbuchs gilt dem Kochbuch selbst, nicht einer Liste oder den saisonalen Rezepten in derselben Ansicht. Die des
-  // Ateliers wartet, bis dessen eigene Einführung davor durch ist (Swipe-Training, AtelierEinfuehrung.js).
+  // ist. Die des Kochbuchs gilt dem Kochbuch selbst, nicht einer Liste oder den saisonalen Rezepten in derselben Ansicht.
   const offeneSeite = [
     ['kueche', aufStartseite && startBereit],
     ['kochbuch', nav.kochbuchSichtbar && currentView === 'recipes' && !filter.activePrivateListId && daten.recipesLoaded],
     ['festtafel', nav.bereichSichtbar && currentView === 'menus' && daten.menusLoaded],
-    ['atelier', nav.bereichSichtbar && currentView === 'tagesmenu' && atelier.einfuehrung === null],
+    ['atelier', nav.bereichSichtbar && currentView === 'tagesmenu'],
     ['chefkoch', nav.bereichSichtbar && currentView === 'kueche' && !nav.isKuechePersonalDataOpen],
   ].find(([, offen]) => offen)?.[0] ?? null;
-  const einfuehrung = useSeitenEinfuehrung({ currentUser, aendereNutzer, testmodus: atelier.testmodus, seite: offeneSeite });
+  const testmodus = useOnboardingTestmodus();
+  const einfuehrung = useSeitenEinfuehrung({ currentUser, aendereNutzer, testmodus, seite: offeneSeite });
 
   const headerRef = useRef(null);
   const [headerVisible, setHeaderVisible] = useState(true);
@@ -238,17 +238,15 @@ export default function Hauptapp({ anmeldung, startlinks, weiterImKochbuch, onSt
               currentView={currentView}
               sichtbar={leisteSichtbar}
               onWechsel={oeffneBereich}
-              onAtelier={atelier.beginneEinfuehrung}
               wartendeImporte={reviewRecipes.length}
               anfragen={followRequestCount}
             />
           )}
-          <AtelierEinfuehrung atelier={atelier} />
           {einfuehrung.seite && (
             <Suspense fallback={null}>
               <Einfuehrung
                 key={einfuehrung.seite}
-                seite={einfuehrung.seite}
+                folge={einfuehrung.folge}
                 currentUser={currentUser}
                 listen={daten.assignableLists}
                 menues={daten.menus}

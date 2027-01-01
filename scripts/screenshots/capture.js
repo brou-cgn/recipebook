@@ -487,7 +487,8 @@ const EINFUEHRUNG_SCHRITTE = ['sortieren', 'wischen', 'liste', 'suche', 'filter'
 const EINFUEHRUNG_FRISCH = ['rezept-shakshuka', 'rezept-spargel', 'rezept-aglio-olio'];
 const EINFUEHRUNG_ITALIENISCH = 'rezept-aglio-olio';
 // Alle Seiten mit einer Einführung (src/components/einfuehrung/seiten.js). Die App beginnt auf der Startseite: Liefe dort
-// die Einführung der Küche, käme kein Bildschirm an ihr vorbei zu seiner eigenen Seite.
+// die Einführung der Küche, käme kein Bildschirm an ihr vorbei zu seiner eigenen Seite. Bekommt eine Seite eine weitere
+// Folge (folgen.js, regeln.md R8), gehört ihr Name dazu: Sonst begänne sie in jedem Bildschirm, der über die Seite führt.
 const EINFUEHRUNG_SEITEN = ['kueche', 'kochbuch', 'festtafel', 'atelier', 'chefkoch'];
 /** Testmodus an, und nur die Einführung dieser einen Seite steht noch aus */
 async function nurEinfuehrungVon(seite) {
@@ -542,10 +543,10 @@ const SEITEN_EINFUEHRUNGEN = {
       (page) => page.locator('[data-einfuehrung="festtafel-favoriten"]').click(),
     ],
   },
-  // Über das Menü: Der Reiter der unteren Leiste zeigte im Testmodus zuerst das Swipe-Training. Der Wisch nach rechts parkt
-  // die oberste Karte wirklich, sie steht danach in „Meine Auswahl“.
+  // Über den Reiter der unteren Leiste: Er öffnet das Atelier sofort, eine Einführung davor gibt es nicht mehr (regeln.md R7). Der
+  // Wisch nach rechts parkt die oberste Karte wirklich, sie steht danach in „Meine Auswahl“.
   atelier: {
-    oeffne: (page) => openMenuItem(page, 'Kochatelier'),
+    oeffne: (page) => page.locator('.bottom-navigation__tab[data-nav-key="atelier"]').click(),
     schritte: ['stapel', 'auswahl', 'zurueck', 'filter'],
     weiter: [
       (page) => wischeStelle(page, 160),
