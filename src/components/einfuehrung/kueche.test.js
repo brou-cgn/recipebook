@@ -1,6 +1,7 @@
 import { schritteFuer } from './seiten';
 
-const schritt = (text) => schritteFuer('kueche', { currentUser: {}, listen: [] }).find((s) => s.text === text);
+const KONTEXT = { currentUser: { defaultWebImportListId: 'ideen' }, listen: [{ id: 'familie', listKind: 'classic' }, { id: 'ideen', listKind: 'interactive' }] };
+const schritt = (text) => schritteFuer('kueche', KONTEXT).find((s) => s.text === text);
 const seite = (html) => { document.body.innerHTML = html; };
 /** jsdom kennt keine Maße: Wie breit ein Karussell ist und wie viel darin steht, sagen `data-breite` und `data-inhalt` */
 const karussell = (name, inhalt, breite = 390) => `<div data-einfuehrung="karussell" data-name="${name}" data-breite="${breite}" data-inhalt="${inhalt}"></div>`;
@@ -18,8 +19,29 @@ afterEach(() => {
   document.body.innerHTML = '';
 });
 
-test('zwei Schritte: in einem Karussell weiterwischen, dann die untere Leiste', () => {
-  expect(schritteFuer('kueche', { currentUser: {}, listen: [] }).map((s) => s.text)).toEqual(['kuecheKarussell', 'kuecheLeiste']);
+describe('welche Schritte es für jemanden gibt', () => {
+  const texte = (kontext) => schritteFuer('kueche', { ...KONTEXT, ...kontext }).map((s) => s.text);
+
+  test('das Plus an „Meine Kochideen“, in einem Karussell weiterwischen, dann die untere Leiste', () => {
+    expect(texte()).toEqual(['kuecheNeuesRezept', 'kuecheKarussell', 'kuecheLeiste']);
+  });
+
+  test.each([
+    ['wer nichts anlegen darf, hat keine Listen zur Wahl', { listen: [] }],
+    ['ohne Inspirationssammlung', { currentUser: {} }],
+    ['die Inspirationssammlung ist keine interaktive Liste', { currentUser: { defaultWebImportListId: 'familie' } }],
+  ])('ohne Plus kein Schritt dafür: %s', (_, kontext) => {
+    expect(texte(kontext)).toEqual(['kuecheKarussell', 'kuecheLeiste']);
+  });
+});
+
+test('das Plus: der Tipp zählt nur, das Formular öffnet er nicht', () => {
+  seite('<div data-versteckt><button data-einfuehrung="kochideen-neu"></button></div><button id="plus" data-einfuehrung="kochideen-neu"></button>');
+  const s = schritt('kuecheNeuesRezept');
+  expect(s.ziel().id).toBe('plus');
+  expect(s).toMatchObject({ ereignis: 'click', ohneWirkung: true });
+  seite('');
+  expect(s.ziel()).toBeNull();
 });
 
 describe('Karussell', () => {
