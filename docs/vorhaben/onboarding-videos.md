@@ -45,7 +45,10 @@ vom 01.01.2027. Am iPhone abgenommen ist die Korrektur nicht.
 Auf seinen Auftrag vom 01.01.2027 gibt es einen Fahrplan: was an den bestehenden Einführungen fehlen könnte und
 welche Seiten eine neue bekommen könnten, je Stelle mit Empfehlung (Abschnitt „Fahrplan“, ein Vorschlag, nichts
 davon entschieden, Fragen 28 bis 31). Der Skill ist am selben Tag nachgezogen: wie eine Einführung gebaut und
-geprüft wird.
+geprüft wird. Danach gefragt, hat er am selben Tag im Auswahl-Dialog geantwortet: zuerst Lücken schließen, und zwar
+auf „Chefkoch & mehr“ die Kacheln „Meine Küchenstars“, „Mein Netzwerk“ und „Meine Mise en Place“ (Fragen 28 und 29);
+die Rolle Bearbeiten hat im echten Projekt die Küche mit der unteren Leiste, das Sortier-Karussell und Website-Import
+oder Scan (Frage 3). Ablaufplan 8 dazu liegt ihm seit dem 01.01.2027 zur Freigabe vor (Frage 32).
 Daneben stehen Technik und Skill für aufgenommene Filme, es gibt zwei, Kochbuch und Kochmodus, beide nicht
 abgenommen; ob sie weiterlaufen, ist offen, Frage 9).
 
@@ -604,6 +607,39 @@ Kochbuch blieb gefiltert. Langes Drücken gibt es in der App schon: im Kochbuch 
   geschlossen hat.
 - **Testen am eigenen Handy:** „Intro erneut anzeigen“, dann das Kochbuch öffnen.
 
+**Ablaufplan 8: drei Kacheln auf „Chefkoch & mehr“ (zur Freigabe vorgelegt am 01.01.2027).**
+Sein Wunsch vom selben Tag, als eigene Antwort im Auswahl-Dialog zu den Lücken der bestehenden Einführungen
+(„Fahrplan“): „Meine Küchenstars, Mein Netzwerk, Meine Mise en Place auf der Seite Chefkoch & mehr“. Gelesen: drei
+weitere Schritte in der bestehenden Einführung der Seite, je Kachel einer. Beginn und wer sie sieht, bleiben, wie sie
+sind. Gelesen am Code (`src/components/Kueche.js`); an der laufenden App wird die Seite vor dem Bauen angesehen.
+
+- **Schritt 1 und 2, „Mein Kochbuch“** (Zeitleiste öffnen und wieder schließen): unverändert.
+- **Schritt 3, neu, „Meine Küchenstars“:** Im Rahmen steht die Kachel. Satz: „„Meine Küchenstars“ zeigt, welche
+  deiner Rezepte zuletzt am häufigsten aufgerufen wurden. Tippe darauf, und es geht weiter.“ Der Tipp zählt nur: Der
+  echte öffnete die Seite mit den 20 eigenen Rezepten, die in den letzten 14 Tagen am häufigsten aufgerufen wurden.
+- **Schritt 4, neu, „Mein Netzwerk“:** Satz: „Unter „Mein Netzwerk“ siehst du, wem du folgst und wer dir folgt, und
+  beantwortest Anfragen. Tippe darauf, und es geht weiter.“ Der Tipp zählt nur: Der echte öffnete das Netzwerk. Die
+  Kachel hat nur, wem „Mein Netzwerk“ freigeschaltet ist (Schalter `follow`; in der Vorgabe des Codes für die Rolle
+  Bearbeiten aus, Gäste nie). Ohne Kachel entfällt der Schritt.
+- **Schritt 5, neu, „Meine Mise en Place“:** Satz: „Unter „Meine Mise en Place“ liegen deine Listen: Dort legst du
+  neue an und teilst sie mit anderen. Tippe darauf, und es geht weiter.“ Der Tipp zählt nur: Der echte öffnete die
+  Übersicht der Listen.
+- **Schritt 6 (bisher 3), das Profil:** unverändert. Der echte Tipp öffnet die persönlichen Daten und beendet die
+  Einführung.
+- **Reihenfolge:** wie die Kacheln auf der Seite stehen, von oben nach unten (`regeln.md`, R3). Das Profil bleibt der
+  letzte Schritt, weil sein Tipp die Seite verlässt. Vor jedem Schritt rollt die Seite die Kachel in die Mitte (R13).
+- **Art des Tipps:** an allen drei Kacheln „zählt nur“ (R12: Der echte Tipp führte mitten in der Einführung von der
+  Seite weg), wie am Plus der Küche und am Knopf zum Anlegen.
+- **Länge:** sechs Schritte statt drei, fünf ohne „Mein Netzwerk“. Zum Vergleich: Das Kochbuch hat acht.
+- **Zur Entscheidung:** „Mein Netzwerk“ in derselben Folge oder als eigene. In derselben Folge sieht den Schritt nie,
+  wer die Seite schon kennt und die Funktion erst später freigeschaltet bekommt. Eine eigene Folge
+  (`chefkoch-netzwerk`, ein Schritt) sieht er beim nächsten Besuch der Seite (R8). Empfehlung: eigene Folge, solange
+  nicht alle Mitglieder „Mein Netzwerk“ haben; haben es alle, genügt dieselbe Folge.
+- **Was es nach sich zieht:** drei neue Sätze in drei Sprachen, einrichtbar (R6). Wer die Einführung der Seite schon
+  gesehen hat, sieht die neuen Schritte erst nach „Intro erneut anzeigen“ (R8, R9); das sind bisher nur Konten im
+  Testmodus. Mit eigener Folge ein elfter Name am Profil (50 passen).
+- **Hier nicht prüfbar:** iPhone und Safari.
+
 **Ablaufplan 2: Einführung am Menü mit seinen Bildschirmfotos (freigegeben und gebaut am 01.01.2027).**
 Plan 1 vom selben Tag (ein Schritt auf dem Eintrag, die Bilder nur als Wissen für den Satz) hat er nicht freigegeben:
 „Erst ändern“, und zu den Bildern: „Baue die Screenshots in das Onboarding Video für Kurzbefehl installieren ein“. Aus
@@ -1049,6 +1085,19 @@ auch, was bei bestehenden Onboarding Videos noch fehlen könnte“. Entschieden 
 drankommt, wählt er; für jede Seite folgen danach wie immer die Stellen zur Auswahl und ein Ablaufplan zur Freigabe
 (Skill, „Erst der Ablaufplan, dann bauen“).
 
+**Seine Antworten (01.01.2027, Auswahl-Dialog).**
+
+- Womit weiter: „Lücken zuerst schließen“. Empfohlen war „Erst abnehmen“; nicht neu aufrollen.
+- Welche Lücken: keine der vier angebotenen („Listen anlegen und finden“, „Kochbuch: Vorschau“, „Atelier: Filter
+  zeigen“, „Menü: veröffentlichen“), sondern als eigene Antwort: „Meine Küchenstars, Mein Netzwerk, Meine Mise en
+  Place auf der Seite Chefkoch & mehr“. Gelesen: Die Einführung von „Chefkoch & mehr“ erklärt diese drei Kacheln
+  („Einführung in der App“, „Ablaufplan 8“). Die nicht gewählten bleiben unten als Vorschlag stehen und werden nicht
+  erneut gefragt, solange er sie nicht nennt.
+- Rechte der Rolle Bearbeiten im echten Projekt: an sind „Küche und untere Leiste“, „Sortier-Karussell“ und
+  „Website-Import oder Scan“ (welcher der beiden, ist offen). „Meine Auswahl im Atelier“ hat er nicht gewählt:
+  gelesen als aus.
+- Pull Request für Skill und Fahrplan: „Ja, öffnen und mergen“.
+
 **Grundlage und Grenzen.** Gelesen am Code auf dem Stand von `main` nach PR #4107 (Handy-Ansicht, Rolle Bearbeiten),
 nicht an der laufenden App angesehen und nicht durchgetippt; abgeglichen mit `public/FAQ.md`. Die Stellen der
 Rezeptansicht und der Menüansicht waren schon am 01.01.2027 an der App angesehen (oben, „Stellen zur Auswahl“). Vor
@@ -1078,7 +1127,9 @@ jedem Ablaufplan wird die Seite an der App angesehen; was dort anders ist, wird 
    samt unterer Leiste (`startseite`), das Sortier-Karussell, „Meine Auswahl“ im Atelier, „Website importieren“ und
    „Rezept scannen“. Gilt das im echten Projekt so, beginnt die Einführung der Küche für diese Rolle nie, dem
    Kochbuch fehlt der erste Schritt, und im Rezeptformular gäbe es die beiden Import-Knöpfe nicht. Die echten Werte
-   stehen in der Benutzerverwaltung und sind von hier nicht lesbar.
+   stehen in der Benutzerverwaltung und sind von hier nicht lesbar. Beantwortet am 01.01.2027 (oben): Die Rolle hat
+   die Küche mit der unteren Leiste, das Sortier-Karussell und Website-Import oder Scan. Küche und Kochbuch laufen
+   für sie also wie gebaut; im Atelier entfallen ihr die zwei Schritte an „Meine Auswahl“.
 3. **Die Last im Blick behalten.** Ein neues Mitglied geht heute schon Küche und Kochbuch hintereinander (elf
    Schritte) und steht an seinen ersten drei Rezepten jedes Mal in einer Folge. Mit allem, was unten „ja“ trägt,
    kämen rund 40 Schritte in etwa 14 Folgen dazu. „Überspringen“ erledigt alles, was auf einer Seite ansteht: Wer
@@ -1117,10 +1168,11 @@ Auswahl der Stellen für diese vier Seiten nachholen, wie bei Rezeptansicht und 
 | | Tipp auf die Karte | Öffnet das Rezept, „Zurück“ führt in den Stapel | führt weg | eher nicht als Schritt (dieselbe Stelle wie das Wischen); gehört in den Satz des ersten Schritts |
 | | Im Filter: die aktive Liste noch einmal antippen | Zeigt die Kandidaten aller Listen | echt | nein: Sonderfall |
 | | die Zahlen der früheren Übungskarten | 30 Tage geparkt, ein Match gilt 7 Tage, höchstens 6 Rezepte im Tagesmenü: steht seit R7 nirgends mehr | | in die FAQ, nicht in die Einführung |
-| Chefkoch & mehr (3 Schritte) | Kachel „Meine Mise en Place“ | Führt zu den Listen, in die die Einführung des Kochbuchs ein Rezept legt | zählt nur | **ja**: ein Schritt vor dem Profil; sonst erfährt niemand, wo die Liste liegt |
+| Chefkoch & mehr (3 Schritte) | Kachel „Meine Mise en Place“ | Führt zu den Listen, in die die Einführung des Kochbuchs ein Rezept legt | zählt nur | **ja**: ein Schritt vor dem Profil; sonst erfährt niemand, wo die Liste liegt. Von ihm gewählt am 01.01.2027 (Ablaufplan 8) |
 | | Filter der Zeitleiste (Alle, Rezepte, Menüs, Gekocht) | Filtert; steht nur da, wenn es mehr als eine Art gibt | echt | nein: Die Zeitleiste eines neuen Mitglieds ist leer |
-| | Kacheln „Meine Küchenstars“, „Weinbegleitung“ | Führen auf Seiten nur zum Lesen | führt weg | eher nicht: beschriftet |
-| | Kachel „Mein Netzwerk“ | Schalter `follow` | | bei Freigabe |
+| | Kachel „Meine Küchenstars“ | Führt auf die Seite mit den 20 eigenen Rezepten, die in den letzten 14 Tagen am häufigsten aufgerufen wurden | zählt nur | empfohlen war „eher nicht“ (beschriftet, nur zum Lesen). Von ihm gewählt am 01.01.2027 (Ablaufplan 8) |
+| | Kachel „Weinbegleitung“ | Führt auf eine Seite nur zum Lesen | führt weg | eher nicht: beschriftet |
+| | Kachel „Mein Netzwerk“ | Nur mit dem Schalter `follow`: Anfragen, wem man folgt, wer einem folgt | zählt nur | empfohlen war „bei Freigabe“. Von ihm gewählt am 01.01.2027 (Ablaufplan 8) |
 | Menü oben rechts (5 Schritte) | Events, Kochschule, Abmelden | | | nein: Er hat am 01.01.2027 gesagt, hier werde nur „Kurzbefehl installieren“ erklärt |
 | Rezeptansicht (3 Folgen, 12 Schritte) | „Passenden Wein finden“, mit Einschätzung der Chip „Wein: …“ | Der Tipp ruft sofort eine KI, ohne Rückfrage; der Chip öffnet „Wein dazu“ | zählt nur | **ja**, als eigene kleine Folge (unten, „Wein“) |
 | | Nährwerte (kcal) | Mit Werten ein Fenster (je Portion, je 100 g); ohne Werte rechnet der erste Tipp per KI | Fenster oder zählt nur | eher nicht: beschriftet, die FAQ erklärt es |
@@ -1313,7 +1365,10 @@ kämen dann aus dem Fahrplan.
    (Die Icons sind seit dem 31.12.2026 die echten, die Frage danach ist erledigt.) Seit dem Fahrplan vom 01.01.2027
    hängt daran, ob die Einführung der Küche für die Rolle überhaupt beginnt und was im Rezeptformular zu zeigen
    ist: In der Vorgabe des Codes hat die Rolle weder die Küche noch das Sortier-Karussell, „Website importieren“
-   oder „Rezept scannen“ („Fahrplan“, „Was vor jeder weiteren Seite steht“). Am 01.01.2027 als Auswahlfrage gestellt.
+   oder „Rezept scannen“ („Fahrplan“, „Was vor jeder weiteren Seite steht“). Beantwortet am 01.01.2027 im
+   Auswahl-Dialog: an sind „Küche und untere Leiste“, „Sortier-Karussell“ und „Website-Import oder Scan“ (welcher der
+   beiden, ist offen); „Meine Auswahl im Atelier“ hat er nicht gewählt, gelesen als aus. Nach den übrigen Schaltern
+   (Mein Netzwerk, Für dich entdeckt, paralleles Kochen) ist nicht gefragt.
 4. **Fotos:** Die Rezeptfotos erzeugt eine KI, sie liegen nur im Cache der Sitzung. Für eine Reihe mit einheitlichem
    Aussehen müssten sie ins Repo (rund 1 MB) oder durch echte Fotos ersetzt werden.
 5. **Sprachen:** nur Deutsch, oder auch Englisch und Französisch (die App kann alle drei)?
@@ -1402,17 +1457,20 @@ kämen dann aus dem Fahrplan.
     die ganze App ist zurückgenommen, der Fehler der beiden Fenster bleibt und steht im Tech-Check (M32, offen).
     Offen ist der Gang am iPhone: nach „Intro erneut anzeigen“ drei Rezepte nacheinander öffnen und ein eigenes Menü
     (`regeln.md`, R12 und R13, je „Prüfen“).
-28. **Fahrplan: womit weiter?** (gestellt am 01.01.2027 als Auswahlfrage) Empfohlen ist, zuerst die acht gebauten
+28. **Fahrplan: womit weiter?** Beantwortet am 01.01.2027 im Auswahl-Dialog: „Lücken zuerst schließen“. Empfohlen war, zuerst die acht gebauten
     Einführungen am iPhone abzunehmen (Fragen 19 und 22 bis 27) und erst dann die nächste Seite zu beginnen; als
-    nächste Seite der Kochmodus („Fahrplan“).
-29. **Fahrplan: welche Lücken der bestehenden Einführungen schließen?** (gestellt am 01.01.2027 als Auswahlfrage)
-    Empfohlen sind: die Knöpfe zum Anlegen der Listen in der Küche, die Vorschau per langem Drücken im Kochbuch,
-    der Filter des Ateliers nach R12, „Meine Mise en Place“ unter „Chefkoch & mehr“ und das Schloss am Menü. Jede
-    gewählte Lücke bekommt danach ihren Ablaufplan.
+    nächste Seite der Kochmodus („Fahrplan“). Die Abnahme der acht gebauten bleibt offen.
+29. **Fahrplan: welche Lücken der bestehenden Einführungen schließen?** Beantwortet am 01.01.2027 mit eigenem
+    Text: „Meine Küchenstars, Mein Netzwerk, Meine Mise en Place auf der Seite Chefkoch & mehr“ (Ablaufplan 8).
+    Empfohlen waren: die Knöpfe zum Anlegen der Listen in der Küche, die Vorschau per langem Drücken im Kochbuch,
+    der Filter des Ateliers nach R12, „Meine Mise en Place“ unter „Chefkoch & mehr“ und das Schloss am Menü. Bis auf
+    „Meine Mise en Place“ hat er sie nicht gewählt.
 30. **Fahrplan: zählen, wer eine Einführung beendet und wer sie überspringt?** Heute steht am Profil nur
     „gesehen“. Es wäre eine Änderung an der App, keine an den Einführungen; vorgeschlagen, nicht gebaut.
 31. **Fahrplan: was beim Inventar aufgefallen ist** („Fahrplan“, „Beim Inventar aufgefallen“): ob die
     Abweichungen der FAQ behoben werden und ob etwas davon in den Tech-Check soll. Nicht nachgeprüft.
+32. **Ablaufplan 8 freigeben** (drei Kacheln auf „Chefkoch & mehr“): vorgelegt am 01.01.2027 als Auswahlfrage, dazu
+    die Frage, ob „Mein Netzwerk“ eine eigene Folge bekommt.
 
 ## Nebenbefunde
 

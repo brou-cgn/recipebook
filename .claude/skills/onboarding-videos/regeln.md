@@ -58,9 +58,10 @@ ihn übermittelt hat; nachprüfen lässt er sich von hier aus nicht.
     lesbar. Angenommen ist: Ein ist, was die FAQ der App (`public/FAQ.md`) ohne Einschränkung beschreibt – die Küche
     als Startseite samt unterer Leiste, das Sortier-Karussell im Kochbuch, Webimport, Scan, Diktieren bei der
     eigenen Version. Aus bleibt, was die FAQ „wenn für dich freigeschaltet“ nennt (Für dich entdeckt, Folgen,
-    Eventplanung) oder gar nicht erwähnt (Sprachwahl, paralleles Kochen, Einstellungen). Die echten Schalter sind
-    beim Eigentümer erfragt (Tracker, offene Fragen); bis zur Antwort gilt für einen neuen Schalter dieselbe Probe an
-    der FAQ.
+    Eventplanung) oder gar nicht erwähnt (Sprachwahl, paralleles Kochen, Einstellungen). Danach gefragt, hat er am 01.01.2027 im
+    Auswahl-Dialog als an gewählt: „Küche und untere Leiste“, „Sortier-Karussell“ und „Website-Import oder Scan“
+    (welcher der beiden, ist offen). „Meine Auswahl im Atelier“ stand zur Wahl und ist nicht gewählt: gelesen als
+    aus. Für jeden anderen Schalter gilt weiter die Probe an der FAQ.
   - „Ablauf prüfen“ zeigt die App auch dem Autor eines Rezepts, solange dessen Ablauf nicht berechnet ist
     (Entscheidung vom 21.12.2026 in `docs/vorhaben/abendplaner.md`). Im Bestand sind die Abläufe berechnet. Die
     Demo-Daten bilden das nach: Das eigene Rezept des Kontos hat einen berechneten Ablauf, die übrigen Rezepte
@@ -123,6 +124,9 @@ ihn übermittelt hat; nachprüfen lässt er sich von hier aus nicht.
   Am selben Tag, während die Menüansicht entstand: „Ergänze noch, dass Longpress auf den Suchfilterbutton in
   Rezeptdetailansicht den Filter auflöst“. In der Rezeptansicht gibt es keinen solchen Knopf (Deutung unten). Den
   Ablaufplan 7 dazu hat er am selben Tag im Auswahl-Dialog freigegeben: „Zwei Schritte, so bauen“.
+  Am selben Tag, im Auswahl-Dialog zur Frage, welche Lücken der bestehenden Einführungen geschlossen werden sollen
+  (Tracker, „Fahrplan“), als eigene Antwort statt der vier angebotenen: „Meine Küchenstars, Mein Netzwerk, Meine
+  Mise en Place auf der Seite Chefkoch & mehr“. Zur Frage, womit es weitergeht: „Lücken zuerst schließen“.
 - **Heißt**: Ein Video erklärt genau eine Seite der App und nur das, was dort zu sehen und zu tun ist. Es führt
   nicht über mehrere Seiten (kein Weg „vom Rezept in den Kochmodus“), und es ist kurz. Für das Kochbuch hat er die
   vier Punkte selbst genannt; sie sind der Inhalt von `kochbuch`. Nennt er für eine Seite nur einen Punkt (im Menü
@@ -170,6 +174,10 @@ ihn übermittelt hat; nachprüfen lässt er sich von hier aus nicht.
     in einer geöffneten Liste gibt es ihn, und langes Drücken setzt dort schon heute die Filter zurück
     (`RecipeList.js`). „Ergänze noch, dass“ ist deshalb gelesen als: Die Einführung des Kochbuchs soll es erklären.
     Danach gefragt, hat er das mit Ablaufplan 7 bestätigt (01.01.2027).
+  - „Meine Küchenstars, Mein Netzwerk, Meine Mise en Place auf der Seite Chefkoch & mehr“: gelesen als drei weitere
+    Schritte in der Einführung dieser Seite, je Kachel einer (Tracker, „Ablaufplan 8“). Die vier Lücken, die zur
+    Wahl standen (Listen anlegen und finden, Vorschau im Kochbuch, Filter des Ateliers, Menü veröffentlichen), hat
+    er nicht gewählt; sie bleiben Vorschläge im Fahrplan und werden nicht erneut gefragt, solange er sie nicht nennt.
   - „Links-Swipe“: In der App wischt man die Kachel nach rechts, das Symbol erscheint dann links (`RecipeCard.js`).
     Das Video zeigt, was die App tut, und die Einblendung sagt „nach rechts“.
   - Das Hinzufügen selbst zeigt `kochbuch` nicht, nur den Wisch und das Symbol: Die Wahl der Liste ist ein
