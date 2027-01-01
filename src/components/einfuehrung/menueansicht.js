@@ -1,3 +1,5 @@
+import schliesstFenster from './fenster';
+
 /**
  * Einführung der Menüansicht, also eines geöffneten Menüs der Festtafel. Die Stellen hat der Eigentümer am 01.01.2027 ausgewählt und den
  * Ablauf freigegeben (docs/vorhaben/onboarding-videos.md, „Ablaufplan 4“). Aufbau eines Schritts: SeitenEinfuehrung.js.
@@ -6,8 +8,8 @@
  * einem fremden gibt es keinen Schritt, die Folge meldet „leer“ und versucht es am nächsten geöffneten Menü wieder
  * (app/useSeitenEinfuehrung.js). Ebenso an einem ohne Gang: Dort gibt es nichts zu planen, und der letzte Schritt fehlte.
  *
- * Das Fenster der Einkaufsliste öffnet sich echt, der Schritt danach schließt es über sein Kreuz. An Teilen, „Uhrzeiten festlegen“ und am
- * Ablauf zählt der Tipp nur (.claude/skills/onboarding-videos/regeln.md, R12).
+ * Das Fenster der Einkaufsliste öffnet sich echt, der Schritt danach zeigt es und schließt es über sein Kreuz (fenster.js). An Teilen,
+ * „Uhrzeiten festlegen“ und am Ablauf zählt der Tipp nur (.claude/skills/onboarding-videos/regeln.md, R12).
  *
  * Die Stellen setzt die Seite mit `data-einfuehrung`: `menueansicht-einkaufsliste` und `menueansicht-teilen` (MenuDetail.js),
  * `menueansicht-uhrzeiten` (GangZeiten.js, nur solange kein Gang eine Uhrzeit hat), `menueansicht-ablauf-planen` oder, wenn es schon
@@ -26,6 +28,9 @@ const teilen = stelle('teilen');
 const uhrzeiten = stelle('uhrzeiten');
 const planen = stelle('ablauf-planen');
 const ansehen = stelle('ablauf-ansehen');
+
+// Die Einkaufsliste eines Menüs fragt zuerst nach den Portionen je Rezept: Dieses Fenster steht dann da (MenuDetail.js)
+const PORTIONEN = { karte: '.portion-selector-modal', kreuz: '.portion-selector-header .row-icon-button' };
 
 /** Ein Menü, das er bearbeiten darf und das einen Ablauf haben kann */
 const zumBearbeiten = () => Boolean(teilen() && (planen() || ansehen()));
@@ -48,17 +53,10 @@ const SCHRITTE = [
     text: 'menueansichtEinkauf',
     wenn: zumBearbeiten,
     ziel: einkaufsliste,
-    erledigt: () => Boolean(document.querySelector('.portion-selector-modal')),
+    erledigt: () => Boolean(document.querySelector(PORTIONEN.karte)),
     rand: KNOPF_RAND,
   },
-  {
-    text: 'menueansichtEinkaufZu',
-    wenn: zumBearbeiten,
-    fenster: '.portion-selector-modal',
-    ziel: () => finde('.portion-selector-header .row-icon-button'),
-    ereignis: 'click',
-    rand: KNOPF_RAND,
-  },
+  schliesstFenster('menueansichtEinkaufZu', zumBearbeiten, PORTIONEN),
   zaehltNur('menueansichtTeilen', teilen),
   zaehltNur('menueansichtUhrzeiten', uhrzeiten),
   // Einer der beiden ist immer der letzte Schritt: Seine Sätze sagen das Ende an

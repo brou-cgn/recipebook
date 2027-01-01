@@ -1,3 +1,5 @@
+import schliesstFenster from './fenster';
+
 /**
  * Einführung der Rezeptansicht. Die Stellen hat der Eigentümer am 01.01.2027 ausgewählt und den Ablauf freigegeben
  * (docs/vorhaben/onboarding-videos.md, „Ablaufplan 3“). Aufbau eines Schritts: SeitenEinfuehrung.js.
@@ -72,21 +74,8 @@ const oeffnet = (text, name, fenster) => ({
   rand: KNOPF_RAND,
 });
 
-/**
- * Das Fenster steht hell und scharf im Rahmen, der Satz daneben (R12). Bedienen lässt sich darin nur das Kreuz in seinem Kopf, es
- * trägt den Ring und schließt das Fenster; gespeichert wird dabei nichts. Ohne den Knopf `name` gibt es kein Fenster.
- */
-const schliesst = (text, name, fenster) => ({
-  text,
-  wenn: gibtEs(name),
-  fenster: fenster.karte,
-  ziel: () => finde(fenster.karte),
-  bedienbar: () => finde(fenster.kreuz),
-  ring: true,
-  ereignis: 'click',
-  ohneNachklang: true,
-  rand: KNOPF_RAND,
-});
+/** Das Fenster steht hell und scharf im Rahmen und schließt über sein Kreuz (fenster.js). Ohne den Knopf `name` gibt es kein Fenster */
+const schliesst = (text, name, fenster) => schliesstFenster(text, gibtEs(name), fenster);
 
 /** Der Tipp zählt nur: Der echte gäbe das Rezept heraus, veröffentlichte es oder führte aus der Rezeptansicht weg */
 const zaehltNur = (text, ziel) => ({ text, wenn: () => Boolean(ziel()), ziel, ereignis: 'click', ohneWirkung: true, rand: KNOPF_RAND });

@@ -37,8 +37,11 @@ Filter mit langem Drücken lösen: Ablaufplan 7, am selben Tag freigegeben und g
 Am selben Tag ist er die Rezeptansicht am iPhone zum ersten Mal durchgegangen und hat vier Wünsche geschickt: Der
 Schritt an den Portionen soll erst erscheinen, wenn die Stelle mittiger steht (R13, neu), und in den drei Schritten,
 die ein Fenster schließen, soll das Fenster scharf dastehen, die Erklärung darüber oder darunter (R12, geändert). Die
-Korrektur ist gebaut und geprüft: Abschnitt „Einführung in der App“, „Korrektur nach dem ersten Durchgang am
-iPhone“. Sie liegt auf dem Branch `claude/clever-hawking-25xu1k` und ist noch nicht in `main` (Frage 27).
+Korrektur ist gebaut und geprüft, auch am Fenster der Menüansicht: Abschnitt „Einführung in der App“, „Korrektur nach
+dem ersten Durchgang am iPhone“. Was Claude dabei entschieden hatte, hat er am 01.01.2027 im Auswahl-Dialog
+beantwortet (Frage 27): Die niedrigere Karte bleibt, und die Höhengrenze von Kochtagebuch und Bewertung gilt nur in
+der Einführung. Den Pull Request dafür hat er im selben Dialog freigegeben („Ja, öffnen und mergen“): PR #4107
+vom 01.01.2027. Am iPhone abgenommen ist die Korrektur nicht.
 Daneben stehen Technik und Skill für aufgenommene Filme, es gibt zwei, Kochbuch und Kochmodus, beide nicht
 abgenommen; ob sie weiterlaufen, ist offen, Frage 9).
 
@@ -233,8 +236,8 @@ Blende weich ein- und ausblendet oder springen lässt.
 | Festtafel | Vorschlag von Claude: der Favoriten-Knopf (nur die Favoriten zeigen), derselbe Knopf noch einmal (wieder alle), dann ein Menü antippen; das öffnet es und beendet die Einführung. Seit dem 01.01.2027 vor dem Menü, vom Eigentümer genannt: der runde Knopf für ein neues Menü (Ablaufplan 5). Auf der leeren Festtafel ein einziger Schritt: derselbe Knopf, der Tipp öffnet dort das Formular | gebaut am 31.12.2026, ergänzt am 01.01.2027 (PR #4104), nicht abgenommen |
 | Chefkoch & mehr | Vorschlag von Claude: „Mein Kochbuch“ antippen (die Zeitleiste öffnet sich, der Rahmen reicht dann bis zu ihrem ersten Eintrag), noch einmal antippen (sie schließt sich), dann das eigene Profil antippen; das öffnet die persönlichen Daten und beendet die Einführung | gebaut am 31.12.2026, nicht abgenommen |
 | Menü oben rechts (drei Striche) | Vom Eigentümer genannt (01.01.2027): nur „Kurzbefehl installieren“, mit seinen Bildschirmfotos. Fünf Schritte: der Eintrag, drei Bilder mit markiertem Knopf, der echte Tipp auf den Eintrag; siehe „Ablaufplan 2“ | gebaut am 01.01.2027 nach dem freigegebenen Ablaufplan 2, mit seinen Fotos vom selben Tag (PR #4102); nicht abgenommen |
-| Rezeptansicht | Auftrag des Eigentümers vom 01.01.2027 („Rezeptdetailansicht“). Von ihm gewählt am 01.01.2027 (unten, „Stellen zur Auswahl“): Schloss (veröffentlichen), Favorit, Einkaufsliste, Kochtagebuch, Bewerten, Teilen, Portionen, runder Knopf (Bearbeiten oder eigene Version), Kochmodus. Ablaufplan 3 (unten): drei kurze Folgen, von ihm freigegeben am 01.01.2027 | gebaut am 01.01.2027 nach dem freigegebenen Ablaufplan 3 (PR #4103); Abweichungen vom Plan von ihm bestätigt. Am iPhone am 01.01.2027 zum ersten Mal durchgegangen: vier Wünsche (`regeln.md`, R12 und R13), die Korrektur ist gebaut und noch nicht in `main` (Frage 27); abgenommen ist sie nicht |
-| Menüansicht (ein geöffnetes Menü der Festtafel) | Auftrag des Eigentümers vom 01.01.2027 („Menüdetailansicht“). Von ihm gewählt am 01.01.2027 (unten, „Stellen zur Auswahl“): Einkaufsliste, „Uhrzeiten festlegen“, „Ablauf planen“, Teilen. Ablaufplan 4 (unten): eine Folge am eigenen Menü, von ihm freigegeben am 01.01.2027 | gebaut am 01.01.2027 nach dem freigegebenen Ablaufplan 4; nicht abgenommen |
+| Rezeptansicht | Auftrag des Eigentümers vom 01.01.2027 („Rezeptdetailansicht“). Von ihm gewählt am 01.01.2027 (unten, „Stellen zur Auswahl“): Schloss (veröffentlichen), Favorit, Einkaufsliste, Kochtagebuch, Bewerten, Teilen, Portionen, runder Knopf (Bearbeiten oder eigene Version), Kochmodus. Ablaufplan 3 (unten): drei kurze Folgen, von ihm freigegeben am 01.01.2027 | gebaut am 01.01.2027 nach dem freigegebenen Ablaufplan 3 (PR #4103); Abweichungen vom Plan von ihm bestätigt. Am iPhone am 01.01.2027 zum ersten Mal durchgegangen: vier Wünsche (`regeln.md`, R12 und R13); die Korrektur ist gebaut (PR #4107, von ihm am 01.01.2027 freigegeben, Frage 27); abgenommen ist sie nicht |
+| Menüansicht (ein geöffnetes Menü der Festtafel) | Auftrag des Eigentümers vom 01.01.2027 („Menüdetailansicht“). Von ihm gewählt am 01.01.2027 (unten, „Stellen zur Auswahl“): Einkaufsliste, „Uhrzeiten festlegen“, „Ablauf planen“, Teilen. Ablaufplan 4 (unten): eine Folge am eigenen Menü, von ihm freigegeben am 01.01.2027 | gebaut am 01.01.2027 nach dem freigegebenen Ablaufplan 4 (PR #4106); das Fenster der Portionen steht seit der Korrektur vom selben Tag scharf da, der Satz darunter (PR #4107; `regeln.md`, R12); nicht abgenommen |
 
 **Stellen zur Auswahl: Rezeptansicht und Menüansicht (vorgelegt und von ihm gewählt am 01.01.2027).**
 Sein Auftrag: erst die Stellen per Auswahl, er bestätigt, was zählt, dann der Ablaufplan („Entschieden“). Angesehen
@@ -455,6 +458,9 @@ wird nach der Rezeptansicht (seine Wahl: „Rezeptansicht zuerst“).
   Das Fenster „Portionen für Einkaufsliste“ öffnet sich.
 - **Schritt 2, im Fenster das Kreuz:** Satz: „Hier wählst du die Portionen je Rezept, daraus entsteht die Liste.
   Tippe auf das Kreuz, und das Fenster schließt sich wieder.“ Echt: Es schließt sich, eine Liste entsteht nicht.
+  Gebaut war der Schritt zuerst in der früheren Form (nur das Kreuz im Rahmen, das Fenster unscharf). Seit der
+  Korrektur vom 01.01.2027 steht das ganze Fenster scharf im Rahmen, das Kreuz trägt einen Ring, und der Satz steht
+  darunter (`regeln.md`, R12).
 - **Schritt 3, Teilen:** Satz: „Hier gibst du das Menü als Link weiter, auch an Gäste ohne Konto. Tippe darauf, und
   es geht weiter.“ Der Tipp zählt nur, wie am Rezept.
 - **Schritt 4, „Uhrzeiten festlegen“:** Satz: „Hier legst du fest, wann welcher Gang kommt. Tippe darauf, und es
@@ -812,7 +818,9 @@ Blatt wie immer. Mit Uhrzeit und Freigabe-Link vier Schritte, mit Plan der Satz 
 und in der Rolle „Lesen“ erscheint nichts und gilt nichts als gesehen; am eigenen danach beginnt sie. Privates Menü am
 iPhone SE auf Deutsch, Englisch und Französisch: Rahmen um die Stelle, Karte ganz im Bild und nicht darüber. Am Bild
 angesehen: alle Schritte hell, zwei auch dunkel. Am selben Tag nachgeholt: Der letzte Tipp der Festtafel öffnet das
-eigene Menü, und dort schließt die Menüansicht an.
+eigene Menü, und dort schließt die Menüansicht an. Seit der Korrektur vom selben Tag (PR #4107) zeigt der zweite
+Schritt das ganze Fenster statt nur des Kreuzes; geprüft ist das unten, „Korrektur nach dem ersten Durchgang am
+iPhone“.
 
 **Geprüft am gelösten Filter** (Ablaufplan 7, 01.01.2027, ebenso, mit den Emulatoren): 93 Prüfungen mit dem Übergang von
 der Festtafel, am Ende alle bestanden; der erste Lauf brach am iPhone SE an Fehlern der Probe selbst ab. In der Rolle
@@ -826,7 +834,7 @@ Bildpunkt für Bildpunkt gleich wie mit der früheren Anordnung, ohne und mit na
 weitere Prüfungen). Am Bild: die Schritte 6 bis 8 hell und dunkel. Sein eingerichtetes Symbol ist auch mit gesetztem Filter eine Lupe,
 der Satz („Suchsymbol“) passt; die Vorgabe der App ist dort ein Trichter.
 
-**Korrektur nach dem ersten Durchgang am iPhone** (01.01.2027, Rezeptansicht). Seine vier Wünsche stehen im Wortlaut
+**Korrektur nach dem ersten Durchgang am iPhone** (01.01.2027, Rezeptansicht; PR #4107). Seine vier Wünsche stehen im Wortlaut
 in `regeln.md` (R13 neu, R12 geändert). Sie ändern keinen Schritt und keinen Satz, nur wo und wie ein Schritt
 dasteht; einen neuen Ablaufplan gab es dafür deshalb nicht.
 
@@ -838,50 +846,82 @@ dasteht; einen neuen Ablaufplan gab es dafür deshalb nicht.
 - **Fenster scharf, Satz darunter (R12), in jedem Schritt, der ein Fenster über sein Kreuz schließt:** Das ganze
   Fenster ist die Stelle, das Kreuz trägt einen Ring, und die Karte mit dem Satz steht 16 px unter dem Fenster. Dafür
   macht das Fenster ihr Platz: Es rückt nach oben und wird, wenn es sein muss, niedriger.
-- **Dabei von Claude entschieden** (Frage 27): Die Karte aller Einführungen ist niedriger, „Überspringen“ steht oben
-  rechts neben „Schritt x von y“ (mit zwei Zeilen Satz ist sie 96 statt rund 130 px hoch). Und Kochtagebuch und „Rezept
-  bewerten“ sind höchstens 90 % des Bildschirms hoch, ihre Liste rollt im Fenster; das gilt auch ohne Einführung und
-  behebt einen Fehler der App (Tech-Check M32, unten „Nebenbefunde“).
+- **Dabei von Claude entschieden, von ihm am 01.01.2027 im Auswahl-Dialog beantwortet** (Frage 27): Die Karte aller
+  Einführungen ist niedriger, „Überspringen“ steht oben rechts neben „Schritt x von y“ (mit zwei Zeilen Satz ist sie
+  96 statt rund 130 px hoch): „So lassen“. Kochtagebuch und „Rezept bewerten“ hatte Claude für die ganze App auf 90 %
+  des Bildschirms begrenzt, weil beide mit ihren Einträgen über den Bildschirm hinauswachsen: „Nur in der Einführung“
+  (vorgeschlagen war „So lassen“). Die Grenze ist seither zurückgenommen und gilt nur, solange eine Einführung das
+  Fenster zeigt. Ohne Einführung sind beide Fenster wie vorher; der Fehler steht im Tech-Check (M32, offen; unten
+  „Nebenbefunde“).
+- **Auch die Menüansicht:** Ihre Einführung entstand am selben Tag in einer anderen Sitzung (PR #4106) und schloss
+  das Fenster der Portionen noch in der früheren Form: nur das Kreuz im Rahmen, das Fenster unscharf, die Karte
+  mitten darauf. Sie baut den Schritt jetzt mit demselben Baustein wie die Rezeptansicht
+  (`src/components/einfuehrung/fenster.js`); Ablauf und Satz sind geblieben.
 
-Geprüft (Chromium im Handyformat mit Berührung, gegen die Emulatoren, auf dem Stand von `main` nach PR #4105): 245
-Prüfungen an der laufenden App, alle bestanden. Das Rezept der Probe ist gebaut wie seins: ein Titel über drei
-Zeilen, ein verlinktes Rezept (die Einkaufsliste fragt dort zuerst nach den Portionen), fünf Kochtage und vier
-Bewertungen. Der Bildschirm misst 393 × 793 (aus seinen Bildschirmfotos abgeleitet), hell und dunkel, dazu 320 × 568.
+Geprüft (Chromium im Handyformat mit Berührung, gegen die Emulatoren, auf dem Stand von `main` nach PR #4106 und mit
+dem umgestellten Fenster der Menüansicht): 271 Prüfungen an der laufenden Rezeptansicht, 139 an Menüansicht und
+Kochbuch, alle bestanden. Das Rezept der Probe ist gebaut wie seins: ein Titel über drei Zeilen, ein verlinktes
+Rezept (die Einkaufsliste fragt dort zuerst nach den Portionen), fünf Kochtage und vier Bewertungen. Der Bildschirm
+misst 393 × 793 (aus seinen Bildschirmfotos abgeleitet), hell und dunkel, dazu 320 × 568.
 
 - Portionen: Die Seite rollt sichtbar (rund 20 Zwischenstände, keiner mit einer Stelle oder ihrem Umriss), dann
   steht der Rahmen bei 321 bis 532 im mittleren Feld (260 bis 594), an allen vier Seiten zu sehen; die runden Knöpfe
   (ab 713) liegen darunter, die Karte steht unter dem Rahmen, der Tipp auf + rechnet um. Am kleinen Handy ist der
   Rahmen höher als das mittlere Feld und steht ganz zwischen dem klebenden Titel und den runden Knöpfen (158 bis 468
   von 146 bis 480), die Karte darüber.
-- Die drei Fenster: Der Rahmen liegt 4 px um das Fenster, der Ring 4 px um das Kreuz, nichts Weiches liegt darüber,
-  und die Karte steht 16 px darunter, nie auf dem Fenster oder dem Kreuz. Die Frage nach den Portionen der
-  Einkaufsliste steht samt Karte mittig (oben und unten je 191 px frei). Kochtagebuch und Bewertung reichen mit ihren
-  Einträgen von 16 bis 639, die Karte von 659 bis 777; am kleinen Handy von 16 bis 392, die Karte darunter, 16 px über
-  dem Rand. Mit je einem Eintrag bleiben sie niedriger und stehen samt Karte mittig. Solange ein Fenster hervorgehoben
-  ist, bewegt es sich nicht; beim Schließen springt es nicht. Tipps auf andere Knöpfe und Felder des Fensters
-  bewirken nichts (13 versucht), nach dem Kreuz ist nichts gespeichert.
-- „Überspringen“ an einem offenen Fenster: Die Einführung ist weg, das Fenster bleibt offen, steht wieder mittig (40
-  bis 754) und schließt über sein Kreuz wie sonst. Die Fläche zum Tippen misst 121 × 47 px; versucht in neun Folgen.
-- Ohne Einführung: Kochtagebuch und Bewertung bleiben mit fünf Kochtagen und vier Bewertungen im Bild (714 von 793,
-  511 von 568 px hoch), Kreuz und Knöpfe sind zu sehen, die Mitte rollt bis ans Ende.
+- Die drei Fenster der Rezeptansicht: Der Rahmen liegt 4 px um das Fenster, der Ring 4 px um das Kreuz, nichts
+  Weiches liegt darüber, und die Karte steht 16 px darunter, nie auf dem Fenster oder dem Kreuz. Die Frage nach den
+  Portionen der Einkaufsliste steht samt Karte mittig (oben und unten je 191 px frei). Kochtagebuch und Bewertung
+  reichen mit ihren Einträgen von 16 bis 639, die Karte von 659 bis 777; am kleinen Handy von 16 bis 392, die Karte
+  darunter, 16 px über dem Rand. Kopf und Knöpfe stehen dabei im Fenster, von der Liste ist der Anfang zu sehen. Mit
+  je einem Eintrag bleiben sie niedriger und stehen samt Karte mittig. Solange ein Fenster hervorgehoben ist, bewegt
+  es sich nicht; beim Schließen springt es nicht. Tipps auf andere Knöpfe und Felder des Fensters bewirken nichts
+  (13 versucht), nach dem Kreuz ist nichts gespeichert.
+- Das Fenster der Menüansicht (Portionen für die Einkaufsliste): wie die drei am Rezept. Rahmen 4 px um das Fenster,
+  Ring 4 px um das Kreuz, die Karte 16 px darunter, beides zusammen mittig (oben und unten je 142 px frei). Andere
+  Knöpfe des Fensters und ein Tipp daneben bewirken nichts; das Kreuz schließt, eine Liste entsteht nicht, und das
+  Menü in der Datenbank ist danach Zeichen für Zeichen wie vorher. Am kleinen Handy, mit sechs Rezepten im Menü,
+  reicht das Fenster von 16 bis 392: Kopf und „Einkaufsliste erstellen“ stehen darin, die Liste gibt nach, die Karte
+  steht darunter. Ohne Einführung steht es mittig und schließt über sein Kreuz wie vorher.
+- „Überspringen“ an einem offenen Fenster: Die Einführung ist weg, das Fenster bleibt offen und steht wieder da wie
+  ohne Einführung (das Kochtagebuch mit fünf Kochtagen von −15 bis 808, also über den Bildschirm hinaus: M32); es
+  schließt über sein Kreuz wie sonst. Die Fläche zum Tippen misst 121 × 47 px; versucht in neun Folgen.
+- Ohne Einführung sind Kochtagebuch und Bewertung so hoch und stehen so wie in `main` vor der Korrektur: nichts
+  begrenzt, die Mitte rollt nicht. Mit fünf Kochtagen ist das Kochtagebuch 823 px hoch (Bildschirm 793) und am
+  kleinen Handy 842 (von 568); mit vier Bewertungen misst das Fenster der Bewertung 772 px. Ab wie vielen Einträgen
+  Kreuz und Knöpfe außerhalb liegen, steht unten bei M32 („Nebenbefunde“).
+- Sehr niedriger Bildschirm (393 × 380 und 320 × 400): Fenster und Karte passen nicht untereinander. Das Fenster
+  bleibt ganz im Bild, die Karte liegt auf seinem unteren Teil und nie auf dem Kreuz; das Kreuz schließt, es geht
+  weiter. Im Querformat kommt das an der Rezeptansicht nicht vor: Sie öffnet dort den Kochmodus.
 - Mit „Bewegung reduzieren“: Die Seite springt, statt zu rollen; Rahmen und Karte stehen wie sonst.
-- In keinem Lauf ein Fehler in der Konsole. Dazu die Tests der Mechanik (`SeitenEinfuehrung.test.js`, 84 Tests): 25
-  absichtlich eingebaute Fehler im neuen Code fallen darin alle auf.
-- Die Einführung am Menü („Kurzbefehl installieren“) noch einmal an der laufenden App, weil ihre Stelle in einer
-  Liste steht, die selbst scrollt: 102 Prüfungen (Eintrag und Rahmen ganz im Menü, auch am kleinen Handy und mit
-  „Bewegung reduzieren“; der erste Tipp zählt nur, der letzte installiert; Englisch und Französisch). 101 bestanden
-  sofort; die eine rote erwartete in der Küche noch zwei Schritte statt drei (PR #4105) und besteht, seit die Probe
-  das weiß.
-- Alle Tests der App (`npm run test:ci`): 490 Suites, 8.858 Tests, grün. Lint und knip sauber.
-- Am Bild: alle 39 Bildschirme der Einführungen aus der Sichtprüfung, hell und dunkel. Die Stellen der anderen
-  Einführungen stehen, wo sie standen, bis auf zwei: Das Karussell der Küche steht jetzt mittig zwischen den Leisten
-  (8 px höher), und die Seite „Chefkoch & mehr“ rollt die aufgeklappte Zeitleiste so, dass ihr Rahmen ganz im Bild
-  steht, die Karte darunter. Weil die Karte niedriger ist, steht sie außerdem öfter unter ihrer Stelle statt darüber
-  (am Filter des Kochbuchs, am letzten Schritt des Menüs).
+- Kochbuch, alle acht Schritte mit dem Finger (groß, klein, dunkel): Rahmen und Karte stehen im Bild. In Schritt 7
+  bewirkt ein Tipp in die Suche nichts, einer daneben schließt sie. In Schritt 8 bewirken kurze Berührungen (bis
+  0,5 s) nichts; 0,8 s gehalten, ist der Filter gelöst und die Einführung zu Ende.
+- Konsole: an Rezeptansicht und Menüansicht in keinem Lauf ein Fehler. Im Kochbuch zwei Meldungen aus Code der App,
+  der älter ist als die Einführungen: vom Wisch an einer Kachel (`RecipeCard.js`, Tech-Check M30) und von den Pillen
+  der Suche (`MobileSearchOverlay.js`, Tech-Check A24). Beide stehen dort schon als offen.
+- Tests der Mechanik, gegengeprüft mit absichtlich eingebauten Fehlern: 41 nacheinander (30 in
+  `SeitenEinfuehrung.js`, 9 im Baustein der Fenster, 2 am Fenster der Menüansicht), alle 41 fallen in den Tests auf.
+  Der erste Durchgang hatte 39, zwei blieben unbemerkt: Ein Fenster, das in der Seite steht, aber nicht zu sehen
+  ist, hätte als Stelle gezählt (seither `fenster.test.js`); der andere war kein Fehler, die geänderte Suche fand
+  dasselbe Kreuz, und ist durch einen echten ersetzt.
+- Alle Tests der App auf dem Endstand (`npm run test:ci`): 493 Suites, 8889 Tests, alle grün; Lint und knip ohne
+  Befund. Der Endstand enthält `main` nach PR #4108 vom selben Tag, der die Einführungen nicht berührt; die Proben
+  an der laufenden App und die Bilder entstanden davor.
+- Am Bild (`scripts/screenshots/run.sh`, Handy hell und dunkel): alle 46 Bildschirme der Einführungen fotografiert
+  und jedes der 92 Bilder angesehen. Die vier Fenster (`…-einkauf-zu` an Rezept und Menü, `…-kochtagebuch-zu`,
+  `…-bewerten-zu`) stehen scharf im Rahmen, der Ring liegt am Kreuz, die Karte steht darunter. An den übrigen 42
+  liegt der Rahmen um die Stelle, von der der Satz spricht, und die Karte ist ganz zu lesen.
+- Die Einführung am Menü („Kurzbefehl installieren“) an der laufenden App, weil ihre Stelle in einer Liste steht,
+  die selbst scrollt: 102 Prüfungen (Eintrag und Rahmen ganz im Menü, auch am kleinen Handy und mit „Bewegung
+  reduzieren“; der erste Tipp zählt nur, der letzte installiert; Englisch und Französisch). 101 bestanden sofort;
+  die eine rote erwartete in der Küche noch zwei Schritte statt drei (PR #4105) und besteht, seit die Probe das
+  weiß. Gelaufen auf dem Stand nach PR #4105, seither nicht wiederholt.
 
 Aufgefallen: Wer „Bewegung reduzieren“ eingestellt hat, sieht ein Fenster im ersten Augenblick noch um 11 px (am
 kleinen Handy 22 px) an seinen Platz rücken. Ohne Blende steht es schon da, bevor die Karte gemessen ist; mit Blende
-geschieht dasselbe, bevor die Stelle aufgeht. Nicht behoben.
+geschieht dasselbe, bevor die Stelle aufgeht. An der Menüansicht sind es am großen Handy 22 px, und dort fällt es in
+den Anfang des Einblendens. Nicht behoben.
 
 Im vollen Testlauf aufgefallen und behoben: Am aufgeklappten Menü („Kurzbefehl installieren“) wartete der Schritt
 0,2 s auf eine Bewegung, auch wenn das Menü gar nicht weiter scrollen konnte, und ein Tipp in dieser Zeit zählte
@@ -913,7 +953,8 @@ von Schritt und die Fotos laden erst mit der Einführung. Mit den Einführungen 
 350,2 kB, 1,8 kB unter der Grenze: Am Start kam dazu, wann die Rezeptansicht offen dasteht, welches Rezept oder Menü
 geöffnet ist und was die Einführung sich je Öffnen merkt (`Hauptapp.js`, `useSeitenEinfuehrung.js`, `folgen.js`);
 Schritte und Sätze laden erst mit der Einführung. Die Schritte aus den Ablaufplänen 4 bis 7 ändern daran nichts (350,3 kB),
-die Korrektur vom 01.01.2027 auch nicht: Die Mechanik lädt erst mit der Einführung.
+die Korrektur vom 01.01.2027 auch nicht (mit ihr gemessen: 350,3 kB, 1,7 kB unter der Grenze): Die Mechanik lädt erst
+mit der Einführung.
 Vergleichbar mit der Grenze ist nur
 ein Build mit den Platzhaltern der CI (`.github/workflows/ci.yml`, Schritt „Build“): Ohne sie fällt er 0,6 kB
 kleiner aus. So kam am 01.01.2027 zuerst die falsche Zahl 349,0 kB in diesen Tracker und in die Nachricht des
@@ -929,9 +970,8 @@ iPhone heißen. Für die Rezeptansicht außerdem: die Knopfzeile mit seinen eing
 tragen die Vorgaben), ein Rezept mit hellem Foto oder nur mit Kategoriebild (der Knopf des Kochmodus trägt dort ein
 anderes Symbol; geprüft ist das dunkle Foto der Testdaten) und das Teilen-Menü des iPhones, das die Einführung aber
 nicht öffnet. Für die Korrektur vom 01.01.2027 außerdem: wie Safari vor einem Schritt rollt und wann die Seite dort
-als ruhend gilt (am iPhone federt sie nach), ein Fenster, das der Karte Platz macht, und die Höhe von Kochtagebuch
-und Bewertung im Safari-Tab (90 % der Höhe zählen dort Safaris Leisten mit, wie bei den anderen Fenstern der App; als
-App vom Home-Bildschirm gibt es die Leisten nicht). Das prüft der Eigentümer im Testmodus.
+als ruhend gilt (am iPhone federt sie nach), und ein Fenster, das der Karte Platz macht (wie hoch sein Grund im
+Safari-Tab ist, solange Safaris Leisten eingeblendet sind). Das prüft der Eigentümer im Testmodus.
 
 **Was die Einführungen nach sich ziehen:**
 
@@ -1114,16 +1154,18 @@ entdeckt. Hier nicht aufnehmbar: Kurzbefehl einrichten, App auf den Home-Bildsch
 24. **Plus an „Meine Kochideen“ in der Küche abnehmen** (Ablaufplan 6, gebaut am 01.01.2027): nach „Intro erneut
     anzeigen“ die Küche am eigenen iPhone durchgehen. Hier nicht prüfbar sind Safari und sein eingerichtetes Symbol.
 25. **Einführung der Menüansicht abnehmen** (Ablaufplan 4, gebaut am 01.01.2027): nach „Intro erneut anzeigen“ ein
-    eigenes Menü ohne Uhrzeiten öffnen. Hier nicht prüfbar sind Safari und seine eingerichteten Symbole.
+    eigenes Menü ohne Uhrzeiten öffnen. Hier nicht prüfbar sind Safari und seine eingerichteten Symbole. Das
+    Fenster der Portionen steht seit PR #4107 scharf da, der Satz darunter (wie an der Rezeptansicht).
 26. **Die zwei neuen Schritte im Kochbuch abnehmen** (Ablaufplan 7, gebaut am 01.01.2027): nach „Intro erneut
     anzeigen“ das Kochbuch am eigenen iPhone durchgehen, vor allem das lange Drücken am Such-Knopf. Hier nicht
     prüfbar ist Safari.
-27. **Korrektur der Rezeptansicht einspielen** (gebaut am 01.01.2027, Branch `claude/clever-hawking-25xu1k`). Drei
-    Punkte entscheidet er per Auswahl, alle offen: ob der Pull Request dafür jetzt aufgeht oder die Korrektur mit
-    der Menüansicht zusammen kommt; ob die niedrigere Karte bleibt („Überspringen“ oben rechts neben „Schritt x von
-    y“, in allen Einführungen); und ob es bleibt, dass ein Fenster der Karte Platz macht und Kochtagebuch und
-    Bewertung höchstens 90 % des Bildschirms hoch sind (das Zweite gilt auch ohne Einführung). Die beiden letzten
-    Punkte hat Claude beim Bauen entschieden (`regeln.md`, R12, „Deutung“).
+27. **Korrektur der Rezeptansicht einspielen** (gebaut am 01.01.2027). Beantwortet am 01.01.2027 im Auswahl-Dialog:
+    zum Pull Request „Ja, öffnen und mergen“ (PR #4107); zur niedrigeren Karte („Überspringen“ oben rechts neben „Schritt x von
+    y“, in allen Einführungen) „So lassen“; zur Frage, ob Kochtagebuch und Bewertung auch ohne Einführung höchstens
+    90 % des Bildschirms hoch sein sollen, „Nur in der Einführung“ (vorgeschlagen war „So lassen“). Die Grenze für
+    die ganze App ist zurückgenommen, der Fehler der beiden Fenster bleibt und steht im Tech-Check (M32, offen).
+    Offen ist der Gang am iPhone: nach „Intro erneut anzeigen“ drei Rezepte nacheinander öffnen und ein eigenes Menü
+    (`regeln.md`, R12 und R13, je „Prüfen“).
 
 ## Nebenbefunde
 
@@ -1154,11 +1196,17 @@ dabei:
   die ihr fehlen, in die Tabelle der Einstellungen zu schreiben, auch für die Rollen Lesen und Kommentieren, die das
   nicht dürfen; der abgewiesene Versuch steht nur in der Konsole. Er hat am 01.01.2027 gewählt: „Als Befund
   eintragen“.
-- **M32** (neu am 01.01.2027, beim Prüfen der Korrektur; anders als die übrigen hier gleich behoben) Das
-  Kochtagebuch und das Fenster „Rezept bewerten“ wuchsen mit ihren Einträgen über den Bildschirm hinaus: Mit fünf
-  Kochtagen lag am kleinen Handy (320 × 568) das Kreuz außerhalb des Bildes, auch ohne Einführung. Seit der
-  Korrektur sind beide höchstens 90 % des Bildschirms hoch, ihre Liste rollt im Fenster
-  (`src/components/CookDateModal.css`, `RatingModal.css`).
+- **M32** (neu am 01.01.2027, beim Prüfen der Korrektur; offen) Das Kochtagebuch und das Fenster „Rezept bewerten“
+  wachsen mit ihren Einträgen über den Bildschirm hinaus: Sie haben keine Höhengrenze, ihre Liste rollt nicht, und
+  das Fenster lässt sich dort auch nicht scrollen. Gemessen ohne Einführung, je ein bis acht Einträge: Auf 393 × 793
+  passen beide bis vier Einträge; mit fünf ragen sie oben und unten hinaus (Kreuz und Knöpfe sind noch zu
+  erreichen), ab sechs liegen das Kreuz und der Fuß mit den Knöpfen außerhalb des Bildes. Auf 320 × 568 passt das
+  Kochtagebuch bis zwei Kochtage, die Bewertung mit einer; ab vier Einträgen liegen Kreuz und Knöpfe außerhalb.
+  Schließen lässt sich das Fenster dann nur über den schmalen Streifen daneben, ein weiterer Eintrag lässt sich auf
+  diesem Bildschirm nicht speichern. Claude hatte beide für die ganze App auf 90 % des Bildschirms begrenzt (Commit
+  `1f491874`); er hat am 01.01.2027 gewählt: „Nur in der Einführung“. Die Grenze ist zurückgenommen (Commit
+  `9bb957ff`) und gilt nur, solange eine Einführung das Fenster zeigt (`src/components/CookDateModal.css`,
+  `RatingModal.css`, je unter `[data-einfuehrung-platz]`).
 
 Nicht eingetragen ist das Kochmodus-Symbol auf hellem Foto: Die App wählt dunkle Symbole, wenn am Foto „hell“
 vermerkt ist (`useSymbole` in `src/components/rezeptansicht/Rezeptbilder.js`; die Angabe entsteht beim Hochladen im

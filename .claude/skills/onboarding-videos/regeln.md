@@ -570,22 +570,26 @@ ihn übermittelt hat; nachprüfen lässt er sich von hier aus nicht.
 - **Umgesetzt**: Schritt mit `ohneWirkung` und Schritt mit `fenster` in `src/components/einfuehrung/SeitenEinfuehrung.js`.
   Die Rezeptansicht nutzt beides seit dem 01.01.2027 (`src/components/einfuehrung/rezeptansicht.js`: `oeffnet`,
   `schliesst`, `zaehltNur`), Küche, Kochbuch und Festtafel `ohneWirkung` am Knopf zum Anlegen (`kueche.js`,
-  `kochbuch.js`, `festtafel.js`), die Menüansicht beides (`menueansicht.js`). Welche Folge was nutzt, steht im Tracker bei den Ablaufplänen 3 bis 6.
-  Das Fenster als Stelle: In `schliesst` ist die Stelle die Karte des Fensters, bedienbar ist nur das Kreuz
-  (`bedienbar`), und es trägt den Ring (`ring`). Den Platz für die Karte nimmt `macheKartePlatz` in
-  `SeitenEinfuehrung.js` (schon beim Aufgehen: `schaueVoraus`); es setzt am Grund des Fensters
-  `data-einfuehrung-platz`, den Rest macht `SeitenEinfuehrung.css`. Wo die Karte steht, entscheidet `verfolge`
-  (`data-lage`). Dass die Mitte von Kochtagebuch und Bewertung dann nachgibt, statt die Knöpfe aus dem Fenster zu
-  schieben, steht in `src/components/CookDateModal.css` und `RatingModal.css`, dort nur unter
+  `kochbuch.js`, `festtafel.js`), die Menüansicht beides (`menueansicht.js`). Welche Folge was nutzt, steht im
+  Tracker bei den Ablaufplänen 3 bis 7.
+  Das Fenster als Stelle: Den Schritt, der ein Fenster zeigt und schließt, baut jede Einführung mit
+  `schliesstFenster` (`src/components/einfuehrung/fenster.js`), so die Rezeptansicht und die Menüansicht. Die Stelle
+  ist die Karte des Fensters, bedienbar ist nur das Kreuz (`bedienbar`), und es trägt den Ring (`ring`). Ein weiteres
+  Fenster nicht von Hand nachbauen: Die Menüansicht entstand neben der Korrektur noch in der früheren Form (nur das
+  Kreuz im Rahmen, das Fenster unscharf) und ist am 01.01.2027 umgestellt.
+  Den Platz für die Karte nimmt `macheKartePlatz` in `SeitenEinfuehrung.js` (schon beim Aufgehen: `schaueVoraus`); es
+  setzt am Grund des Fensters `data-einfuehrung-platz`, den Rest macht `SeitenEinfuehrung.css`. Wo die Karte steht,
+  entscheidet `verfolge` (`data-lage`). Dass die Mitte von Kochtagebuch und Bewertung dann nachgibt, statt die Knöpfe
+  aus dem Fenster zu schieben, steht in `src/components/CookDateModal.css` und `RatingModal.css`, dort nur unter
   `[data-einfuehrung-platz]`: Ohne das Attribut gilt nichts davon.
 - **Prüfen**: In der laufenden App am Handy. Nach einem Tipp, der nur zählt, ist nichts geschehen: kein Fenster,
   kein Formular, kein Link, nichts veröffentlicht, kein Plan am Menü. Ein Fenster öffnet sich, im Fenster lässt sich
   nur das Kreuz antippen, und nach dem Schließen ist nichts gespeichert (kein Kochdatum, keine Bewertung, keine
   Liste). Was ein Knopf schon beim Öffnen tut, tut er auch in der Einführung: Die Einkaufsliste trägt Umrechnungen,
   die ihr fehlen, in die Tabelle der Einstellungen ein.
-  Am Bild (Bildschirme `…-einkauf-zu`, `…-kochtagebuch-zu`, `…-bewerten-zu` der Sichtprüfung, hell und dunkel): Das
-  Fenster steht ganz im Bild, hell und scharf, der Ring liegt um das Kreuz, und die Karte mit dem Satz steht
-  darunter, nicht darauf. Die Testdaten der Sichtprüfung haben je einen Eintrag; den schweren Fall zeigt nur eine
+  Am Bild (Bildschirme `…-einkauf-zu` der Rezeptansicht und der Menüansicht, `…-kochtagebuch-zu`, `…-bewerten-zu` der
+  Sichtprüfung, hell und dunkel): Das Fenster steht ganz im Bild, hell und scharf, der Ring liegt um das Kreuz, und
+  die Karte mit dem Satz steht darunter, nicht darauf. Die Testdaten der Sichtprüfung haben je einen Eintrag; den schweren Fall zeigt nur eine
   Probe an der laufenden App: ein Rezept mit fünf Kochtagen und vier Bewertungen, auch am kleinsten Handy
   (320 × 568). Dort außerdem: Solange das Fenster hervorgehoben ist, bewegt es sich nicht; beim Schließen springt
   es nicht; nach „Überspringen“ steht ein offenes Fenster wieder so da wie ohne Einführung; und ohne Einführung
