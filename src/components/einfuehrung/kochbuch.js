@@ -1,11 +1,14 @@
+import { canEditRecipes } from '../../utils/userManagement';
+
 /**
  * Einführung des Kochbuchs: die Schritte, die der Eigentümer am 31.12.2026 genannt hat (.claude/skills/onboarding-videos/regeln.md, R5).
  * Sortieren im Karussell, eine Kachel wischen, das freigelegte Symbol antippen und eine eigene Liste wählen, die Suche öffnen, einen
- * Filter setzen. Aufbau eines Schritts: SeitenEinfuehrung.js.
+ * Filter setzen. Vor der Suche steht seit dem 01.01.2027 der Knopf für ein neues Rezept (docs/vorhaben/onboarding-videos.md,
+ * „Ablaufplan 5“): Die offene Suche verdeckt ihn. Aufbau eines Schritts: SeitenEinfuehrung.js.
  *
  * Die Stellen findet die Einführung über Attribute, die die Seite selbst setzt: `data-sortierung` und `data-leer` (SortCarousel.js),
- * `data-einfuehrung="kachel"` und `data-aufgedeckt` (RecipeCard.js), `data-einfuehrung="suche"` (RecipeList.js), `data-kulinarik`
- * und `data-speisekategorie` (MobileSearchOverlay.js).
+ * `data-einfuehrung="kachel"` und `data-aufgedeckt` (RecipeCard.js), `data-einfuehrung="neues-rezept"` und `data-einfuehrung="suche"`
+ * (RecipeList.js), `data-kulinarik` und `data-speisekategorie` (MobileSearchOverlay.js).
  */
 
 /** Steht das Element auf der Seite, oder ist es nur für eine andere Bildschirmbreite da? */
@@ -67,6 +70,17 @@ const SCHRITTE = [
     rand: 12,
     // Hat der Schritt davor keine Kachel aufgedeckt, wartet dieser nicht lange
     geduld: 600,
+  },
+  {
+    text: 'kochbuchNeuesRezept',
+    // Den Knopf hat nur, wer Rezepte anlegen darf
+    wenn: ({ currentUser }) => canEditRecipes(currentUser),
+    ziel: () => finde('[data-einfuehrung="neues-rezept"]'),
+    // Der Tipp zählt nur: Der echte öffnete mitten in der Einführung das Formular (regeln.md R12)
+    ereignis: 'click',
+    ohneWirkung: true,
+    // Der Knopf steht dicht neben der unteren Leiste: Je enger der Rahmen, desto weniger von ihr steht scharf daneben
+    rand: 4,
   },
   {
     text: 'kochbuchSuche',
