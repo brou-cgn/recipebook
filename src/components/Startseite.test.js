@@ -897,6 +897,21 @@ describe('Startseite', () => {
     expect(addButtons[0]).not.toHaveClass('add-icon-button');
   });
 
+  test('die Einführung der Küche findet das Plus an „Meine Kochideen“, nicht das an den Alltagsklassikern', async () => {
+    const eigen = { type: 'private', ownerId: 'u1', memberIds: ['u2'], recipeIds: [] };
+    render(
+      <Startseite
+        currentUser={{ id: 'u1', defaultWebImportListId: 'g1', defaultEverydayClassicsListId: 'g-classics' }}
+        groups={[{ ...eigen, id: 'g1', listKind: 'interactive' }, { ...eigen, id: 'g-classics' }]}
+        onAddRecipe={jest.fn()}
+      />
+    );
+    await screen.findByText('Keine gemeinsamen Kandidaten vorhanden.');
+    const [kochideen, klassiker] = screen.getAllByRole('button', { name: /Neues Rezept hinzufügen/i });
+    expect(kochideen).toHaveAttribute('data-einfuehrung', 'kochideen-neu');
+    expect(klassiker).not.toHaveAttribute('data-einfuehrung');
+  });
+
   test('does not show add-recipe button next to "Meine Kochideen" when list is not configured', async () => {
     const onAddRecipe = jest.fn();
     render(

@@ -26,6 +26,7 @@ export default {
     // Die Stelle in einem Bildschirmfoto, für Vorlesehilfen
     weiter: 'Weiter',
     // Küche, die Startseite (kueche.js)
+    kuecheNeuesRezept: 'Hier legst du ein neues Rezept für deine Inspirationssammlung an. Tippe darauf, und es geht weiter.',
     kuecheKarussell: 'Wische nach links, um mehr Rezepte zu sehen.',
     kuecheLeiste: 'Unten wechselst du zwischen den Bereichen. Tippe auf einen davon.',
     // Kochbuch (kochbuch.js)
@@ -82,6 +83,7 @@ export default {
     fortschritt: 'Step {schritt} of {gesamt}',
     ueberspringen: 'Skip',
     weiter: 'Next',
+    kuecheNeuesRezept: 'Here you add a new recipe to your inspiration collection. Tap it and we move on.',
     kuecheKarussell: 'Swipe left to see more recipes.',
     kuecheLeiste: 'Down here you switch between the areas. Tap one of them.',
     kochbuchSortieren: 'Tap “{name}” to sort the cookbook differently.',
@@ -130,6 +132,7 @@ export default {
     fortschritt: 'Étape {schritt} sur {gesamt}',
     ueberspringen: 'Passer',
     weiter: 'Suivant',
+    kuecheNeuesRezept: 'Ici, tu ajoutes une nouvelle recette à ta collection d’inspiration. Touche-le, et on continue.',
     kuecheKarussell: 'Balaie vers la gauche pour voir plus de recettes.',
     kuecheLeiste: 'En bas, tu passes d’un espace à l’autre. Touche l’un d’eux.',
     kochbuchSortieren: `Touche «${NBSP}{name}${NBSP}» pour trier les recettes autrement.`,

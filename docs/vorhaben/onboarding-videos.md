@@ -29,7 +29,8 @@ Rezeptansicht“. Was Claude dabei anders entschieden hat als im Plan, hat er am
 bestätigt („Alle vier so lassen“). In `main` ist sie seit PR #4103 (01.01.2027, v2.232.0), von ihm im selben Dialog
 freigegeben („Ja, öffnen und mergen“); am iPhone abgenommen ist sie nicht (Frage 22). Danach hat er die
 Einführungen von Kochbuch und Festtafel um je einen Schritt ergänzen lassen, den runden Knopf zum Anlegen: Ablaufplan
-5, am 01.01.2027 freigegeben und gebaut (PR #4104), am iPhone nicht abgenommen (Frage 23). Als Nächstes folgt die
+5, am 01.01.2027 freigegeben und gebaut (PR #4104), am iPhone nicht abgenommen (Frage 23). Ebenso die Küche um das
+Plus an „Meine Kochideen“: Ablaufplan 6, am selben Tag freigegeben und gebaut (Frage 24). Als Nächstes folgt die
 Menüansicht nach Ablaufplan 4. Daneben stehen Technik und Skill für aufgenommene Filme, es gibt zwei, Kochbuch und
 Kochmodus, beide nicht abgenommen; ob sie weiterlaufen, ist offen, Frage 9).
 
@@ -217,7 +218,7 @@ Blende weich ein- und ausblendet oder springen lässt.
 | Seite | Schritte | Stand |
 |---|---|---|
 | Kochbuch | Vom Eigentümer genannt (R5): Sortier-Pille („Neue Rezepte“; kam zuletzt kein Rezept dazu, „Nach Bewertung“), eine Kachel nach rechts wischen, das freigelegte Symbol antippen und eine Liste wählen, Such-Knopf, Filter-Pille („Italienische Küche“, sonst die erste freie). Seit dem 01.01.2027 vor dem Such-Knopf, ebenfalls von ihm genannt: der runde Knopf für ein neues Rezept (Ablaufplan 5) | gebaut am 31.12.2026, ergänzt am 01.01.2027 (PR #4104), nicht abgenommen |
-| Küche (Startseite) | Vorschlag von Claude: im ersten Karussell, in dem mehr Kacheln stehen, als nebeneinander passen, nach links wischen; dann die untere Leiste, ein Tipp auf einen Bereich führt dorthin und beendet die Einführung | gebaut am 31.12.2026, nicht abgenommen |
+| Küche (Startseite) | Vorschlag von Claude: im ersten Karussell, in dem mehr Kacheln stehen, als nebeneinander passen, nach links wischen; dann die untere Leiste, ein Tipp auf einen Bereich führt dorthin und beendet die Einführung. Seit dem 01.01.2027 davor, vom Eigentümer genannt: das Plus an „Meine Kochideen“, der Tipp zählt nur (Ablaufplan 6) | gebaut am 31.12.2026, das Plus am 01.01.2027; nicht abgenommen |
 | Kochatelier | Vorschlag von Claude: die oberste Karte des Stapels wischen (die Stimme ist echt); „Meine Auswahl“ öffnen und mit demselben Knopf wieder schließen (nur mit der Funktion „Testmodus Tagesmenü“); den Filter öffnen, das beendet die Einführung. „Zum Tagesmenü“ bleibt außen vor. Die frühere Einführung hinter demselben Testmodus (Willkommen, Kategorien, Wisch-Training) ist seit dem 01.01.2027 entfernt (R7) | gebaut am 31.12.2026, nicht abgenommen |
 | Festtafel | Vorschlag von Claude: der Favoriten-Knopf (nur die Favoriten zeigen), derselbe Knopf noch einmal (wieder alle), dann ein Menü antippen; das öffnet es und beendet die Einführung. Seit dem 01.01.2027 vor dem Menü, vom Eigentümer genannt: der runde Knopf für ein neues Menü (Ablaufplan 5). Auf der leeren Festtafel ein einziger Schritt: derselbe Knopf, der Tipp öffnet dort das Formular | gebaut am 31.12.2026, ergänzt am 01.01.2027 (PR #4104), nicht abgenommen |
 | Chefkoch & mehr | Vorschlag von Claude: „Mein Kochbuch“ antippen (die Zeitleiste öffnet sich, der Rahmen reicht dann bis zu ihrem ersten Eintrag), noch einmal antippen (sie schließt sich), dann das eigene Profil antippen; das öffnet die persönlichen Daten und beendet die Einführung | gebaut am 31.12.2026, nicht abgenommen |
@@ -499,7 +500,7 @@ bleiben, wie sie sind. Er hat den Plan am selben Tag im Auswahl-Dialog so freige
   `festtafel-einfuehrung-neu`. Anders als im Plan ist nichts.
 - **Testen am eigenen Handy:** „Intro erneut anzeigen“, dann Kochbuch und Festtafel öffnen.
 
-**Ablaufplan 6: das Plus an „Meine Kochideen“ in der Küche (zur Freigabe vorgelegt am 01.01.2027).**
+**Ablaufplan 6: das Plus an „Meine Kochideen“ in der Küche (freigegeben und gebaut am 01.01.2027).**
 Sein Auftrag vom selben Tag („Entschieden“): ein Schritt in der bestehenden Einführung der Küche. Beginn, Ende und wer
 sie sieht, bleiben, wie sie sind.
 
@@ -510,7 +511,7 @@ sie sieht, bleiben, wie sie sind.
 - **Wer ihn nicht bekommt:** wer das Plus nicht hat. Das sind die Rollen Lesen und Kommentieren und wer keine
   interaktive Liste als Inspirationssammlung hat (dort steht der Knopf „Inspirationssammlung anlegen“). Für sie bleibt
   es bei zwei Schritten. Neue Mitglieder haben die Liste seit der Registrierung, also auch das Plus.
-- **Zur Entscheidung:** die Stelle in der Folge. Vorschlag: zuerst, von oben nach unten auf der Seite (`regeln.md`,
+- **Zur Entscheidung** (beantwortet, siehe unten): die Stelle in der Folge. Vorschlag: zuerst, von oben nach unten auf der Seite (`regeln.md`,
   R3); nach dem Wischen müsste die Seite zurück nach oben rollen, wenn das Karussell weiter unten steht („Im Trend“).
   Die andere Lesart, wie im Kochbuch erst ansehen, dann anlegen: als Schritt 2 von 3.
 - **Zum Satz:** „für deine Kochideen“ läge näher an der Überschrift, stimmte aber nicht: Das Karussell zeigt nur,
@@ -519,6 +520,14 @@ sie sieht, bleiben, wie sie sind.
 - **Was es nach sich zieht:** Wer die Einführung der Küche schon gesehen hat, sieht den Schritt erst nach „Intro
   erneut anzeigen“ (R8, R9). Ein neuer Satz in drei Sprachen, einrichtbar (R6).
 - **Hier nicht prüfbar:** iPhone und Safari; sein eingerichtetes Symbol.
+- **Entschieden** (seine Antworten im Auswahl-Dialog am 01.01.2027): „Als erster Schritt, so bauen“; zum Satz „„… für
+  deine Inspirationssammlung““; Pull Request „Ja, öffnen und mergen“.
+- **Gebaut (01.01.2027):** der Schritt `kuecheNeuesRezept` (`src/components/einfuehrung/kueche.js`) mit `ohneWirkung`
+  wie in Kochbuch und Festtafel. Das Plus trägt `data-einfuehrung="kochideen-neu"` (`src/components/Startseite.js`),
+  das an „Meine Alltagsklassiker“ nicht. Ob es das Plus gibt, liest `wenn` an den Listen des Mitglieds ab (interaktive
+  Liste als Inspirationssammlung; wer nichts anlegen darf, hat dort keine zur Wahl). Sichtprüfung:
+  `kueche-einfuehrung-plus`. Anders als im Plan ist nichts.
+- **Testen am eigenen Handy:** „Intro erneut anzeigen“, dann die Küche öffnen.
 
 **Ablaufplan 2: Einführung am Menü mit seinen Bildschirmfotos (freigegeben und gebaut am 01.01.2027).**
 Plan 1 vom selben Tag (ein Schritt auf dem Eintrag, die Bilder nur als Wissen für den Satz) hat er nicht freigegeben:
@@ -720,6 +729,15 @@ dunkel. Aufgefallen: Am iPhone SE liegt
 im Wisch-Schritt des Kochbuchs die Karte mit dem Satz unten auf der Kachel; gewischt werden muss darüber. Das war vor
 dieser Änderung schon so.
 
+**Geprüft am Plus der Küche** (Ablaufplan 6, 01.01.2027, ebenso, mit den Emulatoren): 43 Prüfungen, alle bestanden,
+die Seite wie auf seinem Bildschirmfoto mit der Kachel „Für dich entdeckt“ oben. Als Admin und in der Rolle
+„Bearbeiten“ am iPhone 13 die ganze Einführung: Im neuen Schritt bewirken Tipps auf untere Leiste, das Plus an „Meine
+Alltagsklassiker“, „mehr“ und das Menü nichts; der Tipp auf das Plus bringt den nächsten Schritt und öffnet kein
+Formular. Danach gilt die Küche als gesehen, sie kommt nicht wieder, und das Plus öffnet das Formular mit der
+Inspirationssammlung wie immer. Rolle „Bearbeiten“ am iPhone SE auf Deutsch, Englisch und Französisch: Der Rahmen
+liegt um das Plus, die Karte steht ganz im Bild und nicht über ihm. Ohne Inspirationssammlung und in der Rolle „Lesen“
+gibt es kein Plus und keinen Schritt, es bleiben zwei. Am Bild: alle drei Schritte, hell und dunkel.
+
 **Vorher und nachher** (31.12.2026, `scripts/screenshots/run.sh`, Handy hell, Handy dunkel, Desktop hell): `kochbuch`,
 `kochbuch-karte-aufgedeckt`, `startseite`, `kochatelier-stapel`, `festtafel`, `chefkoch` und `chefkoch-zeitleiste`
 sind Bildpunkt für Bildpunkt gleich wie vor den Einführungen (Commit `cb9845e`): Ohne Einführung sehen die Seiten
@@ -744,7 +762,7 @@ wenig dazu (der Header meldet, ob das Menü offen ist, und `Hauptapp.js` fragt d
 von Schritt und die Fotos laden erst mit der Einführung. Mit den Einführungen der Rezeptansicht (01.01.2027) sind es
 350,2 kB, 1,8 kB unter der Grenze: Am Start kam dazu, wann die Rezeptansicht offen dasteht, welches Rezept oder Menü
 geöffnet ist und was die Einführung sich je Öffnen merkt (`Hauptapp.js`, `useSeitenEinfuehrung.js`, `folgen.js`);
-Schritte und Sätze laden erst mit der Einführung. Die Schritte aus Ablaufplan 5 ändern daran nichts (350,2 kB).
+Schritte und Sätze laden erst mit der Einführung. Die Schritte aus den Ablaufplänen 5 und 6 ändern daran nichts (350,2 kB).
 Vergleichbar mit der Grenze ist nur
 ein Build mit den Platzhaltern der CI (`.github/workflows/ci.yml`, Schritt „Build“): Ohne sie fällt er 0,6 kB
 kleiner aus. So kam am 01.01.2027 zuerst die falsche Zahl 349,0 kB in diesen Tracker und in die Nachricht des
@@ -769,10 +787,11 @@ nicht öffnet. Das prüft der Eigentümer im Testmodus.
   Lesen und Kommentieren), hat den runden Knopf nicht und bekommt dessen Schritt nicht; ohne die Funktion
   „Sortier-Karussell“ fehlt der erste; hat das Kochbuch weder Kulinarik noch Speisekategorie, endet sie nach dem
   Öffnen der Suche.
-- Küche: Passen in jedem Karussell alle Kacheln nebeneinander, gibt es nichts zu wischen, und nach kurzem Warten
+- Küche: Wer keine Rezepte anlegen darf oder keine interaktive Liste als Inspirationssammlung hat, hat kein Plus an
+  „Meine Kochideen“ und bekommt zwei statt drei Schritte. Passen in jedem Karussell alle Kacheln nebeneinander, gibt es nichts zu wischen, und nach kurzem Warten
   kommt gleich die Leiste. Der Tipp auf die Leiste führt in einen anderen Bereich; hat das Mitglied dessen
   Einführung noch nicht gesehen, beginnt sie dort sofort (eine neue Person sieht also Küche und Kochbuch
-  hintereinander, zusammen acht Schritte).
+  hintereinander, zusammen neun Schritte).
 - Kochatelier: Der Wisch ist eine echte Stimme, das Rezept steht danach in „Meine Auswahl“ (geparkt, archiviert
   oder Kandidat). Wessen Rolle die Funktion „Testmodus Tagesmenü“ nicht hat, bekommt zwei statt vier Schritte (Karte
   und Filter). Ist das Atelier leer, kommt die Einführung nicht und gilt nicht als gesehen; sie kommt, sobald Karten
@@ -926,6 +945,8 @@ entdeckt. Hier nicht aufnehmbar: Kurzbefehl einrichten, App auf den Home-Bildsch
 23. **Knopf zum Anlegen in Kochbuch und Festtafel abnehmen** (Ablaufplan 5, gebaut am 01.01.2027): nach „Intro erneut
     anzeigen“ beide Seiten am eigenen iPhone durchgehen. Hier nicht prüfbar sind Safari und der runde Knopf mit
     seinem eingerichteten Symbol.
+24. **Plus an „Meine Kochideen“ in der Küche abnehmen** (Ablaufplan 6, gebaut am 01.01.2027): nach „Intro erneut
+    anzeigen“ die Küche am eigenen iPhone durchgehen. Hier nicht prüfbar sind Safari und sein eingerichtetes Symbol.
 
 ## Nebenbefunde
 

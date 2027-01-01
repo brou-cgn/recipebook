@@ -118,7 +118,8 @@ ihn übermittelt hat; nachprüfen lässt er sich von hier aus nicht.
   Rezeptdetailansicht“. Den Ablaufplan 5 dazu hat er am selben Tag im Auswahl-Dialog freigegeben: im Kochbuch „Vor
   der Suche, so bauen“, auf der Festtafel „Vor „Menü öffnen“, so bauen“.
   Kurz darauf, am selben Tag, um einen Punkt für die Küche, mit einem Bildschirmfoto der Seite: „Erstelle auf dieser
-  Seite ebenfalls einen Schritt im bestehenden Video für den Klick auf das + im Kochideenkarussell“.
+  Seite ebenfalls einen Schritt im bestehenden Video für den Klick auf das + im Kochideenkarussell“. Zur Stelle dort im
+  Auswahl-Dialog: „Als erster Schritt, so bauen“; zum Satz: „„… für deine Inspirationssammlung““.
 - **Heißt**: Ein Video erklärt genau eine Seite der App und nur das, was dort zu sehen und zu tun ist. Es führt
   nicht über mehrere Seiten (kein Weg „vom Rezept in den Kochmodus“), und es ist kurz. Für das Kochbuch hat er die
   vier Punkte selbst genannt; sie sind der Inhalt von `kochbuch`. Nennt er für eine Seite nur einen Punkt (im Menü
@@ -490,7 +491,7 @@ ihn übermittelt hat; nachprüfen lässt er sich von hier aus nicht.
   Version) und an „Uhrzeiten festlegen“ zählt der Tipp nur.
   Bekräftigt am selben Tag für die runden Knöpfe „Rezept erstellen“ und „Menü erstellen“ (Kochbuch und Festtafel):
   „Der Schritt soll genauso aufgebaut sein, wie der Erklärungsschritt für Rezept bearbeiten in der
-  Rezeptdetailansicht“ (ganzer Wortlaut bei R3).
+  Rezeptdetailansicht“ (ganzer Wortlaut bei R3). Kurz darauf „ebenfalls“ für das Plus an „Meine Kochideen“ (Küche).
 - **Heißt**:
   - Öffnet ein Knopf ein Fenster der App, öffnet es sich in der Einführung wirklich. Der nächste Schritt hebt das
     Kreuz des Fensters hervor und schließt es; sonst lässt sich im Fenster nichts antippen, und gespeichert wird
@@ -515,12 +516,15 @@ ihn übermittelt hat; nachprüfen lässt er sich von hier aus nicht.
     der letzte Schritt, der Satz endet deshalb mit „… und es geht weiter.“ Die Stelle in der Folge hat er im
     Auswahl-Dialog gewählt (R3). Auf der leeren Festtafel gibt es nur diesen einen Schritt, und dort öffnet der Tipp
     das Formular weiterhin wirklich: Er ist der letzte Handgriff und führt zum ersten Menü.
+  - Legt ein Knopf gleich in einer bestimmten Liste an, nennt der Satz die Liste, in der das Rezept wirklich landet,
+    nicht die Überschrift daneben: am Plus von „Meine Kochideen“ die Inspirationssammlung. Das hat er so gewählt
+    (01.01.2027).
   - Wo er vom Vorschlag abwich, musste der Satz mit: Die Sätze am Schloss und an „Ablauf planen“ hat Claude an
     seine Wahl angepasst (Tracker, Ablaufpläne 3 und 4); abgenommen hat er sie in dieser Fassung nicht.
 - **Umgesetzt**: Schritt mit `ohneWirkung` und Schritt mit `fenster` in `src/components/einfuehrung/SeitenEinfuehrung.js`.
   Die Rezeptansicht nutzt beides seit dem 01.01.2027 (`src/components/einfuehrung/rezeptansicht.js`: `oeffnet`,
-  `schliesst`, `zaehltNur`), Kochbuch und Festtafel `ohneWirkung` am Knopf zum Anlegen (`kochbuch.js`,
-  `festtafel.js`). Welche Folge was nutzt, steht im Tracker bei den Ablaufplänen 3, 4 und 5.
+  `schliesst`, `zaehltNur`), Küche, Kochbuch und Festtafel `ohneWirkung` am Knopf zum Anlegen (`kueche.js`,
+  `kochbuch.js`, `festtafel.js`). Welche Folge was nutzt, steht im Tracker bei den Ablaufplänen 3 bis 6.
 - **Prüfen**: In der laufenden App am Handy. Nach einem Tipp, der nur zählt, ist nichts geschehen: kein Fenster,
   kein Formular, kein Link, nichts veröffentlicht, kein Plan am Menü. Ein Fenster öffnet sich, im Fenster lässt sich
   nur das Kreuz antippen, und nach dem Schließen ist nichts gespeichert (kein Kochdatum, keine Bewertung, keine

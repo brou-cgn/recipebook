@@ -1,10 +1,10 @@
 /**
- * Einführung der Küche (Startseite). Die Schritte sind ein Vorschlag von Claude, der Eigentümer hat nur die Seite genannt
- * (.claude/skills/onboarding-videos/regeln.md, R3 und R5): in einem Karussell weiterwischen, dann über die untere Leiste in einen
- * anderen Bereich. Aufbau eines Schritts: SeitenEinfuehrung.js.
+ * Einführung der Küche (Startseite, docs/vorhaben/onboarding-videos.md): das Plus an „Meine Kochideen“, in einem Karussell
+ * weiterwischen, dann über die untere Leiste in einen anderen Bereich. Das Plus hat der Eigentümer am 01.01.2027 genannt („Ablaufplan
+ * 6“), die übrigen Schritte sind ein Vorschlag. Aufbau eines Schritts: SeitenEinfuehrung.js.
  *
- * Die Stellen: `data-einfuehrung="karussell"` (StartseitenKarussell.js) und `data-einfuehrung="leiste"` mit `data-nav-key` je Reiter
- * (BottomNavigation.js).
+ * Die Stellen: `data-einfuehrung="kochideen-neu"` (Startseite.js), `data-einfuehrung="karussell"` (StartseitenKarussell.js) und
+ * `data-einfuehrung="leiste"` mit `data-nav-key` je Reiter (BottomNavigation.js).
  */
 
 /** Steht das Element auf der Seite, oder ist es nur für eine andere Bildschirmbreite da? */
@@ -22,6 +22,16 @@ function karussell() {
 }
 
 const SCHRITTE = [
+  {
+    text: 'kuecheNeuesRezept',
+    // Das Plus gibt es nur mit einer interaktiven Liste als Inspirationssammlung; `listen` ist leer, wer nichts anlegen darf
+    wenn: ({ currentUser, listen }) => listen.some((l) => l.id === currentUser.defaultWebImportListId && l.listKind === 'interactive'),
+    ziel: () => [...document.querySelectorAll('[data-einfuehrung="kochideen-neu"]')].find(zuSehen) || null,
+    // Der Tipp zählt nur: Der echte öffnete mitten in der Einführung das Formular (regeln.md R12)
+    ereignis: 'click',
+    ohneWirkung: true,
+    rand: 4,
+  },
   {
     text: 'kuecheKarussell',
     geste: 'wischen',

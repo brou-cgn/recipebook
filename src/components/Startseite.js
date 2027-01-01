@@ -429,6 +429,8 @@ function Startseite({ currentUser, onViewChange, onSelectRecipe, recipes = [], g
           <button
             type="button"
             className="startseite-add-recipe-btn"
+            // Stelle der Einführung der Küche (components/einfuehrung/kueche.js)
+            data-einfuehrung="kochideen-neu"
             onClick={() => onAddRecipe(defaultWebImportList.id)}
             title={t('neuesRezept')}
             aria-label={t('neuesRezept')}

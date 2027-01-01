@@ -552,8 +552,9 @@ const SEITEN_EINFUEHRUNGEN = {
   // Die App beginnt in der Küche
   kueche: {
     oeffne: async () => {},
-    schritte: ['karussell', 'leiste'],
-    weiter: [(page) => wischeStelle(page, -140)],
+    schritte: ['plus', 'karussell', 'leiste'],
+    // Der Tipp auf das Plus zählt nur, das Formular öffnet sich nicht
+    weiter: [(page) => page.locator('[data-einfuehrung="kochideen-neu"]').click(), (page) => wischeStelle(page, -140)],
   },
   // Das Testkonto hat keine Favoriten: Nach dem ersten Tipp steht die Festtafel leer da
   festtafel: {
@@ -1102,7 +1103,7 @@ const SCREENS = [
     variants: ['handy-hell', 'handy-dunkel'],
     run: (page, shot) => mitEinfuehrung(page, schritt, shot),
   })),
-  // Einführungen der übrigen Seiten, je Schritt ein Bildschirm (`kueche-einfuehrung-karussell`, …)
+  // Einführungen der übrigen Seiten, je Schritt ein Bildschirm (`kueche-einfuehrung-plus`, …)
   ...Object.entries(SEITEN_EINFUEHRUNGEN).flatMap(([seite, { schritte, nur = schritte }]) => nur.map((schritt) => ({
     name: `${seite}-einfuehrung-${schritt}`,
     variants: ['handy-hell', 'handy-dunkel'],
