@@ -484,6 +484,7 @@ function Kueche({ followRequestCount = 0, recipes, menus = [], groups = [], onSe
             {currentUser && (
               <Kachel
                 art="meine-kuechenstars"
+                stelle="chefkoch-kuechenstars"
                 titel={t('kuechenstars')}
                 onOeffnen={() => onViewChange && onViewChange('meineKuechenstars')}
               >
@@ -502,6 +503,7 @@ function Kueche({ followRequestCount = 0, recipes, menus = [], groups = [], onSe
               <Kachel
                 art="netzwerk"
                 testId="netzwerk-tile"
+                stelle="chefkoch-netzwerk"
                 titel={t('meinNetzwerk')}
                 onOeffnen={() => setShowNetwork(true)}
                 zusatz={followRequestCount > 0 ? <span className="kueche-tile__punkt" aria-hidden="true" /> : null}
@@ -515,6 +517,7 @@ function Kueche({ followRequestCount = 0, recipes, menus = [], groups = [], onSe
             <Kachel
               art="mise-en-place"
               testId="mise-en-place-tile"
+              stelle="chefkoch-mise-en-place"
               titel={t('miseEnPlace')}
               onOeffnen={handleMiseEnPlaceClick}
             >

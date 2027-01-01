@@ -9,6 +9,12 @@ const kochbuch = (offen, versteckt = '') => `
     <span>6 Rezepte</span>
   </div>`;
 const PROFIL = '<div data-einfuehrung="chefkoch-profil"><h3><button>Chefkoch</button></h3><p>Anna Koch</p></div>';
+const kachelZu = (stelle, titel, versteckt = '') => `
+  <div data-einfuehrung="chefkoch-${stelle}" ${versteckt}>
+    <h3><button> ${titel} </button></h3>
+    <span>3 private Listen</span>
+  </div>`;
+const stelle = (name) => document.querySelector(`[data-einfuehrung="chefkoch-${name}"]:not([data-versteckt])`);
 const kachel = () => document.querySelector('[data-einfuehrung="chefkoch-kochbuch"]:not([data-versteckt])');
 const klappe = (offen) => kachel().querySelector('button').setAttribute('aria-expanded', String(offen));
 
@@ -24,9 +30,9 @@ afterEach(() => {
   document.body.innerHTML = '';
 });
 
-test('drei Schritte für alle: Zeitleiste öffnen, wieder schließen, das Profil', () => {
+test('fünf Schritte für alle: Zeitleiste öffnen, wieder schließen, zwei Kacheln, das Profil', () => {
   const texte = schritteFuer('chefkoch', { currentUser: {}, listen: [], menues: [] }).map((s) => s.text);
-  expect(texte).toEqual(['chefkochZeitleiste', 'chefkochZu', 'chefkochProfil']);
+  expect(texte).toEqual(['chefkochZeitleiste', 'chefkochZu', 'chefkochKuechenstars', 'chefkochMiseEnPlace', 'chefkochProfil']);
 });
 
 describe('die Zeitleiste öffnen und wieder schließen', () => {
@@ -75,6 +81,55 @@ describe('die Zeitleiste öffnen und wieder schließen', () => {
     expect(schritt('chefkochZeitleiste').ziel()).toBeNull();
     expect(schritt('chefkochZu').ziel()).toBeNull();
     expect(schritt('chefkochProfil').ziel()).toBeNull();
+  });
+});
+
+describe('die Kacheln, die auf eine andere Seite führen', () => {
+  test.each([
+    ['chefkochKuechenstars', 'kuechenstars', 'Meine Küchenstars'],
+    ['chefkochMiseEnPlace', 'mise-en-place', 'Meine Mise en Place'],
+  ])('%s: Die Kachel steht im Rahmen, und der Tipp zählt nur', (text, name, titel) => {
+    seite(PROFIL + kochbuch(false) + kachelZu(name, titel, 'data-versteckt') + kachelZu(name, titel));
+    const s = schritt(text);
+    const ziel = s.ziel();
+    expect(ziel).toBe(stelle(name));
+    expect(s.name(ziel)).toBe(titel);
+    // Der echte Tipp führte mitten in der Einführung von der Seite weg (regeln.md R12)
+    expect(s).toMatchObject({ ereignis: 'click', ohneWirkung: true });
+    expect(s.verlaesst).toBeUndefined();
+    expect(s.wenn).toBeUndefined();
+  });
+
+  test('stehen die Kacheln nicht da, gibt es nichts zu zeigen', () => {
+    seite('<h2>Persönliche Daten</h2>');
+    expect(schritt('chefkochKuechenstars').ziel()).toBeNull();
+    expect(schritt('chefkochMiseEnPlace').ziel()).toBeNull();
+  });
+});
+
+describe('„Mein Netzwerk“ hat eine eigene Folge (regeln.md R8)', () => {
+  const netzwerk = (currentUser) => schritteFuer('chefkoch-netzwerk', { currentUser, listen: [], menues: [] });
+
+  // Für wen die Folge ansteht, entscheidet folgen.js (folgen.test.js)
+  test('ein Schritt an der Kachel; der Tipp zählt nur', () => {
+    seite(PROFIL + kochbuch(false) + kachelZu('netzwerk', 'Mein Netzwerk'));
+    const [s, ...weitere] = netzwerk({ follow: true });
+    expect(weitere).toEqual([]);
+    expect(s.text).toBe('chefkochNetzwerk');
+    const ziel = s.ziel();
+    expect(ziel).toBe(stelle('netzwerk'));
+    expect(s.name(ziel)).toBe('Mein Netzwerk');
+    expect(s).toMatchObject({ ereignis: 'click', ohneWirkung: true });
+  });
+
+  test('steht die Kachel nicht da, gibt es nichts zu zeigen', () => {
+    seite(PROFIL + kochbuch(false));
+    expect(netzwerk({ follow: true })[0].ziel()).toBeNull();
+  });
+
+  test('die Folge der Seite selbst zeigt die Kachel nicht', () => {
+    const texte = schritteFuer('chefkoch', { currentUser: { follow: true }, listen: [], menues: [] }).map((s) => s.text);
+    expect(texte).not.toContain('chefkochNetzwerk');
   });
 });
 

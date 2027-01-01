@@ -490,9 +490,9 @@ const EINFUEHRUNG_ITALIENISCH = 'rezept-aglio-olio';
 // die Einführung der Küche, käme kein Bildschirm an ihr vorbei zu seiner eigenen Seite. Bekommt eine Seite eine weitere
 // Folge (folgen.js, regeln.md R8), gehört ihr Name dazu: Sonst begänne sie in jedem Bildschirm, der über die Seite führt.
 // Ebenso das Menü oben rechts: Seine Einführung läge sonst über dem Eintrag, den ein Bildschirm darin antippen will.
-// Die Rezeptansicht hat drei Folgen, je geöffnetem Rezept läuft eine.
+// Die Rezeptansicht hat drei Folgen, je geöffnetem Rezept läuft eine; „Chefkoch & mehr“ hat eine für „Mein Netzwerk“.
 const EINFUEHRUNG_SEITEN = [
-  'kueche', 'kochbuch', 'festtafel', 'atelier', 'chefkoch', 'menue',
+  'kueche', 'kochbuch', 'festtafel', 'atelier', 'chefkoch', 'chefkoch-netzwerk', 'menue',
   'rezeptansicht', 'rezeptansicht-danach', 'rezeptansicht-veroeffentlichen', 'menueansicht',
 ];
 /** Testmodus an, und nur diese eine Folge steht noch aus: die Einführung einer Seite oder eine ihrer weiteren Folgen */
@@ -582,13 +582,25 @@ const SEITEN_EINFUEHRUNGEN = {
       for (const id of ['rezept-aglio-olio', 'rezept-thai-curry']) await deleteDoc(`recipeSwipeFlags/${uid}_inspiration_${id}`);
     },
   },
+  // Die Tipps auf „Meine Küchenstars“ und „Meine Mise en Place“ zählen nur, die Seite bleibt stehen (regeln.md R12). Den letzten
+  // Tipp macht kein Bildschirm: Er öffnete die persönlichen Daten.
   chefkoch: {
     oeffne: (page) => openMenuItem(page, 'Chefkoch & mehr'),
-    schritte: ['zeitleiste', 'zu', 'profil'],
+    schritte: ['zeitleiste', 'zu', 'kuechenstars', 'mise-en-place', 'profil'],
     weiter: [
       (page) => page.locator('[data-einfuehrung="chefkoch-kochbuch"]').click(),
       (page) => page.locator('[data-einfuehrung="chefkoch-kochbuch"]').click(),
+      tippeStelle('chefkoch-kuechenstars'),
+      tippeStelle('chefkoch-mise-en-place'),
     ],
+  },
+  // „Mein Netzwerk“ hat eine eigene Folge mit einem Schritt (regeln.md R8): Die Kachel hat nur, wem die Funktion freigeschaltet ist
+  'chefkoch-netzwerk': {
+    davor: () => patchDoc('rolePermissions/admin', { follow: true }),
+    oeffne: (page) => openMenuItem(page, 'Chefkoch & mehr'),
+    schritte: ['netzwerk'],
+    weiter: [],
+    danach: () => patchDoc('rolePermissions/admin', { follow: undefined }),
   },
   // Das Menü oben rechts, nur am Handy: Dort gilt das Testkonto als iPhone, hat also den Eintrag „Kurzbefehl installieren“, und
   // einen Schlüssel hat es nicht. Der erste Tipp auf den Eintrag zählt nur, die nächsten drei gelten dem Knopf im Bildschirmfoto.

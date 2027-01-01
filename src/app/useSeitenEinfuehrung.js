@@ -11,8 +11,11 @@ const KEINE = [];
 /** Ein Rezept oder Menü, frisch geöffnet: Noch fand keine Folge ihre Stellen nicht (`leer`), auf keiner Seite lief eine (`fertig`) */
 const neuerBesuch = (besuch) => ({ besuch, leer: KEINE, fertig: KEINE });
 
-/** Was auf einer Seite ansteht: ihre Folgen in der Reihenfolge, in der sie laufen, ohne die gesehenen und die ausgesetzten */
-const anstehendeFolgen = (seite, gesehen, ausgesetzt) => folgenVon(seite)
+/**
+ * Was auf einer Seite ansteht: ihre Folgen in der Reihenfolge, in der sie laufen, ohne die gesehenen und die ausgesetzten. Eine
+ * Folge, deren Funktion die Rolle nicht hat, steht nicht an (folgen.js): Sie gilt so auch nach „Überspringen“ nicht als gesehen
+ */
+const anstehendeFolgen = (seite, gesehen, ausgesetzt, currentUser) => folgenVon(seite, currentUser)
   .filter((folge) => !gesehen.includes(folge) && !ausgesetzt.includes(folge));
 
 /**
@@ -54,7 +57,7 @@ export default function useSeitenEinfuehrung({ currentUser, aendereNutzer, testm
   const ohne = besuch ? amBesuch.leer : ausgesetzt;
   const darf = Boolean(seite) && !isGuest && shouldShowOnboardingOverlay(currentUser, testmodus) && istHandy()
     && !amBesuch.fertig.includes(seite);
-  const folge = (darf && anstehendeFolgen(seite, gesehen, ohne)[0]) || null;
+  const folge = (darf && anstehendeFolgen(seite, gesehen, ohne, currentUser)[0]) || null;
 
   const beende = useCallback((grund) => {
     // Nichts gezeigt heißt nicht gesehen: Am nächsten Rezept oder Menü versucht sie es wieder, sonst beim nächsten Start der App
@@ -65,12 +68,12 @@ export default function useSeitenEinfuehrung({ currentUser, aendereNutzer, testm
     }
     if (besuch) setGemerkt({ ...amBesuch, fertig: [...amBesuch.fertig, seite] });
     // „Überspringen“ gilt allem, was auf der Seite ansteht: Sonst begänne nach dem Tipp gleich die nächste Folge
-    const erledigt = grund === 'uebersprungen' ? anstehendeFolgen(seite, gesehen, ohne) : [folge];
+    const erledigt = grund === 'uebersprungen' ? anstehendeFolgen(seite, gesehen, ohne, currentUser) : [folge];
     // Erst die App, dann das Profil: Scheitert das Speichern, bleibt die Einführung wenigstens bis zum nächsten Start weg
     aendereNutzer({ einfuehrungenGesehen: [...gesehen, ...erledigt] });
     merkeEinfuehrungGesehen(id, erledigt)
       .catch((error) => console.error('Einführung nicht als gesehen gespeichert:', error));
-  }, [aendereNutzer, amBesuch, besuch, folge, gesehen, id, ohne, seite]);
+  }, [aendereNutzer, amBesuch, besuch, currentUser, folge, gesehen, id, ohne, seite]);
 
   return { seite: folge ? seite : null, folge, beende };
 }
