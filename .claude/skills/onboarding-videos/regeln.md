@@ -405,7 +405,8 @@ ihn übermittelt hat; nachprüfen lässt er sich von hier aus nicht.
   - Welche Fotos: je Bildschirm außerhalb der App eins, auf dem es etwas zu tippen gibt. Von seinen sechs Fotos
     sind das drei (iCloud-Seite, Kurzbefehle-App, Abfrage des Schlüssels mit leerem Feld), so steht es im
     freigegebenen Plan. Die Meldung in der App sieht man nach dem echten Tipp selbst, auf der ladenden Seite gibt
-    es nichts zu tun; beide sind nicht im Plan. Ob er sie trotzdem sehen will, ist gefragt (Tracker, Frage 18).
+    es nichts zu tun; beide sind nicht im Plan. Gefragt, ob er sie trotzdem sehen will, hat er am 01.01.2027 im
+    Auswahl-Dialog gewählt: „Bei drei bleiben“.
   - Kein Foto mit einem Schlüssel, einem Namen oder einer Adresse kommt ins Repo, auch nicht verkleinert oder als
     Ausschnitt. Das Foto mit dem eingefügten Schlüssel ist deshalb nicht verwendet.
   - Die Fotos zeigen ein deutsches iPhone, auch auf Englisch und Französisch (seine Wahl). Die Sätze dort nennen
