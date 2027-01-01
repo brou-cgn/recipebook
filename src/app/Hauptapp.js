@@ -106,8 +106,11 @@ export default function Hauptapp({ anmeldung, startlinks, weiterImKochbuch, onSt
   }, [startBereit, onStartBereit]);
 
   // Welche Seite mit einer Einführung gerade offen dasteht (components/einfuehrung/seiten.js). Jede beginnt erst, wenn ihre Seite geladen
-  // ist. Die des Kochbuchs gilt dem Kochbuch selbst, nicht einer Liste oder den saisonalen Rezepten in derselben Ansicht.
+  // ist. Die des Kochbuchs gilt dem Kochbuch selbst, nicht einer Liste oder den saisonalen Rezepten in derselben Ansicht. Das Menü
+  // oben rechts hat seine eigene: Solange es offen ist, steht die Seite darunter nicht frei da.
+  const [menueOffen, setMenueOffen] = useState(false);
   const offeneSeite = [
+    ['menue', menueOffen],
     ['kueche', aufStartseite && startBereit],
     ['kochbuch', nav.kochbuchSichtbar && currentView === 'recipes' && !filter.activePrivateListId && daten.recipesLoaded],
     ['festtafel', nav.bereichSichtbar && currentView === 'menus' && daten.menusLoaded],
@@ -175,6 +178,7 @@ export default function Hauptapp({ anmeldung, startlinks, weiterImKochbuch, onSt
               nav.setOeffnePersonalData(true);
             }}
             onProfileUpdated={aendereNutzer}
+            onMenueOffen={setMenueOffen}
           />
           <Seitenstelle ort={nav.ort} anfang={nav.stand.bereich} />
           {/* Rezepte der Kochsitzung, die im Hintergrund weiterlaufen: nur auf der Startseite, nicht in den anderen Bereichen */}

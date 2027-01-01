@@ -46,6 +46,11 @@ nach `regeln.md`, die kleinste Änderung, dann zeigen. Anders ist:
   Seite enden: Führt ihr letzter Handgriff weg, beginnt eine spätere Folge erst beim Zurückkommen. Ein Name bleibt
   für immer und wird nie neu vergeben, er steht an den Profilen. Eine Funktion auf einer neuen Seite bekommt die
   Einführung dieser Seite. Mehr dazu im Tracker, „Folgen je Seite“.
+- **Führt ein Handgriff aus der App hinaus** (R11), zeigt die Einführung vorher an Bildschirmfotos des Eigentümers,
+  was dort kommt: Schritte mit `bild`, erste Einführung damit ist die am Menü oben rechts (`menue.js`). Die Fotos
+  kommen von ihm; du kannst sie nicht aufnehmen. Sieh jedes an, bevor es ins Repo geht, und öffne oder lege keines
+  ab, das einen Schlüssel, einen Namen oder eine Adresse zeigt. Wie ein Foto eingebaut wird, steht im Tracker
+  („Neue Fotos einbauen“).
 - **Es ist Code der App**: Es gelten die Projektregeln aus `AGENTS.md` (Texte über `src/i18n`, Tokens, Tests, Lint,
   knip), und es wirkt erst nach Merge und Deploy. Bis er sie freigibt, bleibt jede Einführung hinter
   Onboarding-Testmodus und Berechtigung.
@@ -53,7 +58,9 @@ nach `regeln.md`, die kleinste Änderung, dann zeigen. Anders ist:
   auch: Ein Tipp neben die Stelle bewirkt nichts. Dazu die Bildschirme `<seite>-einfuehrung-<schritt>` mit
   `scripts/screenshots/run.sh` fotografieren und ansehen (`SEITEN_EINFUEHRUNGEN` in
   `scripts/screenshots/capture.js`). Ein Probe-Tipp gehört nicht knapp neben „Überspringen“: Der Browser zieht einen
-  Finger-Tipp auf den nächsten Knopf.
+  Finger-Tipp auf den nächsten Knopf. Geh die Schritte auch im Format eines kleinen Handys (iPhone SE): Steht die
+  Stelle in einem Menü oder einer Liste, die über der Seite liegt, ragt der Rahmen sonst über deren Kanten, oder
+  die Liste schneidet die Stelle an (dafür nennt der Schritt sie mit `innerhalb`).
 - **Abgeben**: Bilder der Schritte. Dazu in wenigen Zeilen, welche Handgriffe wirklich etwas ändern (eine Stimme
   im Atelier, ein Rezept in einer Liste) und was nicht geprüft ist (iPhone, Safari).
 - **Der Eigentümer prüft am eigenen Handy.** Damit eine Einführung dabei wiederkommt, tippt er (oder ein
@@ -61,6 +68,8 @@ nach `regeln.md`, die kleinste Änderung, dann zeigen. Anders ist:
   und jede Einführung erscheint beim nächsten Öffnen ihrer Seite noch einmal. Sag es ihm bei der Abgabe dazu, und
   auch, dass das Konto sich danach wie ein neues Mitglied verhält: Ob jemand, der die Seite kennt, nur die neue
   Folge sieht (R8), zeigt sich erst, wenn er die Einführung der Seite nach dem Tipp einmal durchgegangen ist.
+  Hängt eine Einführung an seinem Konto (die am Menü erscheint nur ohne Kurzbefehl-Schlüssel), sag ihm auch, was
+  er dafür vorher tun muss.
 
 ## Erst der Ablaufplan, dann bauen
 

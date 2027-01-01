@@ -80,6 +80,8 @@ jest.mock('./components/Header', () => {
         {props.startseiteEnabled && (
           <button type="button" onClick={() => props.onViewChange?.('startseite')}>go-startseite</button>
         )}
+        <button type="button" onClick={() => props.onMenueOffen?.(true)}>menue-auf</button>
+        <button type="button" onClick={() => props.onMenueOffen?.(false)}>menue-zu</button>
       </div>
     );
   });
@@ -1442,6 +1444,21 @@ describe('App authentication view handling', () => {
       expect(await screen.findByTestId('einfuehrung')).toHaveAttribute('data-folge', 'kochbuch-neu');
       fireEvent.click(screen.getByRole('button', { name: 'einfuehrung-fertig' }));
       expect(screen.queryByTestId('einfuehrung')).not.toBeInTheDocument();
+    });
+
+    test('das Menü oben rechts hat seine eigene: Solange es offen ist, ist sie dran und nicht die der Seite darunter', async () => {
+      await starte();
+      expect(await screen.findByTestId('einfuehrung')).toHaveAttribute('data-folge', 'kochbuch');
+
+      fireEvent.click(screen.getByRole('button', { name: 'menue-auf' }));
+      expect(screen.getByTestId('einfuehrung')).toHaveAttribute('data-folge', 'menue');
+      fireEvent.click(screen.getByRole('button', { name: 'einfuehrung-fertig' }));
+      expect(mockMerkeEinfuehrungGesehen).toHaveBeenLastCalledWith('user-einfuehrung', ['menue']);
+      // Unter dem offenen Menü steht die Seite nicht frei da: Ihre Einführung wartet, bis es zu ist
+      expect(screen.queryByTestId('einfuehrung')).not.toBeInTheDocument();
+
+      fireEvent.click(screen.getByRole('button', { name: 'menue-zu' }));
+      expect(screen.getByTestId('einfuehrung')).toHaveAttribute('data-folge', 'kochbuch');
     });
 
     test('jede Seite hat ihre eigene: auf der Startseite die der Küche, sobald die Seite geladen ist, im Kochbuch danach dessen', async () => {

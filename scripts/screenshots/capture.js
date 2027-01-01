@@ -489,7 +489,8 @@ const EINFUEHRUNG_ITALIENISCH = 'rezept-aglio-olio';
 // Alle Seiten mit einer Einführung (src/components/einfuehrung/seiten.js). Die App beginnt auf der Startseite: Liefe dort
 // die Einführung der Küche, käme kein Bildschirm an ihr vorbei zu seiner eigenen Seite. Bekommt eine Seite eine weitere
 // Folge (folgen.js, regeln.md R8), gehört ihr Name dazu: Sonst begänne sie in jedem Bildschirm, der über die Seite führt.
-const EINFUEHRUNG_SEITEN = ['kueche', 'kochbuch', 'festtafel', 'atelier', 'chefkoch'];
+// Ebenso das Menü oben rechts: Seine Einführung läge sonst über dem Eintrag, den ein Bildschirm darin antippen will.
+const EINFUEHRUNG_SEITEN = ['kueche', 'kochbuch', 'festtafel', 'atelier', 'chefkoch', 'menue'];
 /** Testmodus an, und nur die Einführung dieser einen Seite steht noch aus */
 async function nurEinfuehrungVon(seite) {
   await setDoc('appSettings/onboarding', { testmodeActive: true });
@@ -567,6 +568,19 @@ const SEITEN_EINFUEHRUNGEN = {
     weiter: [
       (page) => page.locator('[data-einfuehrung="chefkoch-kochbuch"]').click(),
       (page) => page.locator('[data-einfuehrung="chefkoch-kochbuch"]').click(),
+    ],
+  },
+  // Das Menü oben rechts, nur am Handy: Dort gilt das Testkonto als iPhone, hat also den Eintrag „Kurzbefehl installieren“, und
+  // einen Schlüssel hat es nicht. Der erste Tipp auf den Eintrag zählt nur, die nächsten drei gelten dem Knopf im Bildschirmfoto.
+  // Den letzten, echten Tipp macht kein Bildschirm: Er öffnete den Kurzbefehl in iCloud.
+  menue: {
+    oeffne: (page) => page.locator('.hamburger-btn').click(),
+    schritte: ['eintrag', 'seite', 'app', 'schluessel', 'installieren'],
+    weiter: [
+      (page) => page.locator('[data-einfuehrung="menue-kurzbefehl"]').click(),
+      (page) => page.locator('.seiten-einfuehrung__bildstelle').click(),
+      (page) => page.locator('.seiten-einfuehrung__bildstelle').click(),
+      (page) => page.locator('.seiten-einfuehrung__bildstelle').click(),
     ],
   },
 };

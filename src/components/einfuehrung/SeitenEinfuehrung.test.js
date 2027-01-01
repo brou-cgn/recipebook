@@ -168,6 +168,62 @@ test('das zweite Element zieht den Rahmen nicht hinter die untere Leiste der App
   leiste.remove();
 });
 
+describe('eine Stelle in einer Liste, die über der Seite liegt und selbst scrollt (`innerhalb`: das aufgeklappte Menü)', () => {
+  // Die Pille steht in <main>; das spielt hier die Liste
+  const IN_LISTE = { ...TIPPEN, innerhalb: (ziel) => ziel.parentElement };
+  const LISTE = { left: 100, top: 100, right: 380, bottom: 430 };
+  const messe = (pille) => jest.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function miss() {
+    if (this.id === 'pille') return pille;
+    return this.tagName === 'MAIN' ? LISTE : { left: 0, top: 0, right: 0, bottom: 0 };
+  });
+  let messen;
+
+  // jsdom kennt beides nicht
+  beforeEach(() => {
+    Element.prototype.scrollBy = jest.fn();
+    Element.prototype.scrollIntoView = jest.fn();
+  });
+
+  afterEach(() => {
+    messen.mockRestore();
+    delete Element.prototype.scrollBy;
+    delete Element.prototype.scrollIntoView;
+  });
+
+  test('der Rahmen endet an den Kanten der Liste: Neben ihr stünde ein Streifen der Seite darunter scharf im Rahmen', () => {
+    // So breit wie die Liste, und unten schneidet sie die Stelle ab
+    messen = messe({ left: 100, top: 400, right: 380, bottom: 450 });
+    oeffne([IN_LISTE]);
+    expect(['--x', '--y', '--w', '--h'].map((name) => wurzel().style.getPropertyValue(name))).toEqual(['100px', '392px', '280px', '38px']);
+  });
+
+  test('ragt die Stelle unten aus der Liste, scrollt die Liste, bis sie samt Rand ganz zu sehen ist; die Seite bleibt stehen', () => {
+    messen = messe({ left: 100, top: 400, right: 380, bottom: 450 });
+    oeffne([IN_LISTE]);
+    // 450 + 8 Rand − 430
+    expect(Element.prototype.scrollBy).toHaveBeenCalledTimes(1);
+    expect(Element.prototype.scrollBy).toHaveBeenCalledWith(expect.objectContaining({ top: 28 }));
+    expect(Element.prototype.scrollBy.mock.contexts[0]).toBe(document.querySelector('main'));
+    expect(Element.prototype.scrollIntoView).not.toHaveBeenCalled();
+  });
+
+  test('ragt sie oben heraus, scrollt die Liste zurück', () => {
+    messen = messe({ left: 100, top: 90, right: 380, bottom: 140 });
+    oeffne([IN_LISTE]);
+    // 90 − 8 Rand − 100
+    expect(Element.prototype.scrollBy).toHaveBeenCalledWith(expect.objectContaining({ top: -18 }));
+  });
+
+  test('steht sie ganz in der Liste, scrollt nichts', () => {
+    messen = messe({ left: 100, top: 200, right: 380, bottom: 250 });
+    oeffne([IN_LISTE]);
+    expect(Element.prototype.scrollBy).not.toHaveBeenCalled();
+    expect(Element.prototype.scrollIntoView).not.toHaveBeenCalled();
+    // Oben und unten 8 Rand, links und rechts die Kanten der Liste
+    expect(['--x', '--y', '--w', '--h'].map((name) => wurzel().style.getPropertyValue(name))).toEqual(['100px', '192px', '280px', '66px']);
+  });
+});
+
 test('bedienen lässt sich nur die hervorgehobene Stelle', () => {
   oeffne([TIPPEN, WISCHEN]);
   fireEvent.click(screen.getByRole('button', { name: 'Rezept öffnen' }));
@@ -531,4 +587,135 @@ test('der Punkt zum Wischen kennt die Richtung des Schritts', () => {
   oeffne([{ ...WISCHEN, richtung: 'links' }]);
   expect(wurzel()).toHaveAttribute('data-geste', 'wischen');
   expect(wurzel()).toHaveAttribute('data-richtung', 'links');
+});
+
+describe('ein Tipp ohne Wirkung: Die Vorschau beginnt an dem Knopf, um den es geht', () => {
+  const VORSCHAU = { text: 'menueKurzbefehl', ziel: () => document.getElementById('pille'), ereignis: 'click', ohneWirkung: true };
+
+  test('der Tipp zählt, kommt bei der Seite aber nicht an', () => {
+    oeffne([VORSCHAU, WISCHEN]);
+    expect(karte()).toHaveTextContent('Mit „Neue Rezepte“ schickst du Rezepte aus anderen Apps ins Kochbuch.');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Neue Rezepte' }));
+    expect(geklickt).not.toHaveBeenCalled();
+    vor(300);
+    expect(karte()).toHaveTextContent('Schritt 2 von 2');
+  });
+
+  test('die Stelle blendet gleich aus: Auf der Seite hat sich nichts getan, was man ansehen müsste', () => {
+    oeffne([VORSCHAU, WISCHEN]);
+    fireEvent.click(screen.getByRole('button', { name: 'Neue Rezepte' }));
+    vor(50);
+    expect(wurzel()).toHaveAttribute('data-blende', 'zu');
+    expect(karte()).toHaveTextContent('Schritt 1 von 2');
+  });
+
+  test('ein Tipp daneben zählt nicht', () => {
+    oeffne([VORSCHAU, WISCHEN]);
+    fireEvent.click(screen.getByRole('button', { name: 'Rezept öffnen' }));
+    vor(1000);
+    expect(geklickt).not.toHaveBeenCalled();
+    expect(karte()).toHaveTextContent('Schritt 1 von 2');
+  });
+});
+
+describe('ein Schritt mit Bildschirmfoto: was außerhalb der App folgt (regeln.md R11)', () => {
+  const FOTO = {
+    text: 'menueSeite',
+    bild: { src: '/einfuehrung/eins.webp', breite: 1000, hoehe: 2000, alt: 'menueSeiteBild', stelle: { x: 100, y: 1500, w: 800, h: 200 } },
+  };
+  const ZWEITES = {
+    text: 'menueApp',
+    bild: { src: '/einfuehrung/zwei.webp', breite: 1000, hoehe: 2000, alt: 'menueAppBild', stelle: { x: 50, y: 1800, w: 900, h: 100 } },
+  };
+  const foto = () => document.querySelector('.seiten-einfuehrung__foto img');
+  const stelle = () => document.querySelector('.seiten-einfuehrung__bildstelle');
+  // jsdom lädt keine Bilder: Das Foto meldet sich hier von Hand
+  const lade = () => {
+    fireEvent.load(foto());
+    vor(50);
+  };
+
+  test('zeigt das Foto mit seinem Satz; die Stelle liegt dort, wo der Schritt sie nennt', () => {
+    oeffne([FOTO, TIPPEN]);
+    expect(foto()).toHaveAttribute('src', '/einfuehrung/eins.webp');
+    expect(foto()).toHaveAttribute('alt', 'Bildschirmfoto: die Seite des Kurzbefehls „Rezept hinzufügen“ mit dem Knopf „Kurzbefehl erhalten“');
+    // Solange das Foto lädt, gibt es keine Stelle und nichts zu sehen
+    expect(stelle()).toBeNull();
+    expect(wurzel()).toHaveAttribute('hidden');
+
+    lade();
+    expect(wurzel()).not.toHaveAttribute('hidden');
+    expect(wurzel()).toHaveAttribute('data-bild');
+    expect(wurzel()).toHaveAttribute('data-stelle', 'ja');
+    expect(stelle()).toHaveStyle({ left: '10%', top: '75%', width: '80%', height: '10%' });
+    expect(screen.getByRole('button', { name: 'Weiter' })).toBe(stelle());
+    expect(karte()).toHaveTextContent('Schritt 1 von 2');
+    expect(karte()).toHaveTextContent('Zuerst öffnet sich diese Seite. Tippe dort auf „Kurzbefehl erhalten“.');
+  });
+
+  test('der Rahmen liegt um die Stelle im Foto, enger als um eine Stelle der Seite, die Karte darüber', () => {
+    const messen = jest.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function miss() {
+      return this.hasAttribute('data-bildstelle')
+        ? { left: 100, top: 600, right: 300, bottom: 650, width: 200, height: 50 }
+        : { left: 0, top: 0, right: 0, bottom: 0, width: 0, height: 0 };
+    });
+    const hoehe = jest.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockReturnValue(140);
+    oeffne([FOTO]);
+    lade();
+    vor(50);
+    expect(['--x', '--y', '--w', '--h'].map((name) => wurzel().style.getPropertyValue(name))).toEqual(['94px', '594px', '212px', '62px']);
+    // Unter dem Knopf ist kein Platz (jsdom: 1024 × 768)
+    expect(wurzel()).toHaveAttribute('data-lage', 'oben');
+    messen.mockRestore();
+    hoehe.mockRestore();
+  });
+
+  test('ein Tipp auf die Stelle im Foto führt weiter, ein Tipp daneben nicht', () => {
+    oeffne([FOTO, TIPPEN]);
+    lade();
+    fireEvent.click(foto());
+    fireEvent.click(screen.getByRole('button', { name: 'Rezept öffnen' }));
+    vor(1000);
+    expect(karte()).toHaveTextContent('Schritt 1 von 2');
+    expect(geklickt).not.toHaveBeenCalled();
+
+    fireEvent.click(stelle());
+    // Ohne Augenblick zum Hinsehen: Im Foto ändert sich nichts
+    vor(50);
+    expect(wurzel()).toHaveAttribute('data-blende', 'zu');
+    vor(250);
+    expect(karte()).toHaveTextContent('Schritt 2 von 2');
+    expect(karte()).toHaveTextContent('Tippe auf „Neue Rezepte“, um das Kochbuch neu zu sortieren.');
+    expect(foto()).toBeNull();
+    expect(wurzel()).not.toHaveAttribute('data-bild');
+  });
+
+  test('das nächste Foto bekommt seine Stelle erst, wenn es selbst geladen ist', () => {
+    oeffne([FOTO, ZWEITES]);
+    lade();
+    fireEvent.click(stelle());
+    vor(300);
+    expect(karte()).toHaveTextContent('Schritt 2 von 2');
+    expect(foto()).toHaveAttribute('src', '/einfuehrung/zwei.webp');
+    expect(stelle()).toBeNull();
+    expect(wurzel()).toHaveAttribute('data-stelle', 'nein');
+
+    lade();
+    expect(stelle()).toHaveStyle({ left: '5%', top: '90%', width: '90%', height: '5%' });
+    expect(wurzel()).toHaveAttribute('data-stelle', 'ja');
+    fireEvent.click(stelle());
+    vor(300);
+    expect(onEnde).toHaveBeenCalledWith('fertig');
+  });
+
+  test('lädt das Foto nicht, entfällt der Schritt nach kurzer Wartezeit', () => {
+    oeffne([TIPPEN, FOTO, WISCHEN]);
+    fireEvent.click(screen.getByRole('button', { name: 'Neue Rezepte' }));
+    vor(500);
+    expect(karte()).toHaveTextContent('Schritt 2 von 3');
+    vor(2600);
+    expect(karte()).toHaveTextContent('Schritt 3 von 3');
+    expect(foto()).toBeNull();
+  });
 });

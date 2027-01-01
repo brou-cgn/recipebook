@@ -3,7 +3,8 @@
  *
  * 22.11.2026, Eigentümer: Bereichsnamen werden übersetzt (docs/vorhaben/mehrsprachigkeit.md,
  * „Entschieden“). Wer einen Namen ändern will, ändert ihn nur hier. `atelier` ist die kurze
- * Form für die untere Navigation, `kochatelier` die lange für das Menü.
+ * Form für die untere Navigation, `kochatelier` die lange für das Menü. `menue` ist das Menü
+ * selbst, wie es die Einstellungen bei den Sätzen seiner Einführung nennen.
  */
 export default {
   de: {
@@ -16,6 +17,7 @@ export default {
     chefkoch: 'Chefkoch',
     chefkochUndMehr: 'Chefkoch & mehr',
     kochschule: 'Kochschule',
+    menue: 'Menü oben rechts',
   },
   en: {
     kueche: 'Kitchen',
@@ -27,6 +29,7 @@ export default {
     chefkoch: 'Chef',
     chefkochUndMehr: 'Chef & more',
     kochschule: 'Cooking school',
+    menue: 'Menu at the top right',
   },
   fr: {
     kueche: 'Cuisine',
@@ -38,5 +41,6 @@ export default {
     chefkoch: 'Chef',
     chefkochUndMehr: 'Chef & plus',
     kochschule: 'École de cuisine',
+    menue: 'Menu en haut à droite',
   },
 };
