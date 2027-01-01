@@ -96,10 +96,13 @@ export default function useRezeptAktionen(currentUser, daten, nav) {
     ),
 
     // Rückfrage und Berechtigung (canMoveRecipeToPublic) prüft die Rezeptkarte, die Grenze zieht darfListeWechseln in firestore.rules
-    // (Tech-Check S40)
-    macheOeffentlich: useStabilerCallback((recipeId) => publicGroupId && versuche(
-      'fehlerListeBearbeiten',
-      () => updateRecipe(recipeId, { groupId: publicGroupId, publishedToPublic: true, publishedAt: serverTimestamp() })
-    )),
+    // (Tech-Check S40). Ein schon veröffentlichtes Rezept wechselt nur die Liste: Mit neuem publishedAt gälte es wieder als neu.
+    macheOeffentlich: useStabilerCallback((recipeId) => publicGroupId && versuche('fehlerListeBearbeiten', () => {
+      const veroeffentlicht = recipes.find((r) => r.id === recipeId)?.publishedToPublic;
+      return updateRecipe(recipeId, {
+        groupId: publicGroupId,
+        ...(veroeffentlicht ? {} : { publishedToPublic: true, publishedAt: serverTimestamp() }),
+      });
+    })),
   };
 }
