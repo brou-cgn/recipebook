@@ -129,7 +129,7 @@ describe('Settings – Sätze der Einführungen (Onboarding in der App)', () => 
     getEinfuehrungTexte.mockResolvedValue({ kochbuchSuche: { de: 'Hier findest du jedes Rezept.' } });
     saveEinfuehrungTexte.mockResolvedValue();
     await zeige();
-    await waitFor(() => expect(within(schritt(4)).getByLabelText('Deutsch')).toHaveValue('Hier findest du jedes Rezept.'));
+    await waitFor(() => expect(within(schritt(5)).getByLabelText('Deutsch')).toHaveValue('Hier findest du jedes Rezept.'));
 
     fireEvent.change(within(schritt(2)).getByLabelText('Englisch'), { target: { value: 'Swipe a tile to the right.' } });
     speichern();

@@ -500,6 +500,8 @@ function RecipeList({ recipes, onSelectRecipe, onAddRecipe, onAddTutorial, onEdi
                   {!activePrivateListId && (
                     <button
                       className={`add-icon-button ${addPressed ? 'pressed' : ''}`}
+                      // Auch ihn hebt die Einführung des Kochbuchs hervor
+                      data-einfuehrung="neues-rezept"
                       onClick={handleAddClick}
                       onTouchStart={handleAddTouchStart}
                       onTouchEnd={handleAddTouchEnd}

@@ -112,6 +112,11 @@ ihn übermittelt hat; nachprüfen lässt er sich von hier aus nicht.
   Die Ablaufpläne 3 (Rezeptansicht) und 4 (Menüansicht) hat er am 01.01.2027 im Auswahl-Dialog freigegeben, beide
   mit „Ja, so bauen“. Zur Länge der Rezeptansicht gewählt: „Zwei kurze, zwei Rezepte“; zum fremden Menü: „Nichts,
   aufs eigene warten“; zur Reihenfolge: „Rezeptansicht zuerst“.
+  Ergänzt am 01.01.2027 um je einen Punkt für Kochbuch und Festtafel: „Ergänze das Onboarding Video für die
+  Rezeptübersicht und Menüübersicht um einen Schritt der den Rezept erstellen/Menü erstellen Button unten rechts
+  erklärt. Der Schritt soll genauso aufgebaut sein, wie der Erklärungsschritt für Rezept bearbeiten in der
+  Rezeptdetailansicht“. Den Ablaufplan 5 dazu hat er am selben Tag im Auswahl-Dialog freigegeben: im Kochbuch „Vor
+  der Suche, so bauen“, auf der Festtafel „Vor „Menü öffnen“, so bauen“.
 - **Heißt**: Ein Video erklärt genau eine Seite der App und nur das, was dort zu sehen und zu tun ist. Es führt
   nicht über mehrere Seiten (kein Weg „vom Rezept in den Kochmodus“), und es ist kurz. Für das Kochbuch hat er die
   vier Punkte selbst genannt; sie sind der Inhalt von `kochbuch`. Nennt er für eine Seite nur einen Punkt (im Menü
@@ -129,7 +134,11 @@ ihn übermittelt hat; nachprüfen lässt er sich von hier aus nicht.
   - „Seite“ ist ein Bildschirm der App, wie er nach einem Tipp in der unteren Leiste, auf eine Kachel oder auf einen
     Knopf dasteht: Küche, Kochbuch, Rezeptansicht, Menüansicht, Kochmodus, Rezeptformular. Was sich auf der Seite
     über sie legt (die Suche mit ihren Filtern), gehört zu ihr. Seine „Rezeptdetailansicht“ ist die Rezeptansicht,
-    seine „Menüdetailansicht“ das geöffnete Menü der Festtafel.
+    seine „Menüdetailansicht“ das geöffnete Menü der Festtafel, seine „Rezeptübersicht“ das Kochbuch, seine
+    „Menüübersicht“ die Festtafel.
+  - Nennt er für eine Seite, die schon eine Einführung hat, einen weiteren Knopf, den es dort längst gibt, kommt
+    dessen Schritt in die bestehende Folge („um einen Schritt“), nicht in eine eigene: Die ist für neue Funktionen
+    (R8). Wer die Seite schon kennt, sieht ihn deshalb erst nach „Intro erneut anzeigen“ (R9).
   - Das Video beginnt auf der Seite; der Weg dorthin liegt vor der Aufnahme (`vorher` im Drehbuch). Führt ein Knopf
     der Seite woandershin („neues Rezept“, „Kochmodus beenden“), ist er der letzte Handgriff, und die neue Seite
     steht nur als Schlussbild da. Erklärt wird sie in ihrem eigenen Video.
@@ -164,6 +173,8 @@ ihn übermittelt hat; nachprüfen lässt er sich von hier aus nicht.
   Rezeptansicht und Menüansicht: Stellen am 01.01.2027 zur Auswahl vorgelegt und von ihm gewählt, die Ablaufpläne 3
   und 4 am selben Tag freigegeben (Tracker). Die Rezeptansicht ist am 01.01.2027 nach Ablaufplan 3 gebaut, drei
   Folgen in `src/components/einfuehrung/rezeptansicht.js`. Wie weit die Menüansicht ist, steht im Tracker.
+  Der Knopf zum Anlegen in Kochbuch und Festtafel: `kochbuch.js` und `festtafel.js` im selben Ordner, gebaut am
+  01.01.2027 nach Ablaufplan 5.
 - **Prüfen**: Jede Einblendung nennt etwas, das auf dieser einen Seite liegt. Die Seite wechselt höchstens mit dem
   letzten Handgriff. Der Lauf nennt die Länge und warnt über 30 Sekunden.
 
@@ -220,8 +231,8 @@ ihn übermittelt hat; nachprüfen lässt er sich von hier aus nicht.
   - „Video“ ist hier die Einführung in der App, kein abgespielter Film: Ein Film lässt sich nicht bedienen, und die
     Einstellungen der App nennen so etwas „Onboarding-Overlay“. Sie läuft auf der echten Seite mit den echten
     Daten des Mitglieds. Die Handgriffe wirken deshalb wirklich: Das Kochbuch ist danach neu sortiert, das Rezept
-    liegt in der gewählten Liste, der Filter ist gesetzt. Einzige Ausnahme seit dem 01.01.2027: ein Tipp, der aus
-    der App hinausführte und deshalb erst eine Vorschau beginnt (R11).
+    liegt in der gewählten Liste, der Filter ist gesetzt. Ausnahmen seit dem 01.01.2027: Tipps, die nur
+    zählen. Einer führte aus der App hinaus und beginnt deshalb erst eine Vorschau (R11), die übrigen nennt R12.
   - „seinen“ ist als „wischen“ gelesen, „Dach Such Icon“ als „das Such-Icon“.
   - „Nur auf die hervorgehobenen Stellen“: Daneben gibt es einen einzigen weiteren Knopf, „Überspringen“. Ohne ihn
     säße fest, wer die Einführung nicht will oder bei wem ein Schritt nicht gelingt.
@@ -475,6 +486,9 @@ ihn übermittelt hat; nachprüfen lässt er sich von hier aus nicht.
   „Tipp zählt nur“. In den beiden anderen Fällen war der echte Tipp vorgeschlagen (die Rückfrage der App, der Beginn
   der Planung). Mit den Plänen freigegeben („Ja, so bauen“): Auch an Teilen, am runden Knopf (Bearbeiten oder eigene
   Version) und an „Uhrzeiten festlegen“ zählt der Tipp nur.
+  Bekräftigt am selben Tag für die runden Knöpfe „Rezept erstellen“ und „Menü erstellen“ (Kochbuch und Festtafel):
+  „Der Schritt soll genauso aufgebaut sein, wie der Erklärungsschritt für Rezept bearbeiten in der
+  Rezeptdetailansicht“ (ganzer Wortlaut bei R3).
 - **Heißt**:
   - Öffnet ein Knopf ein Fenster der App, öffnet es sich in der Einführung wirklich. Der nächste Schritt hebt das
     Kreuz des Fensters hervor und schließt es; sonst lässt sich im Fenster nichts antippen, und gespeichert wird
@@ -494,11 +508,17 @@ ihn übermittelt hat; nachprüfen lässt er sich von hier aus nicht.
     einen Satz. So an der Rezeptansicht „Teilen“: Wer keinen runden Knopf hat, liest dort „… und die Einführung ist
     zu Ende.“ Diesen vierzehnten Satz hat Claude beim Bauen ergänzt (01.01.2027); er hat ihn am selben Tag im
     Auswahl-Dialog bestätigt („Alle vier so lassen“, Tracker, „Ablaufplan 3“, „Anders als im Plan“).
+  - „Genauso aufgebaut“ ist gelesen als: derselbe Rahmen um den runden Knopf, ein Satz, der sagt, wozu er da ist,
+    und ein Tipp, der nur zählt. Anders ist nur das Satzende: Im Kochbuch und auf der Festtafel ist der Knopf nicht
+    der letzte Schritt, der Satz endet deshalb mit „… und es geht weiter.“ Die Stelle in der Folge hat er im
+    Auswahl-Dialog gewählt (R3). Auf der leeren Festtafel gibt es nur diesen einen Schritt, und dort öffnet der Tipp
+    das Formular weiterhin wirklich: Er ist der letzte Handgriff und führt zum ersten Menü.
   - Wo er vom Vorschlag abwich, musste der Satz mit: Die Sätze am Schloss und an „Ablauf planen“ hat Claude an
     seine Wahl angepasst (Tracker, Ablaufpläne 3 und 4); abgenommen hat er sie in dieser Fassung nicht.
 - **Umgesetzt**: Schritt mit `ohneWirkung` und Schritt mit `fenster` in `src/components/einfuehrung/SeitenEinfuehrung.js`.
   Die Rezeptansicht nutzt beides seit dem 01.01.2027 (`src/components/einfuehrung/rezeptansicht.js`: `oeffnet`,
-  `schliesst`, `zaehltNur`). Welche Folge was nutzt, steht im Tracker bei den Ablaufplänen 3 und 4.
+  `schliesst`, `zaehltNur`), Kochbuch und Festtafel `ohneWirkung` am Knopf zum Anlegen (`kochbuch.js`,
+  `festtafel.js`). Welche Folge was nutzt, steht im Tracker bei den Ablaufplänen 3, 4 und 5.
 - **Prüfen**: In der laufenden App am Handy. Nach einem Tipp, der nur zählt, ist nichts geschehen: kein Fenster,
   kein Formular, kein Link, nichts veröffentlicht, kein Plan am Menü. Ein Fenster öffnet sich, im Fenster lässt sich
   nur das Kreuz antippen, und nach dem Schließen ist nichts gespeichert (kein Kochdatum, keine Bewertung, keine

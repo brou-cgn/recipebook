@@ -1150,6 +1150,7 @@ describe('RecipeList - SortCarousel persistence', () => {
     expect(neue()).toHaveAttribute('data-leer');
     expect(neue()).toHaveAttribute('data-sortierung', 'newest');
     expect(document.querySelector('[data-einfuehrung="suche"]')).toHaveClass('filter-button');
+    expect(screen.getByRole('button', { name: 'Rezept hinzufügen' })).toHaveAttribute('data-einfuehrung', 'neues-rezept');
 
     rerender(zeige(new Date().toISOString()));
     expect(neue()).not.toHaveAttribute('data-leer');

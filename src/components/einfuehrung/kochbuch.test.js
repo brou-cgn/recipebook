@@ -2,7 +2,7 @@ import { schritteFuer } from './seiten';
 
 const kochbuchSchritte = (kontext) => schritteFuer('kochbuch', kontext);
 
-const ALLES = { currentUser: { sortCarousel: true }, listen: [{ id: 'familie' }] };
+const ALLES = { currentUser: { role: 'edit', sortCarousel: true }, listen: [{ id: 'familie' }] };
 const schritt = (text, kontext = ALLES) => kochbuchSchritte(kontext).find((s) => s.text === text);
 const seite = (html) => { document.body.innerHTML = html; };
 const pillen = (...eintraege) => eintraege
@@ -28,16 +28,24 @@ afterEach(() => {
 describe('welche Schritte es für jemanden gibt', () => {
   const texte = (kontext) => kochbuchSchritte(kontext).map((s) => s.text);
 
-  test('alle fünf in der Reihenfolge, die der Eigentümer genannt hat', () => {
-    expect(texte(ALLES)).toEqual(['kochbuchSortieren', 'kochbuchWischen', 'kochbuchListe', 'kochbuchSuche', 'kochbuchFilter']);
+  test('alle sechs in der Reihenfolge, die der Eigentümer freigegeben hat', () => {
+    expect(texte(ALLES)).toEqual([
+      'kochbuchSortieren', 'kochbuchWischen', 'kochbuchListe', 'kochbuchNeuesRezept', 'kochbuchSuche', 'kochbuchFilter',
+    ]);
   });
 
   test('ohne die Funktion „Sortier-Karussell“ für die Rolle fehlt das Sortieren', () => {
-    expect(texte({ ...ALLES, currentUser: { sortCarousel: false } })).toEqual(['kochbuchWischen', 'kochbuchListe', 'kochbuchSuche', 'kochbuchFilter']);
+    expect(texte({ ...ALLES, currentUser: { role: 'edit', sortCarousel: false } })).toEqual([
+      'kochbuchWischen', 'kochbuchListe', 'kochbuchNeuesRezept', 'kochbuchSuche', 'kochbuchFilter',
+    ]);
   });
 
   test('ohne eigene Liste gibt es unter der Kachel nichts aufzudecken', () => {
-    expect(texte({ ...ALLES, listen: [] })).toEqual(['kochbuchSortieren', 'kochbuchSuche', 'kochbuchFilter']);
+    expect(texte({ ...ALLES, listen: [] })).toEqual(['kochbuchSortieren', 'kochbuchNeuesRezept', 'kochbuchSuche', 'kochbuchFilter']);
+  });
+
+  test.each(['read', 'comment'])('wer kein Rezept anlegen darf (%s), hat den Knopf nicht und bekommt den Schritt nicht', (role) => {
+    expect(texte({ ...ALLES, currentUser: { role, sortCarousel: true } })).not.toContain('kochbuchNeuesRezept');
   });
 });
 
@@ -133,6 +141,15 @@ describe('Liste wählen', () => {
   test('ohne aufgedeckte Kachel gibt es die Stelle nicht', () => {
     seite(html(false));
     expect(schritt('kochbuchListe').ziel()).toBeNull();
+  });
+});
+
+describe('Neues Rezept', () => {
+  test('hebt den runden Knopf hervor; der Tipp zählt nur, das Formular öffnet er nicht', () => {
+    seite('<button data-einfuehrung="suche"></button><button data-einfuehrung="neues-rezept"></button>');
+    const s = schritt('kochbuchNeuesRezept');
+    expect(s.ziel()).toBe(document.querySelector('[data-einfuehrung="neues-rezept"]'));
+    expect(s).toMatchObject({ ereignis: 'click', ohneWirkung: true });
   });
 });
 

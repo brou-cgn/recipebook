@@ -483,7 +483,7 @@ async function mitAtelier(page, run) {
 // Liste. Die Suche bietet eine Kulinarik nur an, wenn sie in den Listen der App steht und ein Rezept sie trägt: Die
 // Spaghetti sind hier „Italienische Küche“ (eine Vorgabe der App) statt „Italienisch“. Jeder Bildschirm geht die
 // Schritte bis zu seinem eigenen; danach ist alles wieder wie in seed.js.
-const EINFUEHRUNG_SCHRITTE = ['sortieren', 'wischen', 'liste', 'suche', 'filter'];
+const EINFUEHRUNG_SCHRITTE = ['sortieren', 'wischen', 'liste', 'neu', 'suche', 'filter'];
 const EINFUEHRUNG_FRISCH = ['rezept-shakshuka', 'rezept-spargel', 'rezept-aglio-olio'];
 const EINFUEHRUNG_ITALIENISCH = 'rezept-aglio-olio';
 // Alle Seiten mit einer Einführung (src/components/einfuehrung/seiten.js). Die App beginnt auf der Startseite: Liefe dort
@@ -558,10 +558,12 @@ const SEITEN_EINFUEHRUNGEN = {
   // Das Testkonto hat keine Favoriten: Nach dem ersten Tipp steht die Festtafel leer da
   festtafel: {
     oeffne: (page) => openMenuItem(page, 'Festtafel'),
-    schritte: ['favoriten', 'alle', 'menue'],
+    schritte: ['favoriten', 'alle', 'neu', 'menue'],
     weiter: [
       (page) => page.locator('[data-einfuehrung="festtafel-favoriten"]').click(),
       (page) => page.locator('[data-einfuehrung="festtafel-favoriten"]').click(),
+      // Der Tipp zählt nur, das Formular öffnet sich nicht
+      (page) => page.locator('[data-einfuehrung="festtafel-neu"]').click(),
     ],
   },
   // Über den Reiter der unteren Leiste: Er öffnet das Atelier sofort, eine Einführung davor gibt es nicht mehr (regeln.md R7). Der
@@ -704,6 +706,7 @@ async function mitEinfuehrung(page, bis, run) {
     () => page.locator('[data-sortierung="newest"]').click(),
     wische,
     () => page.locator('[data-aufgedeckt] .recipe-card-list-reveal-select').selectOption({ label: 'Familienrezepte' }, { force: true }),
+    () => page.locator('[data-einfuehrung="neues-rezept"]').click(),
     () => page.locator('[data-einfuehrung="suche"]').click(),
   ];
   try {
@@ -716,7 +719,7 @@ async function mitEinfuehrung(page, bis, run) {
     await openMenuItem(page, 'Kochbuch');
     const ziel = EINFUEHRUNG_SCHRITTE.indexOf(bis);
     for (let i = 0; i <= ziel; i += 1) {
-      await warteAufSchritt(page, i + 1, 5);
+      await warteAufSchritt(page, i + 1, EINFUEHRUNG_SCHRITTE.length);
       if (i < ziel) await weiter[i]();
     }
     await run();

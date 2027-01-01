@@ -1,6 +1,6 @@
 import { schritteFuer } from './seiten';
 
-const MIT_MENUE = { currentUser: {}, listen: [], menues: [{ id: 'm1' }] };
+const MIT_MENUE = { currentUser: { role: 'edit' }, listen: [], menues: [{ id: 'm1' }] };
 const OHNE_MENUE = { ...MIT_MENUE, menues: [] };
 const schritt = (text, kontext = MIT_MENUE) => schritteFuer('festtafel', kontext).find((s) => s.text === text);
 const seite = (html) => { document.body.innerHTML = html; };
@@ -27,8 +27,12 @@ afterEach(() => {
 describe('welche Schritte es für jemanden gibt', () => {
   const texte = (kontext) => schritteFuer('festtafel', kontext).map((s) => s.text);
 
-  test('mit Menüs: nur die Favoriten, wieder alle, ein Menü öffnen', () => {
-    expect(texte(MIT_MENUE)).toEqual(['festtafelFavoriten', 'festtafelAlle', 'festtafelMenue']);
+  test('mit Menüs: nur die Favoriten, wieder alle, der Knopf für ein neues, ein Menü öffnen', () => {
+    expect(texte(MIT_MENUE)).toEqual(['festtafelFavoriten', 'festtafelAlle', 'festtafelNeuesMenue', 'festtafelMenue']);
+  });
+
+  test.each(['read', 'comment'])('wer kein Menü anlegen darf (%s), hat den Knopf nicht und bekommt den Schritt nicht', (role) => {
+    expect(texte({ ...MIT_MENUE, currentUser: { role } })).toEqual(['festtafelFavoriten', 'festtafelAlle', 'festtafelMenue']);
   });
 
   test('auf der leeren Festtafel bleibt ein Schritt: das erste Menü anlegen', () => {
@@ -65,6 +69,13 @@ describe('nur die Favoriten und wieder alle', () => {
     seite(favoriten('ja', 'data-versteckt') + favoriten('nein'));
     expect(schritt('festtafelFavoriten').ziel()).toBe(knopf());
   });
+});
+
+test('ein neues Menü: der runde Knopf; der Tipp zählt nur, das Formular öffnet er nicht', () => {
+  seite(favoriten() + KACHELN + NEU);
+  const s = schritt('festtafelNeuesMenue');
+  expect(s.ziel()).toBe(document.querySelector('[data-einfuehrung="festtafel-neu"]'));
+  expect(s).toMatchObject({ ereignis: 'click', ohneWirkung: true });
 });
 
 describe('ein Menü öffnen', () => {
