@@ -136,14 +136,13 @@ describe('vor dem Kochen (Folge `rezeptansicht`)', () => {
     expect(texte('rezeptansicht')).toEqual(['rezeptPortionen', 'rezeptEinkauf', 'rezeptEinkaufZu', 'rezeptKochmodus']);
   });
 
-  test('der Tipp auf den Favoriten ist echt: Erledigt ist der Schritt, sobald das Rezept Favorit ist', async () => {
+  test('der Tipp auf den Favoriten zählt nur (Ablaufplan 10): Der echte bliebe am Konto hängen', async () => {
     await zeige();
     const favorit = schritt('rezeptansicht', 'rezeptFavorit');
-    const knopf = favorit.ziel();
-    expect(favorit.erledigt(knopf)).toBe(false);
-
-    await act(async () => { fireEvent.click(knopf); });
-    expect(favorit.erledigt(knopf)).toBe(true);
+    expect(favorit).toMatchObject({ ereignis: 'click', ohneWirkung: true });
+    // Nichts an der Seite entscheidet mehr, ob der Schritt erledigt ist: Es zählt der Tipp, den die Sperre abfängt
+    expect(favorit.erledigt).toBeUndefined();
+    expect(favorit.ziel()).toHaveAttribute('aria-pressed', 'false');
   });
 
   test('Portionen: Hervorgehoben ist die Kopfzeile der Zutaten, bedienen lässt sich die Wahl; + oder − zählt, die Zahl dazwischen nicht', async () => {

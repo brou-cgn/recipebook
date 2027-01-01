@@ -1,9 +1,10 @@
 import { canEditRecipes } from '../../utils/userManagement';
+import { GEUEBT } from './uebung';
 
 /**
  * Einführung des Kochbuchs: die Schritte, die der Eigentümer am 31.12.2026 genannt hat (.claude/skills/onboarding-videos/regeln.md, R5).
- * Sortieren im Karussell, eine Kachel wischen, das freigelegte Symbol antippen und eine eigene Liste wählen, die Suche öffnen, einen
- * Filter setzen. Vor der Suche steht seit dem 01.01.2027 der Knopf für ein neues Rezept (docs/vorhaben/onboarding-videos.md,
+ * Sortieren im Karussell, eine Kachel wischen, das freigelegte Symbol antippen und eine eigene Liste wählen (seit dem 01.01.2027 eine
+ * Übung: In die Liste kommt nichts, „Ablaufplan 10“), die Suche öffnen, einen Filter setzen. Vor der Suche steht seit dem 01.01.2027 der Knopf für ein neues Rezept (docs/vorhaben/onboarding-videos.md,
  * „Ablaufplan 5“): Die offene Suche verdeckt ihn. Am Ende schließt das Mitglied die Suche und löst den Filter mit langem Drücken wieder
  * („Ablaufplan 7“, vom selben Tag): So bleibt das Kochbuch nicht gefiltert zurück. Aufbau eines Schritts: SeitenEinfuehrung.js.
  *
@@ -79,7 +80,10 @@ const SCHRITTE = [
     ziel: () => finde('[data-einfuehrung="kachel"][data-aufgedeckt] .recipe-card-list-reveal-icon'),
     // Über dem Symbol liegt unsichtbar die Auswahl der Listen: Sie bekommt den Tipp
     bedienbar: (ziel) => ziel.parentElement,
-    ereignis: 'change',
+    // Eine Übung (regeln.md R12, „Ablaufplan 10“): Die Auswahl geht auf wie immer, die Kachel legt das Rezept aber in keine Liste
+    // und meldet die Wahl
+    uebung: true,
+    ereignis: GEUEBT,
     rund: true,
     rand: 12,
     // Hat der Schritt davor keine Kachel aufgedeckt, wartet dieser nicht lange

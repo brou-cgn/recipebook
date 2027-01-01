@@ -131,6 +131,14 @@ ihn übermittelt hat; nachprüfen lässt er sich von hier aus nicht.
   kurze Folge“.
   Am selben Tag zum Kochatelier: drei Wische statt einem, je Richtung einer (ganzer Wortlaut bei R12). Damit nennt er
   zum ersten Mal selbst Schritte dieser Seite; bis dahin waren sie ein Vorschlag von Claude.
+  Am selben Tag, spät am Abend, mit einem Bildschirmfoto des Kochateliers an seinem iPhone (dunkel, der Stapel offen;
+  unten links der runde Knopf mit der Lupe, unten rechts einer mit vier Kacheln): „Es fehlt noch der FAB Button unten
+  rechts. Dieser führt zu den eigenen Kandidaten, die für 7 Tage dort angezeigt werden bevor sie wieder im Stapel
+  landen“
+  Gefragt, wie die Einführung den Knopf erklären soll (er steht erst da, wenn es einen gemeinsamen Kandidaten gibt;
+  zur Wahl standen eine eigene Folge, sobald er dasteht, und zwei Schritte in der bestehenden), am selben Abend im
+  Auswahl-Dialog als eigene Antwort: „Baue für die Folge einen 100% identischen FAB Button nach, der aber nichts
+  öffnen“ (daraus wurde R14). Zur Zahl im Satz: „„Nach 7 Tagen“ fest“.
 - **Heißt**: Ein Video erklärt genau eine Seite der App und nur das, was dort zu sehen und zu tun ist. Es führt
   nicht über mehrere Seiten (kein Weg „vom Rezept in den Kochmodus“), und es ist kurz. Für das Kochbuch hat er die
   vier Punkte selbst genannt; sie sind der Inhalt von `kochbuch`. Nennt er für eine Seite nur einen Punkt (im Menü
@@ -184,6 +192,20 @@ ihn übermittelt hat; nachprüfen lässt er sich von hier aus nicht.
     er nicht gewählt; sie bleiben Vorschläge im Fahrplan und werden nicht erneut gefragt, solange er sie nicht nennt.
     „Mein Netzwerk“ hat nur, wem die Funktion freigeschaltet ist: Dafür hat er die eigene Folge gewählt (R8), die
     beiden anderen Kacheln stehen in der Folge der Seite.
+  - „Der FAB Button unten rechts“ im Kochatelier (01.01.2027): gelesen als der runde Knopf „Zum Tagesmenü“. Sein Foto
+    zeigt dort die vier Kacheln; verglichen mit den echten Symbolen der App (`scripts/ladeIcons.js`). „Meine Auswahl“
+    (zwei Zahnräder), die auf dem Handy auch unten rechts steht und in der Einführung schon zwei Schritte hat, zeigt
+    sein Foto nicht: Sein Konto hat die Funktion nicht. Für „Zum Tagesmenü“ gab es keinen Schritt.
+    Der Knopf steht nur in einer Liste mit mehreren Mitgliedern, und erst, wenn es dort einen gemeinsamen Kandidaten
+    gibt, für den man selbst gestimmt hat (`Tagesmenu.js`, `listenRezepte.js`). Ein neues Mitglied hat ihn beim ersten
+    Besuch also nie, und die Übungs-Wische der Einführung legen keinen Kandidaten an. Gelesen deshalb wie das Schloss
+    am Rezept: eine eigene Folge, die beginnt, sobald der Knopf dasteht (Tracker, „Ablaufplan 11“; so stand es schon
+    als Vorschlag im Fahrplan). Die andere Lesart: zwei Schritte in der bestehenden Folge, die dann nur sieht, wer
+    beim ersten Besuch schon Kandidaten hat. Er hat keinen der beiden Wege gewählt, sondern einen dritten: Die
+    Einführung baut den Knopf nach (R14). Damit braucht es keine eigene Folge.
+    Seine „7 Tage“ sind die Gültigkeit eines Kandidaten aus den Einstellungen (Kochatelier, „Status-Gültigkeitsdauer“);
+    der Code hat dafür keine Vorgabe, die Zahl steht nur in den Einstellungen des echten Projekts. Sein Foto trägt
+    seinen Vornamen und kommt nicht ins Repo.
   - „Links-Swipe“: In der App wischt man die Kachel nach rechts, das Symbol erscheint dann links (`RecipeCard.js`).
     Das Video zeigt, was die App tut, und die Einblendung sagt „nach rechts“.
   - Das Hinzufügen selbst zeigt `kochbuch` nicht, nur den Wisch und das Symbol: Die Wahl der Liste ist ein
@@ -550,10 +572,14 @@ ihn übermittelt hat; nachprüfen lässt er sich von hier aus nicht.
     Fenster zeigt. Ohne Einführung bleibt jedes Fenster, wie die App es sonst zeigt.
   - Die Karte mit dem Satz hat eine Kopfzeile: links „Schritt x von y“, rechts „Überspringen“.
   - Am Schloss, an „Ablauf planen“, an „Uhrzeiten festlegen“, an Teilen und am runden Knopf zählt der Tipp nur: Er
-    kommt bei der Seite nicht an, es öffnet sich nichts, und der Satz erklärt den Knopf.
+    kommt bei der Seite nicht an, es öffnet sich nichts, und der Satz erklärt den Knopf. Seit dem 01.01.2027 auch am
+    Favoriten der Rezeptansicht: Der Stern leuchtet in der Einführung nicht auf, am Konto steht kein Favorit.
   - Im Kochatelier ist der Wisch in der Einführung eine Übung: drei Schritte, je Richtung einer, und jeder Satz
     sagt vor dem Wisch, was die Richtung bedeutet. Die Karte fliegt hinaus wie immer, dann liegt dieselbe Karte
     wieder oben. Gespeichert wird nichts, und der erste Satz sagt das („Zum Üben, gespeichert wird nichts.“).
+  - Im Kochbuch ist die Wahl der Liste in der Einführung eine Übung: Der Tipp auf das Symbol öffnet die Auswahl des
+    Handys mit den eigenen Listen wie immer, das Mitglied wählt eine, und das Rezept liegt danach in keiner Liste.
+    Der Satz sagt das („Zum Üben, gespeichert wird nichts: So legst du später ein Rezept hinein.“).
 - **Deutung**:
   - Zum Fenster (01.01.2027): Gesagt hat er es zu drei Fenstern der Rezeptansicht. Gelesen ist es für jedes Fenster,
     das eine Einführung öffnet, also auch für die Einkaufsliste am Menü.
@@ -596,9 +622,11 @@ ihn übermittelt hat; nachprüfen lässt er sich von hier aus nicht.
     sobald der Finger aufsetzt: Wer mitten im Wisch „Überspringen“ antippt, stimmt mit diesem Wisch nicht ab.
   - Zum Kochbuch (01.01.2027): Auch dort soll die Einführung nichts speichern; die Wahl der Liste legte das Rezept
     bis dahin wirklich hinein. Nach Ablaufplan 10 (Tracker) ist der Schritt eine Übung: Die Auswahl des Handys
-    öffnet sich wie immer, das Mitglied wählt eine Liste, das Rezept landet in keiner.
+    öffnet sich wie immer, das Mitglied wählt eine Liste, das Rezept landet in keiner. Gebaut am selben Tag.
   - Zum Favoriten (01.01.2027): Der Tipp zählt nur, wie an den Nachbarknöpfen; der Stern leuchtet in der Einführung
-    nicht auf.
+    nicht auf. Gebaut am selben Tag. Von Claude dabei beibehalten, von ihm nicht eigens bestätigt: Wer das Rezept
+    schon als Favorit hat, bekommt den Schritt weiterhin nicht (so stand es im freigegebenen Ablaufplan 3; neu ist
+    nur der Grund: Er kennt den Knopf).
   - Daraus gelesen, von ihm nicht so allgemein gesagt: Eine Einführung hinterlässt am Konto und an geteilten Daten
     nichts, was das Mitglied nicht wollte (eine Stimme, ein Rezept in einer Liste, ein Favorit). Gesagt hat er es
     zu diesen drei Stellen, jedes Mal gefragt. Eine weitere Stelle, an der ein Handgriff einer Einführung am Konto
@@ -628,7 +656,8 @@ ihn übermittelt hat; nachprüfen lässt er sich von hier aus nicht.
   `schliesst`, `zaehltNur`), Küche, Kochbuch und Festtafel `ohneWirkung` am Knopf zum Anlegen (`kueche.js`,
   `kochbuch.js`, `festtafel.js`), die Menüansicht beides (`menueansicht.js`), „Chefkoch & mehr“ `ohneWirkung` an den
   Kacheln „Meine Küchenstars“, „Meine Mise en Place“ und „Mein Netzwerk“ (`chefkoch.js`: `zeigtKachel`). Welche Folge
-  was nutzt, steht im Tracker bei den Ablaufplänen 3 bis 8.
+  was nutzt, steht im Tracker bei den Ablaufplänen 3 bis 8. Seit dem 01.01.2027 zählt auch der Tipp am Favoriten nur
+  (`rezeptansicht.js`: `zaehltNur('rezeptFavorit', …)`, Ablaufplan 10).
   Das Fenster als Stelle: Den Schritt, der ein Fenster zeigt und schließt, baut jede Einführung mit
   `schliesstFenster` (`src/components/einfuehrung/fenster.js`), so die Rezeptansicht und die Menüansicht. Die Stelle
   ist die Karte des Fensters, bedienbar ist nur das Kreuz (`bedienbar`), und es trägt den Ring (`ring`). Ein weiteres
@@ -647,6 +676,10 @@ ihn übermittelt hat; nachprüfen lässt er sich von hier aus nicht.
   `src/components/kochatelier/Stapel.js`, die Schritte `atelier.js` (`uebt`). Ein weiterer Handgriff, der in einer
   Einführung nichts speichern soll, nutzt dasselbe; die Seite entscheidet, was „nicht speichern“ für sie heißt, die
   Einführung kennt weiter keine Daten.
+  Die zweite Übung ist die Wahl der Liste im Kochbuch (Ablaufplan 10): Schritt `kochbuchListe` in `kochbuch.js`, die
+  Seite ist die Kachel (`src/components/RecipeCard.js`, `handleNativeSelectChange`). Der Schritt wartet auf die
+  Meldung der Kachel (`GEUEBT`), nicht auf die Wahl selbst (`change`): Sonst ginge er auch dann weiter, wenn die
+  Kachel gespeichert hätte, und die Übung wäre schon beendet, wenn die Kachel danach fragt.
 - **Prüfen**: In der laufenden App am Handy. Nach einem Tipp, der nur zählt, ist nichts geschehen: kein Fenster,
   kein Formular, kein Link, nichts veröffentlicht, kein Plan am Menü. Ein Fenster öffnet sich, im Fenster lässt sich
   nur das Kreuz antippen, und nach dem Schließen ist nichts gespeichert (kein Kochdatum, keine Bewertung, keine
@@ -656,6 +689,11 @@ ihn übermittelt hat; nachprüfen lässt er sich von hier aus nicht.
   den drei Wischen keine Stimme des Kontos (`recipeSwipeFlags`), „Meine Auswahl“ ist leer, und dieselbe Karte liegt
   oben. Ein Wisch in die falsche Richtung und ein zu kurzer lassen den Schritt stehen. Nach dem Ende der Einführung
   und nach „Überspringen“ mitten in der Übung speichert derselbe Wisch wieder, und die nächste Karte rückt nach.
+  Im Kochbuch liegt nach der Wahl in jeder eigenen Liste, was vorher darin lag (`recipeIds` der Listen); am
+  Favoriten steht am Konto kein Favorit (`favoriteRecipes`), und der Stern zeigt weiter „kein Favorit“. Nach der
+  Einführung legt dieselbe Wahl das Rezept in die Liste, und der Stern merkt es. Die Sichtprüfung räumt dafür nicht
+  mehr auf, sie vergleicht: Hat eine Einführung Liste oder Favoriten geändert, scheitert ihr Bildschirm
+  (`bleibtUnberuehrt` in `scripts/screenshots/capture.js`).
   Am Bild (Bildschirme `…-einkauf-zu` der Rezeptansicht und der Menüansicht, `…-kochtagebuch-zu`, `…-bewerten-zu` der
   Sichtprüfung, hell und dunkel): Das Fenster steht ganz im Bild, hell und scharf, der Ring liegt um das Kreuz, und
   die Karte mit dem Satz steht darunter, nicht darauf. Die Testdaten der Sichtprüfung haben je einen Eintrag; den schweren Fall zeigt nur eine
@@ -702,6 +740,39 @@ ihn übermittelt hat; nachprüfen lässt er sich von hier aus nicht.
   Rand, zeigt nur eine Probe an der laufenden App mit einem Rezept, dessen Titel drei Zeilen braucht; dort auch am
   kleinsten Handy (320 × 568) prüfen. In der laufenden App: Rahmen und Satz erscheinen erst, wenn die Seite steht.
   Jede andere Einführung ansehen: Ihre Stellen dürfen nicht unnötig rollen.
+
+### R14 · Fehlt eine Stelle beim ersten Besuch, baut die Einführung sie nach; der Nachbau öffnet nichts
+
+- **Wunsch** (01.01.2027, im Auswahl-Dialog zu Ablaufplan 11, als eigene Antwort auf die Frage, wie die Einführung
+  des Kochateliers den Knopf „Zum Tagesmenü“ erklären soll, der erst mit einem gemeinsamen Kandidaten dasteht): „Baue
+  für die Folge einen 100% identischen FAB Button nach, der aber nichts öffnen“
+- **Heißt**: Die Einführung des Kochateliers zeigt den runden Knopf „Zum Tagesmenü“ auch dann, wenn die Seite ihn
+  noch nicht hat: genau so, wie er später dasteht, an seinem Platz unten rechts. Ein Tipp darauf öffnet nichts, die
+  Einführung geht weiter.
+- **Deutung**:
+  - „Für die Folge“: gelesen als die bestehende Einführung des Kochateliers, ein Schritt gleich nach dem Wisch nach
+    oben. Der Nachbau nimmt den Grund für eine eigene Folge weg (der Knopf fehlte beim ersten Besuch), und sein
+    erster Satz dazu war: „Es fehlt noch der FAB Button“. Die andere Lesart: eine eigene kurze Folge mit dem
+    Nachbau, die nach der Einführung der Seite beginnt.
+  - „Nichts öffnen“: Der Tipp zählt nur (R12). Der zweite Schritt des Plans („Zurück zum Swipestapel“) entfällt
+    damit, es gibt nichts zu schließen.
+  - „100% identisch“: Es ist derselbe Knopf der Seite mit demselben Symbol an derselben Stelle, kein gezeichnetes
+    Abbild in der Einführung. Die Seite zeigt ihn, solange sein Schritt läuft, und nur dann. Rückt deshalb ein
+    anderer Knopf (bei „Meine Auswahl“ ist es so), rückt er für diesen Schritt genau wie später im Betrieb.
+  - Wer den Knopf schon hat, weil es Kandidaten gibt, sieht im Schritt den echten. Auch dessen Tipp zählt in der
+    Einführung nur: Alle sehen denselben Schritt.
+  - Nach dem Schritt ist der Nachbau wieder weg. Der Satz sagt deshalb, wann der Knopf erscheint; sonst suchte ihn
+    ein neues Mitglied nach der Einführung vergeblich.
+  - Gesagt hat er es zu diesem einen Knopf. Gelesen ist es als Weg für jede Stelle, die ein neues Mitglied beim
+    ersten Besuch noch nicht hat und die sich nachbauen lässt, ohne Daten zu erfinden (ein Knopf, kein Inhalt).
+    Bis dahin lief jede Einführung nur über Stellen, die wirklich dastehen (R5); Bildschirmfotos gab es nur für
+    das, was außerhalb der App folgt (R11). Ob eine weitere Stelle so gezeigt wird, steht in ihrem Ablaufplan.
+- **Umgesetzt**: siehe Tracker, „Ablaufplan 11“ („Gebaut“).
+- **Prüfen**: In der laufenden App mit einem Konto ohne Kandidaten: Im Schritt steht der Knopf unten rechts, mit
+  dem Symbol aus „Bilder & Icons“, so groß und an derselben Stelle wie der echte in einer Liste mit Kandidaten.
+  Der Tipp öffnet das Tagesmenü nicht, der Stapel bleibt stehen. Vor dem Schritt und nach ihm gibt es den Knopf
+  nicht, auch nicht nach „Überspringen“. Mit einem Konto mit Kandidaten: Der echte Knopf ist hervorgehoben, sein
+  Tipp öffnet in der Einführung nichts und danach wie immer.
 
 ## Ausgangswerte
 

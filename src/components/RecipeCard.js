@@ -16,6 +16,7 @@ import { bildkarussellKannZurueck } from '../utils/bildkarussell';
 import { liegtInListe } from '../utils/listenRezepte';
 import { canMoveRecipeToPublic } from '../utils/userManagement';
 import { zeigeHinweis } from '../utils/hinweis';
+import { istUebung, meldeUebung } from './einfuehrung/uebung';
 
 const MAX_KULINARIK_TAGS = 5;
 
@@ -180,6 +181,13 @@ const RecipeCard = memo(function RecipeCard({ recipe, onClick, isFavorite, favor
     e.target.value = '';
 
     if (!listId) return;
+
+    // In der Einführung des Kochbuchs ist die Wahl eine Übung (einfuehrung/kochbuch.js, einfuehrung/uebung.js): Die Auswahl ging auf
+    // wie immer, in die Liste kommt nichts
+    if (istUebung(e.target)) {
+      meldeUebung(e.target, listId);
+      return;
+    }
 
     const list = privateLists.find((l) => l.id === listId);
     if (!list) return;

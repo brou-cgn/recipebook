@@ -505,6 +505,21 @@ async function ohneEinfuehrungen() {
   await patchDoc(`users/${await accountUid()}`, { einfuehrungenGesehen: undefined });
 }
 /**
+ * Eine Einführung hinterlässt am Konto und an geteilten Daten nichts (.claude/skills/onboarding-videos/regeln.md, R12): `davor`
+ * merkt sich das Feld, `danach` vergleicht. Steht es anders da, scheitert der Bildschirm, statt dass er hinterher aufräumt.
+ */
+function bleibtUnberuehrt(pfad, feld) {
+  let vorher;
+  const lies = async () => JSON.stringify((await getDoc(await pfad())).fields[feld] ?? null);
+  return {
+    davor: async () => { vorher = await lies(); },
+    danach: async () => {
+      const nachher = await lies();
+      if (nachher !== vorher) throw new Error(`Die Einführung hat „${feld}“ geändert: ${vorher} -> ${nachher}`);
+    },
+  };
+}
+/**
  * Öffnet die App neu, sie beginnt in der Küche. Kein Neuladen: Danach machte sie dort weiter, wo sie war (`bestimmeStart` in
  * src/app/Hauptapp.js), und stünde das auf der Seite der Einführung, läge diese schon über dem Menü.
  */
@@ -617,9 +632,10 @@ const SEITEN_EINFUEHRUNGEN = {
       (page) => page.locator('.seiten-einfuehrung__bildstelle').click(),
     ],
   },
-  // Rezeptansicht, vor dem Kochen (regeln.md R12): Favorit und Portionen sind echte Tipps, die Einkaufsliste öffnet sich echt
-  // und schließt über ihr Kreuz. Den letzten Tipp macht kein Bildschirm: Er öffnete den Kochmodus.
+  // Rezeptansicht, vor dem Kochen (regeln.md R12): Der Tipp auf den Favoriten zählt nur, die Portionen sind ein echter Tipp, die
+  // Einkaufsliste öffnet sich echt und schließt über ihr Kreuz. Den letzten Tipp macht kein Bildschirm: Er öffnete den Kochmodus.
   rezeptansicht: {
+    ...bleibtUnberuehrt(async () => `users/${await accountUid()}`, 'favoriteRecipes'),
     oeffne: (page) => openRecipe(page, EINFUEHRUNG_REZEPT.titel),
     schritte: ['favorit', 'portionen', 'einkauf', 'einkauf-zu', 'kochmodus'],
     weiter: [
@@ -628,7 +644,6 @@ const SEITEN_EINFUEHRUNGEN = {
       tippeStelle('rezept-einkaufsliste'),
       tippeKreuz('.shopping-list-header'),
     ],
-    danach: async () => patchDoc(`users/${await accountUid()}`, { favoriteRecipes: undefined }),
   },
   // Rezeptansicht, nach dem Kochen, am eigenen Rezept: Der letzte Tipp auf „Bearbeiten“ zählt nur, wie der auf „Teilen“
   'rezeptansicht-danach': {
@@ -720,6 +735,9 @@ async function mitEinfuehrung(page, bis, run) {
   const vorher = {};
   for (const id of EINFUEHRUNG_FRISCH) vorher[id] = (await getDoc(`recipes/${id}`)).fields.createdAt.stringValue;
   const kulinarik = (await getDoc(`recipes/${EINFUEHRUNG_ITALIENISCH}`)).fields.kulinarik.arrayValue.values.map((wert) => wert.stringValue);
+  // Die Wahl der Liste ist eine Übung („Ablaufplan 10“): In der Liste liegt danach, was vorher darin lag
+  const liste = bleibtUnberuehrt(() => 'groups/familie', 'recipeIds');
+  await liste.davor();
   const wische = async () => {
     const box = await page.locator('[data-einfuehrung="kachel"][data-zum-dialog] .recipe-card').boundingBox();
     // Unterhalb des Bildes, wie in „kochbuch-karte-aufgedeckt“
@@ -759,7 +777,7 @@ async function mitEinfuehrung(page, bis, run) {
     await ohneEinfuehrungen();
     for (const id of EINFUEHRUNG_FRISCH) await patchDoc(`recipes/${id}`, { createdAt: vorher[id] });
     await patchDoc(`recipes/${EINFUEHRUNG_ITALIENISCH}`, { kulinarik });
-    await patchDoc('groups/familie', { recipeIds: ['rezept-linsensuppe', 'rezept-apfelkuchen'] });
+    await liste.danach();
   }
 }
 
