@@ -1556,6 +1556,15 @@ const SCREENS = [
     },
   },
   {
+    // Neues Rezept von oben: private Liste und die Knöpfe zum Importieren
+    name: 'rezept-neu-importe',
+    run: async (page, shot) => {
+      await openNewRecipeForm(page);
+      await page.locator('.toolbar-importe').waitFor();
+      await shot();
+    },
+  },
+  {
     // Speichern ohne Zutat (Tech-Check M15): Die Meldung steht am Abschnitt, die Seite rückt ihn in den Blick
     name: 'rezept-pflichtfeld',
     run: async (page, shot) => {
@@ -1665,7 +1674,7 @@ const SCREENS = [
     variants: ['desktop-hell', 'desktop-dunkel'],
     run: async (page, shot) => {
       await openNewRecipeForm(page);
-      await page.getByRole('button', { name: 'Rezept importieren' }).click();
+      await page.getByRole('button', { name: 'Import', exact: true }).click();
       await page.getByRole('heading', { name: /importieren/i }).first().waitFor();
       await pause(page);
       await shot();

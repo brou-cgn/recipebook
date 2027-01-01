@@ -1463,8 +1463,8 @@ describe('RecipeForm - OCR Scan Integration', () => {
     // OCR scan label and file input should be present for new recipes
     const ocrLabel = screen.getByTitle('Rezept mit Kamera scannen');
     expect(ocrLabel).toBeInTheDocument();
-    expect(ocrLabel).toHaveClass('ocr-scan-button-header');
-    
+    expect(ocrLabel).toHaveTextContent('Fotoscan');
+
     // Verify the hidden file input exists
     const ocrInput = document.getElementById('ocrImageUpload');
     expect(ocrInput).toBeInTheDocument();
@@ -1603,8 +1603,8 @@ describe('RecipeForm - Fotoscan Feature', () => {
     // OCR scan button should be visible
     const ocrLabel = screen.getByTitle('Rezept mit Kamera scannen');
     expect(ocrLabel).toBeInTheDocument();
-    expect(ocrLabel).toHaveClass('ocr-scan-button-header');
-    
+    expect(ocrLabel).toHaveTextContent('Fotoscan');
+
     // Verify the hidden file input exists
     const ocrInput = document.getElementById('ocrImageUpload');
     expect(ocrInput).toBeInTheDocument();
@@ -1719,7 +1719,7 @@ describe('RecipeForm - Import Button Authorization', () => {
     // Import button should be visible for admin users
     const importButton = screen.getByTitle('Rezept aus externer Quelle importieren');
     expect(importButton).toBeInTheDocument();
-    expect(importButton).toHaveClass('import-button-header');
+    expect(importButton).toHaveTextContent('Import');
   });
 
   test('hides import button for non-admin users', () => {
@@ -3279,7 +3279,7 @@ describe('RecipeForm - AI OCR Limit', () => {
     );
 
     await waitFor(() => {
-      const webimportBtn = screen.getByLabelText('Webimport');
+      const webimportBtn = screen.getByRole('button', { name: 'Webimport' });
       expect(webimportBtn).not.toBeDisabled();
     });
   });
@@ -3297,7 +3297,7 @@ describe('RecipeForm - AI OCR Limit', () => {
     );
 
     await waitFor(() => {
-      const webimportBtn = screen.getByLabelText('Webimport');
+      const webimportBtn = screen.getByRole('button', { name: 'Webimport' });
       expect(webimportBtn).toBeDisabled();
     });
   });
@@ -3315,7 +3315,7 @@ describe('RecipeForm - AI OCR Limit', () => {
     );
 
     await waitFor(() => {
-      const webimportBtn = screen.getByLabelText('Webimport');
+      const webimportBtn = screen.getByRole('button', { name: 'Webimport' });
       expect(webimportBtn).toBeDisabled();
     });
   });
@@ -3352,7 +3352,7 @@ describe('RecipeForm - AI OCR Limit', () => {
     );
 
     await waitFor(() => {
-      const webimportBtn = screen.getByLabelText('Webimport');
+      const webimportBtn = screen.getByRole('button', { name: 'Webimport' });
       expect(webimportBtn).toHaveAttribute('title', expect.stringContaining('KI-OCR Tageslimit'));
     });
   });
@@ -3370,7 +3370,7 @@ describe('RecipeForm - AI OCR Limit', () => {
     );
 
     await waitFor(() => {
-      const scanLabel = screen.getByLabelText('Rezept mit Kamera scannen');
+      const scanLabel = screen.getByRole('button', { name: 'Fotoscan' });
       expect(scanLabel).toBeDisabled();
     });
   });
@@ -3397,7 +3397,7 @@ describe('RecipeForm - AI OCR Limit', () => {
       expect(getUserAiOcrScanCount).toHaveBeenCalled();
     });
 
-    const webimportBtn = screen.getByLabelText('Webimport');
+    const webimportBtn = screen.getByRole('button', { name: 'Webimport' });
     expect(webimportBtn).not.toBeDisabled();
   });
 
@@ -3414,7 +3414,7 @@ describe('RecipeForm - AI OCR Limit', () => {
     );
 
     await waitFor(() => {
-      const webimportBtn = screen.getByLabelText('Webimport');
+      const webimportBtn = screen.getByRole('button', { name: 'Webimport' });
       expect(webimportBtn).toBeDisabled();
       expect(webimportBtn).toHaveAttribute('title', expect.stringContaining('(50/Tag)'));
     });
@@ -4156,6 +4156,10 @@ describe('RecipeForm - Private List Selector', () => {
     expect(form).toContainElement(ocrScanButton);
     expect(form).toContainElement(importButton);
 
+    // Symbol und Text, in einer eigenen Reihe (Entscheidung vom 01.01.2027)
+    expect([...importButton.parentElement.querySelectorAll('button')].map((knopf) => knopf.lastChild.textContent))
+      .toEqual(['Webimport', 'Fotoscan', 'Import']);
+
     const toolbar = privateListSelector.closest('.recipe-form-toolbar');
     expect(toolbar).toBeInTheDocument();
     expect(toolbar.compareDocumentPosition(titleInput) & Node.DOCUMENT_POSITION_FOLLOWING).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
@@ -4774,7 +4778,7 @@ describe('RecipeForm - Speisekategorie aus dem Import (Tech-Check P67)', () => {
     global.TextDecoder = jest.requireActual('util').TextDecoder;
     try {
       const { onBulkImport } = await zeige({});
-      fireEvent.click(screen.getByRole('button', { name: 'Rezept importieren' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Import' }));
       const csv = 'Name;Speisenkategorie;Zutat1;Zubereitungsschritt1\nMousse;Nachtisch, Snack;Sahne;Schlagen\n';
       const datei = { name: 'rezepte.csv', type: 'text/csv', arrayBuffer: async () => Buffer.from(csv) };
       fireEvent.change(document.getElementById('csv-upload'), { target: { files: [datei] } });

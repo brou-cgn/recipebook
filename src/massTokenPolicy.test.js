@@ -78,7 +78,7 @@ const BASELINE = {
   'components/RatingModal.css': 6,
   'components/RecipeDetail.css': 49,
   'components/RecipeFilterSidebar.css': 3,
-  'components/RecipeForm.css': 23,
+  'components/RecipeForm.css': 18,
   'components/RecipeImageCarousel.css': 1,
   'components/RecipeImportModal.css': 6,
   'components/RecipeList.css': 13,

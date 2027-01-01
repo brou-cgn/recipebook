@@ -34,11 +34,11 @@ const NO_SURFACE = /^(transparent|none|inherit|initial|unset|revert)(\s*!importa
 const EDITOR_TOOLS = /^(tfe-seg-btn|tfe-tb-btn|ppf-grip)/;
 // Symbol-Knöpfe ohne Text: Ihre Gestalt ist das Symbol, keine Rolle, daher nicht über components/Button.js.
 // Die Symbole, die unter „Bilder & Icons“ konfigurierbar sind (Rezeptansicht: Favorit, Privat, Kochdatum;
-// Rezeptformular: Zutat/Schritt hinzufügen, Webimport, Foto-Scan, Import; Rezept- und Menüliste: Filter, Favoriten,
+// Rezeptformular: Zutat/Schritt hinzufügen; Rezept- und Menüliste: Filter, Favoriten,
 // Rezept hinzufügen, am Handy schwebend; Startseite: Rezept zur Sammlung hinzufügen; Nährwert-Dialog: automatisch
 // berechnen; Rezept-, Menü- und Gruppenansicht: Einkaufsliste; Gruppenansicht: Einstellungen der Liste; Rezeptansicht und
 // Kochtagebuch: Folgen), dazu Suche und Menü in der Kopfzeile und das Leeren eines Suchfelds
-const ICON_BUTTONS = /^(favorite-button|shopping-list-trigger-button|list-settings-trigger-button|follow-button|private-badge-button|cook-date-button|add-item-button|import-button-header|ocr-scan-button-header|webimport-button-header|filter-button|menu-favorites-filter-button|add-icon-button|startseite-add-recipe-btn|nutrition-autocalc-header-btn|search-btn|search-clear-btn|mobile-search-clear-btn|hamburger-btn)/;
+const ICON_BUTTONS = /^(favorite-button|shopping-list-trigger-button|list-settings-trigger-button|follow-button|private-badge-button|cook-date-button|add-item-button|filter-button|menu-favorites-filter-button|add-icon-button|startseite-add-recipe-btn|nutrition-autocalc-header-btn|search-btn|search-clear-btn|mobile-search-clear-btn|hamburger-btn)/;
 // Bedienelemente der Rezeptansicht und des Kochmodus mit eigener Gestalt: Plus/Minus der Portionen, Timer im
 // Schritt, Kacheln der Kochsitzung, Bring! (Marke) und der Alarm-Knopf des Timers (eigene Alarmfarbe --color-alarm)
 const RECIPE_CONTROLS = /^(serving-btn|portion-selector-btn|step-timer-start-btn|cooking-rail-button|shopping-list-bring-btn|alarm-modal-stop-btn)/;

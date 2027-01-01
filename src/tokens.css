@@ -241,9 +241,10 @@
   /* Volles Grün: Abzeichen „Neu“, Lasche des Kochmodus */
   --color-ok-strong: #2e7d32;
   --color-on-ok-strong: #fff;
-  /* Import-Knöpfe im Formular; die gepflegten Symbole darauf sind weiß */
-  --color-import: #2196f3;
-  --color-import-hover: #1976d2;
+  /* Import-Knöpfe über einem neuen Rezept: Petrol als Gegenfarbe zum Orange, damit sie auffallen (Entscheidung des
+     Eigentümers, 01.01.2027). Schrift und gepflegte Symbole darauf sind weiß: 4,9 : 1, dunkel 4,6 : 1 */
+  --color-import: #0f7c85;
+  --color-import-hover: #0c666e;
   --color-on-import: #fff;
   /* Schrift und Zeichen auf Fotos und auf dunklen Flächen, die in beiden Modi dunkel sind */
   --color-on-photo: #fff;
@@ -510,8 +511,8 @@
   --color-vorschau-scrim: rgba(0, 0, 0, 0.5);
   --color-ok-strong: #2e7d32;
   --color-on-ok-strong: #fff;
-  --color-import: #2196f3;
-  --color-import-hover: #1976d2;
+  --color-import: #12828c;
+  --color-import-hover: #0f6f78;
   --color-on-import: #fff;
   --color-on-photo: #fff;
   --color-on-photo-soft: #efe6dc;
