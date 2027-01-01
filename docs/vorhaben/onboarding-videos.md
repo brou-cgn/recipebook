@@ -51,10 +51,13 @@ die Rolle Bearbeiten hat im echten Projekt die Küche mit der unteren Leiste, da
 oder Scan (Frage 3). Skill und Fahrplan sind in `main` seit PR #4109 (01.01.2027, Merge 5f215a9a), geöffnet auf
 sein „Ja, öffnen und mergen“. Ablaufplan 8 dazu hat er am selben Tag freigegeben („Ja, so bauen“; „Mein Netzwerk“ als
 „Eigene kurze Folge“, Frage 32), und er ist gebaut und geprüft: zwei Schritte mehr auf „Chefkoch & mehr“ und die
-Folge `chefkoch-netzwerk`. Stand: Branch `claude/youthful-babbage-2ubqjl` (Commit 94294f7, noch kein PR). Am iPhone abgenommen ist das nicht
-(Frage 33). Am selben Tag kam sein Wunsch zum Kochatelier: In der Einführung sollen die Wische nichts speichern, es
-sollen drei sein, je Richtung einer, und besser erklärt. Ablaufplan 9 dazu liegt ihm seit dem 01.01.2027 zur Freigabe
-vor (Frage 34); gebaut ist davon nichts.
+Folge `chefkoch-netzwerk`. Stand: PR #4110 vom 01.01.2027, geöffnet auf sein „Ja, öffnen und mergen“. Am iPhone
+abgenommen ist das nicht (Frage 33). Am selben Tag kam sein Wunsch zum Kochatelier: In der Einführung sollen die
+Wische nichts speichern, es sollen drei sein, je Richtung einer, und besser erklärt. Ablaufplan 9 dazu hat er am
+selben Tag freigegeben („Vor dem Wisch, so bauen“, „Dieselbe Karte kommt zurück“, Frage 34); in PR #4110 ist davon
+nichts gebaut, das Atelier bekommt einen eigenen Pull Request. Im selben Dialog hat er zum Kochbuch gewählt: „Auch
+nicht speichern“ (die Wahl der Liste soll in der Einführung kein Rezept in eine Liste legen); dazu gehört ein
+eigener Ablaufplan 10, der ihm noch vorzulegen ist (Frage 35).
 Daneben stehen Technik und Skill für aufgenommene Filme, es gibt zwei, Kochbuch und Kochmodus, beide nicht
 abgenommen; ob sie weiterlaufen, ist offen, Frage 9).
 
@@ -676,7 +679,7 @@ entschieden hat und was anders gebaut ist, steht am Ende.
   wenn die Rolle die Funktion hat (Benutzerverwaltung, Funktionen nach Berechtigung), und erst nach der Rückkehr aus
   den persönlichen Daten.
 
-**Ablaufplan 9: drei Übungs-Wische im Kochatelier (zur Freigabe vorgelegt am 01.01.2027).**
+**Ablaufplan 9: drei Übungs-Wische im Kochatelier (freigegeben am 01.01.2027).**
 Sein Wunsch vom selben Tag (`regeln.md`, R12): „Im Atelier sollen die Swipes das Ergebnis nicht speichern. Es soll 3
 Swipes geben, je 1 in jede Richtung und besser erklärt werden, was das Ergebnis bedeutet.“ Gelesen: in der Einführung
 des Kochateliers; außerhalb speichert jeder Wisch wie bisher. Gelesen am Code (`src/components/kochatelier/`,
@@ -706,17 +709,15 @@ des Kochateliers; außerhalb speichert jeder Wisch wie bisher. Gelesen am Code (
 - **Nicht im Satz:** die Fristen (wie lange geparkt, archiviert, Kandidat gilt, ist in den Einstellungen
   einstellbar) und dass in einer geteilten Liste Kandidat wird, worauf sich die Mitglieder einigen. Das steht in der
   FAQ.
-- **Zur Entscheidung:**
-  1. Wann die Erklärung steht. Vorschlag: im Satz vor dem Wisch, wie oben (drei Schritte). Die andere Lesart von
-     „was das Ergebnis bedeutet“: Nach jedem Wisch erklärt eine eigene Karte, was jetzt geschehen wäre („Geparkt:
-     …“), und ein Tipp führt weiter; das wären sechs Schritte an der Karte und neun im Ganzen.
-  2. Was nach einem Übungs-Wisch oben liegt. Vorschlag: dieselbe Karte kommt zurück. Das geht auch mit einer
-     einzigen Karte im Stapel und zeigt, dass nichts entschieden ist. Die andere Möglichkeit: Die nächste Karte rückt
-     nach, und nach der Einführung liegen alle wieder da; mit weniger als drei Karten im Stapel käme auch dann
-     dieselbe zurück.
-  3. Der verwandte Fall im Kochbuch: Dort legt der Schritt „Liste wählen“ das Rezept wirklich in die gewählte Liste.
-     Vorschlag: so lassen; das Mitglied wählt die Liste selbst, und das Auswahlfenster des Handys lässt sich nicht
-     nachstellen.
+- **Entschieden** (01.01.2027, im Auswahl-Dialog):
+  1. Wann die Erklärung steht: „Vor dem Wisch, so bauen“, also im Satz des Schritts, wie oben (drei Schritte).
+     Die andere Lesart von „was das Ergebnis bedeutet“ stand zur Wahl und ist nicht gewählt: Nach jedem Wisch
+     erklärt eine eigene Karte, was jetzt geschehen wäre; das wären neun Schritte im Ganzen gewesen.
+  2. Was nach einem Übungs-Wisch oben liegt: „Dieselbe Karte kommt zurück“. Das geht auch mit einer einzigen Karte
+     im Stapel und zeigt, dass nichts entschieden ist. Nicht gewählt: Die nächste Karte rückt nach.
+  3. Der verwandte Fall im Kochbuch (dort legt der Schritt „Liste wählen“ das Rezept wirklich in die gewählte
+     Liste): „Auch nicht speichern“. Vorgeschlagen war „So lassen“. Dazu gehört ein eigener Ablaufplan 10; bis er
+     ihn freigibt, bleibt das Kochbuch, wie es ist.
 - **Was es nach sich zieht:**
   - Zum ersten Mal verhindert eine Einführung, dass die Seite speichert: Das Atelier muss dafür wissen, dass sie
     läuft. Bisher fing eine Einführung nur Tipps ab.
@@ -1581,9 +1582,11 @@ kämen dann aus dem Fahrplan.
 33. **Kacheln auf „Chefkoch & mehr“ abnehmen** (Ablaufplan 8, gebaut am 01.01.2027): nach „Intro erneut anzeigen“
     die Seite öffnen und die fünf Schritte gehen; aus den persönlichen Daten zurück, dann folgt „Mein Netzwerk“,
     wenn die Rolle die Funktion hat. Was beim Bauen anders wurde als im Plan, steht dort („Anders als im Plan“).
-34. **Ablaufplan 9 freigeben** (drei Übungs-Wische im Kochatelier, nichts gespeichert): vorgelegt am 01.01.2027 als
-    Auswahlfrage, dazu: ob die Erklärung vor oder nach dem Wisch steht, ob dieselbe Karte zurückkommt, und ob im
-    Kochbuch die Wahl der Liste weiter wirklich speichert.
+34. **Ablaufplan 9 freigeben** (drei Übungs-Wische im Kochatelier, nichts gespeichert). Beantwortet am 01.01.2027
+    im Auswahl-Dialog: „Vor dem Wisch, so bauen“; „Dieselbe Karte kommt zurück“; zum Kochbuch „Auch nicht
+    speichern“.
+35. **Ablaufplan 10 freigeben** (Kochbuch: Die Wahl der Liste legt in der Einführung kein Rezept in eine Liste).
+    Noch vorzulegen; er folgt aus seiner Antwort „Auch nicht speichern“ vom 01.01.2027.
 
 ## Nebenbefunde
 

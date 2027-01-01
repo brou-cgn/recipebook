@@ -534,6 +534,10 @@ ihn übermittelt hat; nachprüfen lässt er sich von hier aus nicht.
   Am 01.01.2027 zum Kochatelier, während die Kacheln von „Chefkoch & mehr“ entstanden: „Im Atelier sollen die Swipes
   das Ergebnis nicht speichern. Es soll 3 Swipes geben, je 1 in jede Richtung und besser erklärt werden, was das
   Ergebnis bedeutet.“ Bis dahin war der eine Wisch der Einführung eine echte Stimme.
+  Ablaufplan 9 dazu hat er am selben Tag im Auswahl-Dialog freigegeben: „Vor dem Wisch, so bauen“ (jeder der drei
+  Schritte sagt in seinem Satz, wohin man wischt und was das bedeutet); zur Karte nach dem Übungs-Wisch: „Dieselbe
+  Karte kommt zurück“. Zur Frage, ob auch im Kochbuch der Schritt „Liste wählen“ in der Einführung nichts speichern
+  soll: „Auch nicht speichern“ (vorgeschlagen war „So lassen“).
 - **Heißt**:
   - Öffnet ein Knopf ein Fenster der App, öffnet es sich in der Einführung wirklich. Der nächste Schritt zeigt das
     Fenster: Es steht hell und scharf im Rahmen, und der Satz steht darüber oder darunter, nicht darauf. Antippen
@@ -577,9 +581,14 @@ ihn übermittelt hat; nachprüfen lässt er sich von hier aus nicht.
     Außerhalb der Einführung speichert jeder Wisch wie bisher. In der Einführung ist der Wisch eine Übung: Die Karte
     bewegt sich wie immer, gespeichert wird nichts (keine Stimme, nichts in „Meine Auswahl“, kein Kandidat, nichts für
     die anderen Mitglieder der Liste). Drei Schritte, je Richtung einer, und jeder Satz sagt, was diese Richtung
-    bedeutet. Wie genau, steht im Ablaufplan 9 (Tracker), der ihm seit dem 01.01.2027 zur Freigabe vorliegt; gebaut
-    ist es noch nicht. Ob auch andere Handgriffe, die in einer Einführung wirklich speichern, nur zählen sollen (im
-    Kochbuch legt die Wahl der Liste das Rezept wirklich hinein), hat er nicht gesagt; danach ist er gefragt.
+    bedeutet. Wie genau, steht im Ablaufplan 9 (Tracker), den er am 01.01.2027 freigegeben hat.
+  - Zum Kochbuch (01.01.2027): Auch dort soll die Einführung nichts speichern; die Wahl der Liste legt das Rezept
+    bisher wirklich hinein. Wie der Schritt dann aussieht, steht im Ablaufplan 10 (Tracker); ohne seine Freigabe
+    ändert sich am Kochbuch nichts.
+  - Daraus gelesen, von ihm nicht so allgemein gesagt: Eine Einführung hinterlässt am Konto und an geteilten Daten
+    nichts, was das Mitglied nicht wollte (eine Stimme, ein Rezept in einer Liste). Gesagt hat er es zu diesen
+    beiden Stellen. Wo eine Einführung sonst noch wirklich speichert (der Favorit am Rezept), steht im Ablaufplan 10
+    als Frage an ihn.
   - Echt bleibt, was auf der Seite bleibt und sich mit einem Tipp zurücknehmen lässt (Favorit, Portionen), und der
     letzte Handgriff einer Folge, der woandershin führt (der Kochmodus am Ende der ersten Folge des Rezepts). Das
     stand so in den freigegebenen Plänen.
