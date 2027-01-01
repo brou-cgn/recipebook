@@ -61,7 +61,7 @@ selben Tag (Frage 37). Am iPhone abgenommen ist es nicht (Frage 36). Im selben D
 der Liste soll in der Einführung kein Rezept in eine Liste legen). Ablaufplan 10 dazu hat er am 01.01.2027
 freigegeben („Auswahl öffnet, nichts gespeichert“; am Favoriten der Rezeptansicht „Tipp zählt nur“, Frage 35), und
 er ist gebaut und geprüft: Abschnitt „Einführung in der App“, „Ablaufplan 10“ („Gebaut“, „Anders als im Plan“) und
-„Geprüft an Kochbuch und Favorit“. Stand: PR #4113 (offen, vom 01.01.2027), geöffnet auf sein „Ja, öffnen und
+„Geprüft an Kochbuch und Favorit“. In `main` mit PR #4113 vom 01.01.2027, geöffnet auf sein „Ja, öffnen und
 mergen“ vom selben Tag (Frage 38). Am iPhone abgenommen ist es nicht (Frage 39).
 Spät am selben Abend, mit einem Bildschirmfoto des Ateliers an seinem iPhone: „Es fehlt noch der FAB Button unten
 rechts. Dieser führt zu den eigenen Kandidaten, die für 7 Tage dort angezeigt werden bevor sie wieder im Stapel
