@@ -79,6 +79,15 @@
             "value": "frame-ancestors 'self'"
           }
         ]
+      },
+      {
+        "source": "!/firebase-messaging-sw.js",
+        "headers": [
+          {
+            "key": "Content-Security-Policy-Report-Only",
+            "value": "default-src 'self'; script-src 'self' 'sha256-0PTxBmpBPxfV56GUk6q7F/jrXjtChVdeOXSE6/vXaDg=' 'sha256-DUce1jBZWna/dXsxFb5lWatL14G12fc4POrHqcr8ogk='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://firebasestorage.googleapis.com https://storage.googleapis.com https://img.youtube.com; font-src 'self'; connect-src 'self' data: https://firestore.googleapis.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firebasestorage.googleapis.com https://storage.googleapis.com https://fcmregistrations.googleapis.com https://firebaseinstallations.googleapis.com https://us-central1-broubook.cloudfunctions.net; worker-src 'self'; frame-src https://www.youtube-nocookie.com; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'"
+          }
+        ]
       }
     ],
     "rewrites": [

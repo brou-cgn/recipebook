@@ -179,7 +179,8 @@ privaten Listen. Das galt schon vorher für geteilte Menüs, jetzt gilt es für 
 
 Die App meldet Fehler, die sonst nur in der Konsole eines Handys stünden, an die Function `meldeFehler` (Tech-Check M29,
 `src/utils/fehlerMeldung.js` → `functions/shared/fehlerProtokoll.js`): abgestürzte Ansichten (`src/app/Fehlergrenze.js`), nicht
-geladene Teile der App, unbehandelte Fehler und Live-Abos, die Firestore einem Mitglied ablehnt (`src/utils/aboFehler.js`).
+geladene Teile der App, unbehandelte Fehler, Live-Abos, die Firestore einem Mitglied ablehnt (`src/utils/aboFehler.js`), und Verstöße
+gegen die Content-Security-Policy (nächster Abschnitt).
 
 - **Ohne Anmeldung erreichbar**, sonst fehlten Fehler auf der Anmeldeseite und hinter geteilten Links. Die Function schreibt nur in
   `fehlerTage` und `fehlerFaelle`, liest sonst nichts und antwortet immer leer (204). Die App schickt keine Anmeldung, kein Cookie
@@ -193,6 +194,27 @@ geladene Teile der App, unbehandelte Fehler und Live-Abos, die Firestore einem M
   liegt, fällt weg, die Mail sagt es. `maxInstances: 1` begrenzt die Kosten.
 - Die Meldungen sind nicht vertrauenswürdig: Wer die Adresse kennt, kann Fehler erfinden. Sie stehen deshalb nur in der Mail an die
   Admins (durch `escapeHtml`) und lösen nichts aus.
+
+## Content-Security-Policy
+
+Die Richtlinie in `firebase.json` zählt auf, woher die App Skripte, Bilder, Schriften und Daten laden darf (Tech-Check M5). Sie ist **nur im
+Beobachtungsmodus** (`Content-Security-Policy-Report-Only`): Der Browser blockiert nichts, die App meldet Verstöße an `meldeFehler`,
+Fehlerart „Verstoß gegen Sicherheitsregel“. Scharf ist allein `frame-ancestors 'self'`.
+
+- **Was mitgeht:** welche Regel und welcher Host („img-src www.example.com“), dazu die Stelle im Programm. Die ganze Adresse nicht. Deshalb
+  steht auch kein `report-uri` in der Richtlinie: Der Bericht des Browsers enthielte die Adresse der Seite samt Zugang aus einem geteilten
+  Link. Verstöße durch Erweiterungen des Browsers meldet die App nicht.
+- **Was die App nicht melden kann:** Verstöße vor ihrem Start (die beiden Skripte in `index.html`) und im Service Worker. Das erste prüfen
+  `src/hostingPolicy.test.js` (Hashes) und die Startprobe (`scripts/startProbe.js`) am fertigen Build.
+- **Push-Nachrichten:** `firebase-messaging-sw.js` lädt Firebase von `www.gstatic.com` und bekommt die Richtlinie nicht.
+- **Neuer fremder Host** (Bild, Abruf, eingebettetes Video): in `firebase.json` bei der passenden Regel eintragen, den Host einzeln, ohne
+  Platzhalter. Ein geändertes Skript in `index.html` braucht dort seinen neuen Hash, den nennt der Test.
+- **Wann eine neue Fassung ankommt:** Der Service Worker liefert die Seite samt Richtlinie aus seinem Vorrat, sie gilt also mit dem
+  nächsten Update der App.
+- **Prüfen:** „Testfehler auslösen“ in den Einstellungen lädt auch ein Bild von `testfehler.invalid`. Steht am nächsten Morgen „img-src
+  testfehler.invalid“ in der Mail, kommen Verstöße von diesem Gerät an.
+- **Scharf schalten** heißt: dieselben Werte nach `Content-Security-Policy` umziehen, `frame-ancestors 'self'` behalten, und zwar nach ein bis
+  zwei Wochen ohne Meldungen aus normaler Nutzung, auf Ansage des Eigentümers.
 
 ## Serverseitige Abrufe fremder Seiten
 

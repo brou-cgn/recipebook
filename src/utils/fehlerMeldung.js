@@ -42,7 +42,7 @@ const gemeldet = new WeakSet();
 
 /**
  * Meldet einen Fehler, denselben nur einmal am Tag. Nur in der gebauten App.
- * @param {'absturz'|'ladefehler'|'skript'|'versprechen'|'zugriff'} art
+ * @param {'absturz'|'ladefehler'|'skript'|'versprechen'|'zugriff'|'richtlinie'} art
  * @param {*} fehler - meist ein Error, nach einem abgelehnten Promise auch alles andere
  * @param {string} [text] - statt Name und Text des Fehlers
  */
@@ -70,4 +70,12 @@ window.addEventListener('unhandledrejection', ({ reason }) => melde('versprechen
 window.addEventListener('error', ({ error, message }) => {
   // Fremde Skripte ohne Angaben und ein Hinweis des Browsers, der keiner Behebung bedarf
   if (error || !/^(Script error|ResizeObserver)/.test(message)) melde('skript', error || message);
+});
+
+// Was gegen die Content-Security-Policy verstößt (firebase.json, Tech-Check M5): welche Regel und welcher Host, nie die ganze Adresse.
+// Erweiterungen des Browsers gehören nicht zur App.
+window.addEventListener('securitypolicyviolation', ({ effectiveDirective, blockedURI, sourceFile, lineNumber, columnNumber }) => {
+  if ([blockedURI, sourceFile].some((adresse) => /^[\w-]+-extension\b/.test(adresse))) return;
+  const host = blockedURI.replace(/^\w+:\/\//, '').split(/[/?#:]/)[0];
+  melde('richtlinie', { stack: `${sourceFile}:${lineNumber}:${columnNumber}` }, `${effectiveDirective} ${host}`);
 });

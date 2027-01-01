@@ -49,7 +49,9 @@ describe('„Einführungen für mich wieder zeigen“ (Onboarding in der App)', 
   });
 });
 
-test('„Testfehler auslösen“ lässt die Ansicht abstürzen, und die Fehlergrenze meldet es (Tech-Check M29)', () => {
+test('„Testfehler auslösen“ lässt die Ansicht abstürzen und lädt ein Bild, das die Richtlinie nicht erlaubt (Tech-Check M29, M5)', () => {
+  const bild = {};
+  jest.spyOn(window, 'Image').mockImplementation(() => bild);
   erwarteMeldung('Testfehler aus den Einstellungen');
   render(
     <Fehlergrenze onKochbuch={() => {}}>
@@ -59,4 +61,6 @@ test('„Testfehler auslösen“ lässt die Ansicht abstürzen, und die Fehlergr
   fireEvent.click(screen.getByRole('button', { name: 'Testfehler auslösen' }));
   expect(screen.getByRole('alert')).toHaveTextContent('Hier ist etwas schiefgegangen');
   expect(melde).toHaveBeenCalledWith('absturz', expect.objectContaining({ message: 'Testfehler aus den Einstellungen' }));
+  expect(bild.src).toBe('https://testfehler.invalid/bild.png');
+  window.Image.mockRestore();
 });

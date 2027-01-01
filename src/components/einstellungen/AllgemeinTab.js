@@ -73,19 +73,26 @@ function SloganEinstellung({ werte, setze }) {
 
 /**
  * Lässt diese Ansicht abstürzen, um den Weg einer Fehlermeldung zu prüfen: Fehlergrenze, Function meldeFehler, tägliche Mail
- * (Tech-Check M29).
+ * (Tech-Check M29). Dazu ein Verstoß gegen die Content-Security-Policy in firebase.json (M5): Kommt auch er an, heißt „keine Verstöße“
+ * auf diesem Gerät wirklich keine.
  */
 function Testfehler() {
   const [ausgeloest, setAusgeloest] = useState(false);
   if (ausgeloest) throw new Error('Testfehler aus den Einstellungen');
+  const loeseAus = () => {
+    // Bilder von fremden Hosts erlaubt img-src nicht. Diesen Host gibt es nicht, die Endung .invalid ist dafür reserviert.
+    new Image().src = 'https://testfehler.invalid/bild.png';
+    setAusgeloest(true);
+  };
   return (
     <div className="settings-section">
       <h3>Fehlermeldungen prüfen</h3>
       <p className="section-description">
-        Lässt die Einstellungen absichtlich abstürzen. Der Fehler steht am nächsten Morgen in der Nährwert-Mail unter „Fehler auf den
-        Geräten“, je Gerät einmal am Tag. Was hier nicht gespeichert ist, geht dabei verloren.
+        Lässt die Einstellungen absichtlich abstürzen und lädt ein Bild, das die Sicherheitsregel der App nicht erlaubt. Beides steht am
+        nächsten Morgen in der Nährwert-Mail unter „Fehler auf den Geräten“, je Gerät einmal am Tag. Was hier nicht gespeichert ist, geht
+        dabei verloren.
       </p>
-      <Button variant="secondary" onClick={() => setAusgeloest(true)}>Testfehler auslösen</Button>
+      <Button variant="secondary" onClick={loeseAus}>Testfehler auslösen</Button>
     </div>
   );
 }
