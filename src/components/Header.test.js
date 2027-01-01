@@ -582,7 +582,7 @@ describe('Header - Kurzbefehl installieren', () => {
     expect(mockCreateShortcutToken).toHaveBeenCalledTimes(1);
     expect(writeText).toHaveBeenCalledWith('rbk.uid1.geheim');
     expect(assignSpy).toHaveBeenCalledWith(
-      'https://www.icloud.com/shortcuts/7825443f6ad640ccb3a626869ca501b9',
+      'https://www.icloud.com/shortcuts/9b53d9e1e35949acbe987d0ddf184956',
     );
     expect(onProfileUpdated).toHaveBeenCalledWith(expect.objectContaining({ shortcutTokenEnabled: true }));
     expect(screen.getByRole('status')).toHaveTextContent('in der Zwischenablage');

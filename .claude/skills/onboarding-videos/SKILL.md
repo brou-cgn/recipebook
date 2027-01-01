@@ -9,8 +9,9 @@ description: Erstellt, ändert und prüft die Onboarding- und Erklärvideos von 
 
 Die Videos entstehen per Skript, nicht von Hand: Die echte App läuft lokal gegen die Firebase-Emulatoren, ein
 Drehbuch je Video steuert Finger und Einblendungen, ein Befehl nimmt auf und schneidet. Eine Aufnahme kostet
-deshalb rund zwei Minuten je Video. Daraus folgt die Arbeitsweise: einen Wunsch umsetzen und das Ergebnis zeigen,
-statt ihn lange zu besprechen.
+deshalb rund zwei Minuten je Video. Daraus folgt die Arbeitsweise bei Anpassungen: einen Wunsch umsetzen und das
+Ergebnis zeigen, statt ihn lange zu besprechen. Ein neuer Ablauf beginnt dagegen mit einem Plan, den der Eigentümer
+freigibt („Erst der Ablaufplan, dann bauen“).
 
 Die Videos haben keinen Ton, und sie zeigen die echten Icons und Logos der App. Beides steht in `AGENTS.md`
 (Abschnitt „Arbeitsweise“), weil es auch für Mockups und Entwürfe gilt; die Skripte halten es ein. Der Text im Bild
@@ -61,6 +62,42 @@ nach `regeln.md`, die kleinste Änderung, dann zeigen. Anders ist:
   auch, dass das Konto sich danach wie ein neues Mitglied verhält: Ob jemand, der die Seite kennt, nur die neue
   Folge sieht (R8), zeigt sich erst, wenn er die Einführung der Seite nach dem Tipp einmal durchgegangen ist.
 
+## Erst der Ablaufplan, dann bauen
+
+Der Eigentümer am 01.01.2027: „Baue immer zuerst einen Ablaufplan für das Video, welchen du dir freigeben lässt.“
+Gesagt hat er es, als Claude eine Einführung schon vorbereitete, deren Ablauf er nicht kannte. Am Plan kostet ihn
+eine Änderung einen Satz, am fertigen Video einen Umbau, den er erst ansehen und dann zurückgeben muss.
+
+Das gilt für Filme wie für Einführungen: Bevor du ein neues Video, eine neue Einführung oder eine neue Folge baust
+oder an einer bestehenden den Ablauf änderst (welche Schritte, in welcher Reihenfolge, an welchen Stellen), legst
+du ihm den Ablaufplan vor und wartest auf sein Ja. Bis dahin entsteht kein Drehbuch, kein Code der App und keine
+Aufnahme. Vor dem Plan liegt nur, was ihn richtig macht: `regeln.md` und Tracker lesen, den Wunsch dort festhalten,
+an Code und FAQ nachsehen, was die Stellen wirklich tun.
+
+Der Plan steht in deiner Antwort und im Tracker, dort mit dem Stand „zur Freigabe vorgelegt am …“, später
+„freigegeben am …“ mit seinem Wortlaut. Er ist kurz und in der Sprache der App, ohne Dateinamen:
+
+- **Beginn**: wodurch es startet und wer es sieht (Gerät, Rolle, was sonst erfüllt sein muss).
+- **Je Schritt**: was hervorgehoben ist, der Satz im Wortlaut, was das Mitglied tut, und was sein Handgriff
+  wirklich bewirkt (was gespeichert wird, ob er die Seite oder die App verlässt).
+- **Ende**: wodurch es endet und was dann dasteht.
+- **Zur Entscheidung**: wo sein Wunsch zwei Lesarten hat oder du etwas annehmen musstest, beide Wege mit ihrer
+  Folge und deiner Empfehlung. Höchstens drei Punkte.
+- **Was es nach sich zieht**, und was sich hier nicht prüfen lässt.
+
+Die Freigabe und die Punkte zur Entscheidung stellst du als Auswahlfragen zum Antippen (Werkzeug AskUserQuestion),
+deine Empfehlung jeweils als erste Antwort. Der Eigentümer am 01.01.2027: „Offene Fragen oder Empfehlungen immer als
+Select Antwort“. Jede Frage muss für sich verständlich sein, er sieht dabei oft nur den Dialog. Das gilt für jede
+offene Frage und jede Empfehlung an ihn, auch am Ende der Arbeit. Schreibt er im Dialog eine eigene Antwort, ist sie
+ein Wunsch wie jeder andere: Wortlaut festhalten, dann danach handeln.
+
+Gebaut wird, was er freigegeben hat. Zeigt sich beim Bauen, dass der Ablauf so nicht geht (eine Stelle gibt es
+nicht, ein Handgriff tut etwas anderes), sagst du es ihm, bevor du abweichst.
+
+Deutung (Claude, 01.01.2027; er hat sie nicht bestätigt): Keinen Plan braucht, was den Ablauf nicht berührt oder was
+er selbst schon festgelegt hat, etwa ein Satz, den er vorgibt, Aussehen, Tempo, ein Fehler. Das setzt du wie bisher
+gleich um („Aus Anpassungswünschen lernen“). Die andere Lesart wäre ein Plan vor jeder Änderung an einem Video.
+
 ## Bevor du etwas aufnimmst
 
 1. `regeln.md` ganz lesen. Sie gilt für jedes Video, auch für eins, das nur neu aufgenommen wird. Am Anfang nennt
@@ -87,7 +124,8 @@ Alles unter `scripts/videos/`. Die Tabelle erspart die Suche: Fast jeder Wunsch 
 
 Ein Video erklärt eine Seite der App, nicht einen Weg durch mehrere (`regeln.md`, R3): Der Weg zur Seite gehört in
 `vorher`, nicht ins Bild. Welche Punkte der Seite es zeigt, entscheidet der Eigentümer; hat er sie nicht genannt,
-schlag sie ihm als kurze Liste vor und nimm mit deinem Vorschlag auf, statt auf seine Antwort zu warten.
+stehen deine Vorschläge im Ablaufplan, und du nimmst erst auf, wenn er ihn freigegeben hat („Erst der Ablaufplan,
+dann bauen“).
 
 Welche Videos es gibt, entscheidet der Eigentümer; die Liste steht im Tracker. Fehlt dort ein Video, das du für
 sinnvoll hältst, schlag es vor und trag es als Vorschlag ein, statt ungefragt eine ganze Reihe aufzunehmen.
@@ -195,7 +233,8 @@ Was dabei zählt:
 - **Wunsch und Deutung trennen.** Der Wortlaut ist seine Entscheidung, dein Schluss daraus ist eine Annahme. Steht
   im Eintrag unter „Deutung“, kann er sie bestätigen oder verwerfen. Ist ein Wunsch auf zwei Arten lesbar und führen
   beide zu sichtbar anderen Videos, setze die naheliegende um und nenne die andere – eine Neuaufnahme ist billiger
-  als eine Rückfrage, auf die er warten muss.
+  als eine Rückfrage, auf die er warten muss. Das gilt für Anpassungen an einem Video, das es gibt. Geht es um den
+  Ablauf eines neuen, stehen beide Lesarten im Ablaufplan, und er wählt.
 - **Sag ihm, was sein Wunsch nach sich zieht.** Wird das Video dadurch doppelt so lang, zeigt es danach etwas, das
   die App im Alltag selten zeigt, oder widerspricht der Wunsch einer seiner früheren Entscheidungen, dann setz ihn
   um und sag es in einem Satz dazu. Er entscheidet, du lieferst die Folge mit.
@@ -210,8 +249,9 @@ Was dabei zählt:
 - **Eine Ausnahme braucht seinen Auftrag.** Soll ein einzelnes Video genau das zeigen, was eine Regel sonst
   ausschließt, setzt das Drehbuch sie mit `ausnahmen: { R2: 'Grund' }` aus. Das ist seine Entscheidung, nicht deine:
   vorschlagen und erst nach seinem Ja eintragen.
-- **Ein Wunsch an die Arbeitsweise ändert diese Datei.** „Zeig mir erst das Drehbuch“ oder „schick immer auch die
-  Fassung ohne Rahmen“ betrifft nicht die Videos, sondern den Ablauf oben: dort ändern.
+- **Ein Wunsch an die Arbeitsweise ändert diese Datei.** „Baue immer zuerst einen Ablaufplan“ (so kam der Abschnitt
+  dazu oben hierher) oder „schick immer auch die Fassung ohne Rahmen“ betrifft nicht die Videos, sondern den Ablauf
+  oben: dort ändern, mit Wortlaut und Datum.
 - **Technische Lehren gehören woandershin.** Was du über die Aufnahme lernst (ein Selektor, eine Falle des
   Emulators), steht in `docs/setup/videos.md` oder als Kommentar im Skript. `regeln.md` enthält nur, was der
   Eigentümer will.
@@ -225,7 +265,7 @@ Bau keinen Ersatz, um die Aufnahme nachzustellen: Er kostet mehr als die Aufnahm
 - `regeln.md`, Drehbücher, Skripte und Tracker committen und pushen (Projektregeln in `AGENTS.md`: Lint, knip,
   Tests). Eine Regel, die nur in der Sitzung steht, ist beim nächsten Mal weg.
 - Neue Sitzungen starten vom Stand in `main`. Gelernte Regeln wirken dort erst nach dem Merge. Sag das dem
-  Eigentümer und frag, ob du den PR öffnen sollst; ohne Auftrag öffnest du keinen.
+  Eigentümer und frag als Auswahlfrage, ob du den PR öffnen sollst; ohne Auftrag öffnest du keinen.
 - Einen offenen PR aus dieser Arbeit betreust du selbst (Eigentümer am 31.12.2026: „Schaue auch immer nach den PRs
   und merge sie“): CI verfolgen, Rotes an der Ursache beheben, bei grüner CI mergen und ihm das Ergebnis sagen.
   Vor dem Merge steht im Tracker nichts mehr, was danach falsch wäre („PR offen“).

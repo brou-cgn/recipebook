@@ -6,7 +6,7 @@ Diese Anleitung erklärt, wie du Rezepte direkt aus einem Apple Kurzbefehl (Shor
 
 Statt den Kurzbefehl manuell nachzubauen (siehe unten), kannst du auch den fertigen Kurzbefehl laden:
 
-**[Kurzbefehl herunterladen](https://www.icloud.com/shortcuts/7825443f6ad640ccb3a626869ca501b9)**
+**[Kurzbefehl herunterladen](https://www.icloud.com/shortcuts/9b53d9e1e35949acbe987d0ddf184956)**
 
 Der Link ist außerdem im Hamburger-Menü der App unter **Hilfe → Kurzbefehl installieren** hinterlegt und dort ab der Rolle `edit` (oder mit `isShortcutUser`) sichtbar – der Menüpunkt erscheint nur auf iPhone, iPad und Mac, da nur dort eine Kurzbefehle-App existiert.
 
