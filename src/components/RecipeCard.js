@@ -196,10 +196,13 @@ const RecipeCard = memo(function RecipeCard({ recipe, onClick, isFavorite, favor
     if (isInListViaGroupId) {
       // Über groupId gehört das Rezept fest zu dieser Liste. Herausnehmen heißt: in die öffentliche
       // Liste, also für alle sichtbar. Das dürfen nur Autor, Listenbesitzer und Admins (Tech-Check S40).
-      if (canMoveRecipeToPublic(currentUser, recipe, list)) {
-        setHerausnehmenAus(list);
+      // Ist es schon veröffentlicht, sehen es längst alle: Dann gibt es nichts zu fragen.
+      if (!canMoveRecipeToPublic(currentUser, recipe, list)) {
+        zeigeHinweis(t(recipe.publishedToPublic ? 'herausnehmenNurAutorVeroeffentlicht' : 'herausnehmenNurAutor'));
+      } else if (recipe.publishedToPublic) {
+        onMoveRecipeToPublic?.(recipe.id);
       } else {
-        zeigeHinweis(t('herausnehmenNurAutor'));
+        setHerausnehmenAus(list);
       }
     } else if (isInListViaRecipeIds) {
       // Recipe is in recipeIds array - remove it

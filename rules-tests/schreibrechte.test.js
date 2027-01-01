@@ -145,6 +145,10 @@ test('recipes (S40): aus einer privaten Liste veröffentlichen nur Autor, Listen
   await assertSucceeds(as.user(env, 'editor').doc('recipes/r1').update(veroeffentlichen)); // Autor
   await zurueck();
   await assertSucceeds(as.user(env, 'admin').doc('recipes/r1').update(veroeffentlichen));
+  // War es schon veröffentlicht, wechselt es nur die Liste
+  await seed(env, (s) => s.doc('recipes/r1').update({ groupId: 'liste', publishedToPublic: true }));
+  await assertFails(as.user(env, 'editor2').doc('recipes/r1').update({ groupId: 'pub', updatedAt: jetzt() }));
+  await assertSucceeds(as.user(env, 'moderator').doc('recipes/r1').update({ groupId: 'pub', updatedAt: jetzt() }));
 });
 
 test('recipes (S37, S40): Listenmitglieder hängen fremde Rezepte nur in die Zielliste der bisherigen Liste', async () => {
