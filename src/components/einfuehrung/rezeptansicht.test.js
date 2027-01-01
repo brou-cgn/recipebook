@@ -1,5 +1,5 @@
 import React from 'react';
-import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import RecipeDetail from '../RecipeDetail';
 import folgenVon from './folgen';
 import { istBereit, schritteFuer } from './seiten';
@@ -109,6 +109,8 @@ afterEach(() => {
 
 const stelle = (name) => document.querySelector(`[data-einfuehrung="rezept-${name}"]`);
 const fenster = () => document.querySelector('[aria-modal="true"]');
+/** Was sich im Schritt, der ein Fenster schließt, bedienen lässt */
+const kreuz = (schliessen) => schliessen.bedienbar(schliessen.ziel());
 
 describe('vor dem Kochen (Folge `rezeptansicht`)', () => {
   test('fünf Schritte, jede Stelle steht in der echten Ansicht', async () => {
@@ -174,7 +176,7 @@ describe('vor dem Kochen (Folge `rezeptansicht`)', () => {
     expect(texte('rezeptansicht')).not.toContain('rezeptPortionen');
   });
 
-  test('die Einkaufsliste öffnet sich echt, der Schritt danach schließt sie über ihr Kreuz', async () => {
+  test('die Einkaufsliste öffnet sich echt; der Schritt danach zeigt das Fenster selbst, und sein Kreuz schließt es', async () => {
     await zeige();
     const oeffnen = schritt('rezeptansicht', 'rezeptEinkauf');
     const schliessen = schritt('rezeptansicht', 'rezeptEinkaufZu');
@@ -186,10 +188,12 @@ describe('vor dem Kochen (Folge `rezeptansicht`)', () => {
     expect(fenster()).toHaveClass('shopping-list-modal');
     // Das Fenster gehört zum Schritt: Die Einführung tritt davor nicht zurück
     expect(fenster().matches(schliessen.fenster)).toBe(true);
-    expect(fenster()).toContainElement(schliessen.ziel());
-    expect(schliessen).toMatchObject({ ereignis: 'click' });
+    // Hell und scharf steht das ganze Fenster da (R12); bedienen lässt sich darin nur das Kreuz, und es trägt den Ring
+    expect(schliessen.ziel()).toBe(fenster());
+    expect(kreuz(schliessen)).toBe(within(fenster()).getByRole('button', { name: 'Einkaufsliste schließen' }));
+    expect(schliessen).toMatchObject({ ereignis: 'click', ring: true, ohneNachklang: true });
 
-    fireEvent.click(schliessen.ziel());
+    fireEvent.click(kreuz(schliessen));
     await waitFor(() => expect(fenster()).toBeNull());
   });
 
@@ -203,9 +207,10 @@ describe('vor dem Kochen (Folge `rezeptansicht`)', () => {
     await waitFor(() => expect(oeffnen.erledigt()).toBe(true));
     expect(fenster()).toHaveClass('portion-selector-modal');
     expect(fenster().matches(schliessen.fenster)).toBe(true);
-    expect(fenster()).toContainElement(schliessen.ziel());
+    expect(schliessen.ziel()).toBe(fenster());
+    expect(fenster()).toContainElement(kreuz(schliessen));
 
-    fireEvent.click(schliessen.ziel());
+    fireEvent.click(kreuz(schliessen));
     await waitFor(() => expect(fenster()).toBeNull());
   });
 
@@ -225,7 +230,7 @@ describe('nach dem Kochen (Folge `rezeptansicht-danach`)', () => {
   test.each([
     ['das Kochtagebuch', 'rezeptKochtagebuch', 'rezeptKochtagebuchZu', 'cook-date-modal', 'Kochtagebuch'],
     ['die Bewertung', 'rezeptBewerten', 'rezeptBewertenZu', 'rating-modal', 'Rezept bewerten'],
-  ])('%s öffnet sich echt, der Schritt danach schließt es über sein Kreuz', async (_was, auf, zu, klasse, titel) => {
+  ])('%s öffnet sich echt; der Schritt danach zeigt das Fenster selbst, und sein Kreuz schließt es', async (_was, auf, zu, klasse, titel) => {
     await zeige();
     const oeffnen = schritt('rezeptansicht-danach', auf);
     const schliessen = schritt('rezeptansicht-danach', zu);
@@ -236,9 +241,11 @@ describe('nach dem Kochen (Folge `rezeptansicht-danach`)', () => {
     expect(fenster()).toHaveClass(klasse);
     expect(fenster()).toHaveTextContent(titel);
     expect(fenster().matches(schliessen.fenster)).toBe(true);
-    expect(fenster()).toContainElement(schliessen.ziel());
+    expect(schliessen.ziel()).toBe(fenster());
+    expect(fenster()).toContainElement(kreuz(schliessen));
+    expect(schliessen).toMatchObject({ ereignis: 'click', ring: true, ohneNachklang: true });
 
-    fireEvent.click(schliessen.ziel());
+    fireEvent.click(kreuz(schliessen));
     await waitFor(() => expect(fenster()).toBeNull());
   });
 
