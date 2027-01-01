@@ -30,7 +30,7 @@ bestätigt („Alle vier so lassen“). In `main` ist sie seit PR #4103 (01.01.2
 freigegeben („Ja, öffnen und mergen“); am iPhone abgenommen ist sie nicht (Frage 22). Danach hat er die
 Einführungen von Kochbuch und Festtafel um je einen Schritt ergänzen lassen, den runden Knopf zum Anlegen: Ablaufplan
 5, am 01.01.2027 freigegeben und gebaut (PR #4104), am iPhone nicht abgenommen (Frage 23). Ebenso die Küche um das
-Plus an „Meine Kochideen“: Ablaufplan 6, am selben Tag freigegeben und gebaut (Frage 24). Als Nächstes folgt die
+Plus an „Meine Kochideen“: Ablaufplan 6, am selben Tag freigegeben und gebaut (PR #4105, Frage 24). Als Nächstes folgt die
 Menüansicht nach Ablaufplan 4. Daneben stehen Technik und Skill für aufgenommene Filme, es gibt zwei, Kochbuch und
 Kochmodus, beide nicht abgenommen; ob sie weiterlaufen, ist offen, Frage 9).
 
