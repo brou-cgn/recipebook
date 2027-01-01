@@ -702,7 +702,8 @@ export const canDirectlyEditRecipe = (user, recipe) => {
  * Check if user may take a recipe out of the private list it belongs to (recipe.groupId). Das Rezept
  * kommt dabei in die öffentliche Liste und wird für alle sichtbar, deshalb nur der Autor, der Besitzer
  * der Liste und Admins, und nur nach einer Rückfrage (Entscheidung des Eigentümers, 28.12.2026,
- * Tech-Check S40). Dieselbe Grenze ziehen die Regeln (darfListeWechseln in firestore.rules).
+ * Tech-Check S40); sie entfällt, wenn es schon veröffentlicht ist. Dieselbe Grenze ziehen die Regeln
+ * (darfListeWechseln in firestore.rules).
  * @param {Object} user - User object
  * @param {Object} recipe - Recipe object with authorId field
  * @param {Object} list - Liste, zu der das Rezept über groupId gehört, mit ownerId

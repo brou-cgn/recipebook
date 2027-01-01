@@ -421,6 +421,18 @@ describe('RecipeCard – aus der eigenen Liste herausnehmen', () => {
     expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
   });
 
+  test('ein schon veröffentlichtes Rezept geht ohne Rückfrage heraus, denn es sehen längst alle', () => {
+    const { onMoveRecipeToPublic } = zeige({ currentUser: { id: 'autor', role: 'edit' }, recipe: { ...rezept, publishedToPublic: true } });
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
+    expect(onMoveRecipeToPublic).toHaveBeenCalledWith('r1');
+  });
+
+  test('bei einem schon veröffentlichten Rezept behauptet der Hinweis nicht, es würde erst sichtbar', () => {
+    const { onMoveRecipeToPublic } = zeige({ currentUser: { id: 'mitglied', role: 'edit' }, recipe: { ...rezept, publishedToPublic: true } });
+    expect(aktuellerHinweis().text).toBe('Dieses Rezept können nur der Autor und der Besitzer der Liste herausnehmen.');
+    expect(onMoveRecipeToPublic).not.toHaveBeenCalled();
+  });
+
   test('ein Entwurf bleibt in seiner Liste, mit Hinweis', () => {
     const { onMoveRecipeToPublic } = zeige({ currentUser: { id: 'autor', role: 'edit' }, recipe: { ...rezept, isPrivate: true } });
     expect(aktuellerHinweis().text).toMatch(/^Private Rezepte können nicht/);
