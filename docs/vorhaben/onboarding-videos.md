@@ -213,8 +213,9 @@ nicht mehr mit dem Start: Kacheln und Leisten brauchten daraus nur die Frage, ob
 dem Umbau erneut fotografiert: die Seiten oben bildgleich, bei den Einführungen weicht nur die Animation des
 Rahmens ab; die gebaute App startet (`scripts/startProbe.js`). Dass der Start damit nur 1,8 kB unter der Grenze
 lag, steht als P88 im Tech-Check. Seit die frühere Einführung des Ateliers entfernt ist (01.01.2027), sind es
-349,6 kB, mit den Folgen je Seite (R8) 349,7 kB und mit dem Test-Schalter (R9) 349,8 kB, also 2,2 kB unter der
-Grenze. Vergleichbar mit der Grenze ist nur
+349,6 kB, mit den Folgen je Seite (R8) 349,7 kB und mit dem Test-Schalter (R9) 349,8 kB. Zusammen mit dem Stand von
+`main` vom selben Tag (PR #4098, die App meldet Verstöße gegen die Inhaltsrichtlinie) sind es 349,9 kB, also 2,1 kB
+unter der Grenze. Vergleichbar mit der Grenze ist nur
 ein Build mit den Platzhaltern der CI (`.github/workflows/ci.yml`, Schritt „Build“): Ohne sie fällt er 0,6 kB
 kleiner aus. So kam am 01.01.2027 zuerst die falsche Zahl 349,0 kB in diesen Tracker und in die Nachricht des
 Commits 020d4f98e.
