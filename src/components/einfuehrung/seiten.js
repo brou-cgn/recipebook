@@ -5,6 +5,7 @@ import folgenVon from './folgen';
 import kochbuch from './kochbuch';
 import kueche from './kueche';
 import menue from './menue';
+import menueansicht from './menueansicht';
 import rezeptansicht from './rezeptansicht';
 
 /**
@@ -22,7 +23,7 @@ import rezeptansicht from './rezeptansicht';
  * Eine neue Seite braucht hier ihren Eintrag, ihre Sätze in i18n/texte/einfuehrung.js und in app/Hauptapp.js die Angabe, wann sie offen
  * dasteht. Die Felder in Einstellungen › Allgemein entstehen daraus von selbst, auch die einer weiteren Folge.
  */
-const SEITEN = { kueche, kochbuch, festtafel, atelier, chefkoch, menue, rezeptansicht };
+const SEITEN = { kueche, kochbuch, festtafel, atelier, chefkoch, menue, rezeptansicht, menueansicht };
 
 export default SEITEN;
 

@@ -493,7 +493,7 @@ const EINFUEHRUNG_ITALIENISCH = 'rezept-aglio-olio';
 // Die Rezeptansicht hat drei Folgen, je geöffnetem Rezept läuft eine.
 const EINFUEHRUNG_SEITEN = [
   'kueche', 'kochbuch', 'festtafel', 'atelier', 'chefkoch', 'menue',
-  'rezeptansicht', 'rezeptansicht-danach', 'rezeptansicht-veroeffentlichen',
+  'rezeptansicht', 'rezeptansicht-danach', 'rezeptansicht-veroeffentlichen', 'menueansicht',
 ];
 /** Testmodus an, und nur diese eine Folge steht noch aus: die Einführung einer Seite oder eine ihrer weiteren Folgen */
 async function nurEinfuehrungVon(seite) {
@@ -667,6 +667,21 @@ const SEITEN_EINFUEHRUNGEN = {
     schritte: ['schloss'],
     weiter: [],
     danach: () => patchDoc(`recipes/${EINFUEHRUNG_REZEPT.id}`, { groupId: 'oeffentlich', publishedToPublic: true, isPrivate: false }),
+  },
+  // Menüansicht, am eigenen Menü ohne Uhrzeiten: Dort stehen alle vier Stellen. Das Fenster der Einkaufsliste öffnet sich echt und
+  // schließt über sein Kreuz, die übrigen Tipps zählen nur
+  menueansicht: {
+    oeffne: async (page) => {
+      await openMenuItem(page, 'Festtafel');
+      await page.locator('[data-einfuehrung="festtafel-menue"]').first().click();
+    },
+    schritte: ['einkauf', 'einkauf-zu', 'teilen', 'uhrzeiten', 'planen'],
+    weiter: [
+      tippeStelle('menueansicht-einkaufsliste'),
+      tippeKreuz('.portion-selector-header'),
+      tippeStelle('menueansicht-teilen'),
+      tippeStelle('menueansicht-uhrzeiten'),
+    ],
   },
 };
 async function mitEinfuehrungDer(page, seite, schritt, run) {

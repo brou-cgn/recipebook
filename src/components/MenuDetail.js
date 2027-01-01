@@ -656,6 +656,7 @@ function MenuDetail({ menu: initialMenu, recipes, customDrinks = KEINE_GETRAENKE
           </div>
         )}
 
+        {/* data-einfuehrung: Stellen der Einführung (components/einfuehrung/menueansicht.js). Teilen trägt es nur, wo es dem Bearbeiter gilt */}
         <div className="mobile-action-buttons">
           {menu.privat && (() => {
             const badgeIcon = isBase64Image(privateButtonIcon) ? (
@@ -704,6 +705,7 @@ function MenuDetail({ menu: initialMenu, recipes, customDrinks = KEINE_GETRAENKE
             onClick={handleShoppingListClick}
             title={tAnsicht('einkaufslisteAnzeigen')}
             aria-label={tAnsicht('einkaufslisteOeffnen')}
+            data-einfuehrung="menueansicht-einkaufsliste"
           >
             {isBase64Image(shoppingListIcon) ? (
               <img src={shoppingListIcon} alt={tAnsicht('einkaufsliste')} className="shopping-list-icon-img" />
@@ -720,6 +722,7 @@ function MenuDetail({ menu: initialMenu, recipes, customDrinks = KEINE_GETRAENKE
               onClick={handleToggleShare}
               loading={shareLoading}
               title={t('menueTeilen')}
+              data-einfuehrung="menueansicht-teilen"
             >
               {shareLoading ? tAnsicht('teilenLaeuft') : tAnsicht('teilen')}
             </Button>
@@ -729,6 +732,7 @@ function MenuDetail({ menu: initialMenu, recipes, customDrinks = KEINE_GETRAENKE
               className="share-copy-url-button"
               onClick={handleCopyShareUrl}
               title={tAnsicht('linkKopierenTitel')}
+              data-einfuehrung="menueansicht-teilen"
             >
               {shareUrlCopied ? '✓' : (
                 isBase64Image(copyLinkIcon) ? (

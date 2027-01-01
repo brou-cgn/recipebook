@@ -30,8 +30,9 @@ bestätigt („Alle vier so lassen“). In `main` ist sie seit PR #4103 (01.01.2
 freigegeben („Ja, öffnen und mergen“); am iPhone abgenommen ist sie nicht (Frage 22). Danach hat er die
 Einführungen von Kochbuch und Festtafel um je einen Schritt ergänzen lassen, den runden Knopf zum Anlegen: Ablaufplan
 5, am 01.01.2027 freigegeben und gebaut (PR #4104), am iPhone nicht abgenommen (Frage 23). Ebenso die Küche um das
-Plus an „Meine Kochideen“: Ablaufplan 6, am selben Tag freigegeben und gebaut (PR #4105, Frage 24). Als Nächstes folgt die
-Menüansicht nach Ablaufplan 4. Daneben stehen Technik und Skill für aufgenommene Filme, es gibt zwei, Kochbuch und
+Plus an „Meine Kochideen“: Ablaufplan 6, am selben Tag freigegeben und gebaut (PR #4105, Frage 24). Auf sein „Baue
+jetzt das Onboarding-Video für die Menüdetailansicht“ ist am 01.01.2027 auch die Menüansicht nach Ablaufplan 4 gebaut,
+am iPhone nicht abgenommen (Frage 25). Offen ist Ablaufplan 7, der gelöste Filter im Kochbuch. Daneben stehen Technik und Skill für aufgenommene Filme, es gibt zwei, Kochbuch und
 Kochmodus, beide nicht abgenommen; ob sie weiterlaufen, ist offen, Frage 9).
 
 **Ziel:** Mitglieder lernen die App kennen, je Seite eine kurze Einführung (`regeln.md`, R3 und R5): in der App
@@ -73,6 +74,7 @@ Technik, Aufbau eines Drehbuchs und Fallen: `docs/setup/videos.md`.
 | Rezeptansicht und Menüansicht: erst die Stellen zur Auswahl (01.01.2027, Eigentümer) | „Jetzt erstelle Onboarding-Videos für die Rezeptdetailansicht und die Menüdetailansicht. Bevor du das machst, bitte erst einmal per Select-Antwort die Bereiche, Buttons etc., die du erklären würdest, und ich bestätige dir dann, was davon relevant ist.“ Gelesen: zwei neue Einführungen in der App (R5), eine für die Rezeptansicht, eine für das geöffnete Menü der Festtafel. Vor dem Ablaufplan legt Claude ihm die Stellen als Mehrfachauswahl vor, er bestätigt, was zählt; der Plan entsteht aus dem Bestätigten und braucht wie immer seine Freigabe. Gelesen auch als Arbeitsweise für jede weitere Seite, deren Punkte er nicht selbst nennt (Skill, „Erst der Ablaufplan, dann bauen“; `regeln.md`, R3); die andere Lesart wäre: nur für diese beiden. Vorgelegt am 01.01.2027, und er hat am selben Tag gewählt; gleich danach, mit einem Bildschirmfoto seiner Rezeptansicht: „Bitte auch Rezept veröffentlichen und Kochtagebuch am Rezept“. Alles im Abschnitt „Einführung in der App“, „Stellen zur Auswahl“. |
 | Kochbuch und Festtafel: der Knopf zum Anlegen (01.01.2027, Eigentümer) | „Ergänze das Onboarding Video für die Rezeptübersicht und Menüübersicht um einen Schritt der den Rezept erstellen/Menü erstellen Button unten rechts erklärt. Der Schritt soll genauso aufgebaut sein, wie der Erklärungsschritt für Rezept bearbeiten in der Rezeptdetailansicht“. Gelesen: „Rezeptübersicht“ ist das Kochbuch, „Menüübersicht“ die Festtafel; je ein Schritt am runden Knopf mit dem Plus, der Tipp zählt nur (`regeln.md`, R12). Der Schritt kommt in die bestehende Folge der Seite, nicht in eine eigene (R8): Er schreibt „um einen Schritt“, und der Knopf ist keine neue Funktion. Ablaufplan 5 (Abschnitt „Einführung in der App“) hat er am selben Tag im Auswahl-Dialog freigegeben: im Kochbuch „Vor der Suche, so bauen“, auf der Festtafel „Vor „Menü öffnen“, so bauen“, zum Pull Request „Ja, öffnen und mergen“. |
 | Küche: das Plus an „Meine Kochideen“ (01.01.2027, Eigentümer) | Mit einem Bildschirmfoto seiner Küche: „Erstelle auf dieser Seite ebenfalls einen Schritt im bestehenden Video für den Klick auf das + im Kochideenkarussell“. Gelesen: „ebenfalls“ wie am selben Tag in Kochbuch und Festtafel, also ein Schritt am Plus neben der Überschrift, der Tipp zählt nur (`regeln.md`, R12). „Im bestehenden Video“: in die Folge der Küche, keine eigene. Das gleiche Plus an „Meine Alltagsklassiker“ hat er nicht genannt, es bekommt keinen Schritt. Ablaufplan 6 im Abschnitt „Einführung in der App“. |
+| Kochbuch: langes Drücken löst den Filter (01.01.2027, Eigentümer) | „Ergänze noch, dass Longpress auf den Suchfilterbutton in Rezeptdetailansicht den Filter auflöst“. Gelesen: Die Rezeptansicht hat keinen solchen Knopf, gemeint ist der Such-Knopf der Rezeptübersicht (Kochbuch). Langes Drücken setzt dort die Filter schon heute zurück, es fehlt in der Einführung. Ablaufplan 7 im Abschnitt „Einführung in der App“. |
 | Erst der Ablaufplan, dann bauen (01.01.2027, Eigentümer) | „Baue immer zuerst einen Ablaufplan für das Video, welchen du dir freigeben lässt.“ Gesagt, als Claude die Einführung am Menü schon vorbereitete, ohne ihm den Ablauf gezeigt zu haben. Gelesen: Vor jedem neuen Video, jeder neuen Einführung oder Folge und vor jeder Änderung an ihrem Ablauf bekommt er den Plan (Beginn, Schritte mit Stelle, Satz und Wirkung, Ende, was zu entscheiden ist); gebaut wird nach seinem Ja. Was den Ablauf nicht berührt (Aussehen, Tempo, ein Fehler), geht wie bisher gleich. Steht im Skill, „Erst der Ablaufplan, dann bauen“. |
 | Fragen und Empfehlungen als Auswahl (01.01.2027, Eigentümer) | „Offene Fragen oder Empfehlungen immer als Select Antwort“. Gesagt, nachdem Claude ihm Plan 1 mit drei Punkten zur Entscheidung als Text vorgelegt hatte. Gelesen: Was Claude von ihm wissen will oder ihm empfiehlt, kommt als Auswahlfrage zum Antippen, die Empfehlung zuerst; der Plan selbst steht weiter im Text. Steht im Skill („Erst der Ablaufplan, dann bauen“, „Abschluss der Arbeit“). |
 | PRs betreuen und mergen (31.12.2026, Eigentümer) | „Schaue auch immer nach den PRs und merge sie“. Gelesen: Den PR aus dieser Arbeit verfolgt Claude selbst, behebt eine rote CI und mergt bei grüner. Steht im Skill unter „Abschluss der Arbeit“. Ob Claude ohne Auftrag einen neuen PR öffnen darf, hat er damit nicht gesagt. |
@@ -224,7 +226,7 @@ Blende weich ein- und ausblendet oder springen lässt.
 | Chefkoch & mehr | Vorschlag von Claude: „Mein Kochbuch“ antippen (die Zeitleiste öffnet sich, der Rahmen reicht dann bis zu ihrem ersten Eintrag), noch einmal antippen (sie schließt sich), dann das eigene Profil antippen; das öffnet die persönlichen Daten und beendet die Einführung | gebaut am 31.12.2026, nicht abgenommen |
 | Menü oben rechts (drei Striche) | Vom Eigentümer genannt (01.01.2027): nur „Kurzbefehl installieren“, mit seinen Bildschirmfotos. Fünf Schritte: der Eintrag, drei Bilder mit markiertem Knopf, der echte Tipp auf den Eintrag; siehe „Ablaufplan 2“ | gebaut am 01.01.2027 nach dem freigegebenen Ablaufplan 2, mit seinen Fotos vom selben Tag (PR #4102); nicht abgenommen |
 | Rezeptansicht | Auftrag des Eigentümers vom 01.01.2027 („Rezeptdetailansicht“). Von ihm gewählt am 01.01.2027 (unten, „Stellen zur Auswahl“): Schloss (veröffentlichen), Favorit, Einkaufsliste, Kochtagebuch, Bewerten, Teilen, Portionen, runder Knopf (Bearbeiten oder eigene Version), Kochmodus. Ablaufplan 3 (unten): drei kurze Folgen, von ihm freigegeben am 01.01.2027 | gebaut am 01.01.2027 nach dem freigegebenen Ablaufplan 3 (PR #4103); Abweichungen vom Plan von ihm bestätigt, am iPhone nicht abgenommen |
-| Menüansicht (ein geöffnetes Menü der Festtafel) | Auftrag des Eigentümers vom 01.01.2027 („Menüdetailansicht“). Von ihm gewählt am 01.01.2027 (unten, „Stellen zur Auswahl“): Einkaufsliste, „Uhrzeiten festlegen“, „Ablauf planen“, Teilen. Ablaufplan 4 (unten): eine Folge am eigenen Menü, von ihm freigegeben am 01.01.2027; folgt nach der Rezeptansicht | nicht gebaut |
+| Menüansicht (ein geöffnetes Menü der Festtafel) | Auftrag des Eigentümers vom 01.01.2027 („Menüdetailansicht“). Von ihm gewählt am 01.01.2027 (unten, „Stellen zur Auswahl“): Einkaufsliste, „Uhrzeiten festlegen“, „Ablauf planen“, Teilen. Ablaufplan 4 (unten): eine Folge am eigenen Menü, von ihm freigegeben am 01.01.2027 | gebaut am 01.01.2027 nach dem freigegebenen Ablaufplan 4; nicht abgenommen |
 
 **Stellen zur Auswahl: Rezeptansicht und Menüansicht (vorgelegt und von ihm gewählt am 01.01.2027).**
 Sein Auftrag: erst die Stellen per Auswahl, er bestätigt, was zählt, dann der Ablaufplan („Entschieden“). Angesehen
@@ -425,7 +427,7 @@ hat, steht unter „Entschieden“; Folge 3 steht unten schon so, wie er sie gew
   Einkaufsliste (unten, „Geprüft an der Rezeptansicht“, „Aufgefallen“, und „Nebenbefunde“, A25) „Als Befund
   eintragen“. Behoben wird er also nicht mit diesem Pull Request.
 
-**Ablaufplan 4: Einführung der Menüansicht (freigegeben am 01.01.2027).**
+**Ablaufplan 4: Einführung der Menüansicht (freigegeben und gebaut am 01.01.2027).**
 Aus seinen vier Stellen, eine Folge. Er hat den Plan am 01.01.2027 im Auswahl-Dialog freigegeben: „Ja, so bauen“.
 Was er dazu gewählt hat, steht unter „Entschieden“; Schritt 5 steht unten schon so, wie er ihn gewählt hat. Gebaut
 wird nach der Rezeptansicht (seine Wahl: „Rezeptansicht zuerst“).
@@ -463,6 +465,15 @@ wird nach der Rezeptansicht (seine Wahl: „Rezeptansicht zuerst“).
 - **Was es nach sich zieht:** Die Einführung der Festtafel endet mit „Tippe auf ein Menü, um es zu öffnen.“: Ist es
   ein eigenes, beginnt danach sofort diese. Am Menü bleibt nichts zurück. Sechs neue Sätze in drei Sprachen. Die
   Mechanik kennt dafür das geöffnete Menü, wie am Rezept.
+- **Gebaut (01.01.2027):** die Folge `menueansicht` (`src/components/einfuehrung/menueansicht.js`) mit den sechs Sätzen
+  `menueansicht…`. Die Stellen tragen `data-einfuehrung="menueansicht-…"` (`MenuDetail.js`, `GangZeiten.js`,
+  `MenueAblauf.js`). Dran ist sie, solange ein Menü offen dasteht und kein Rezept daraus (`src/app/Hauptapp.js`); ob
+  das Mitglied es bearbeiten darf, liest sie an den Knöpfen ab. Sichtprüfung: `menueansicht-einfuehrung-einkauf`,
+  `-einkauf-zu`, `-teilen`, `-uhrzeiten`, `-planen`.
+- **Genauer als im Plan:** Sie erscheint nur, wo Teilen und der Ablauf beide dastehen. Am eigenen Menü fehlt der
+  Ablauf, wenn kein Gang ein Rezept hat oder die Rolle keine Menüs bearbeitet (Lesen, Kommentieren); dort geschieht
+  dasselbe wie am fremden: nichts, und sie wartet auf das nächste Menü. Sonst fehlte der letzte Schritt, der das Ende
+  ansagt.
 - **Testen am eigenen Handy:** „Intro erneut anzeigen“, dann ein eigenes Menü öffnen, am besten eines ohne
   Uhrzeiten: Nur dort stehen alle vier Stellen.
 - **Hier nicht prüfbar:** iPhone und Safari; seine eingerichteten Symbole.
@@ -528,6 +539,31 @@ sie sieht, bleiben, wie sie sind.
   Liste als Inspirationssammlung; wer nichts anlegen darf, hat dort keine zur Wahl). Sichtprüfung:
   `kueche-einfuehrung-plus`. Anders als im Plan ist nichts.
 - **Testen am eigenen Handy:** „Intro erneut anzeigen“, dann die Küche öffnen.
+
+**Ablaufplan 7: Filter mit langem Drücken lösen, im Kochbuch (zur Freigabe vorgelegt am 01.01.2027).**
+Sein Wunsch vom selben Tag („Entschieden“ oben). Heute endet die Einführung des Kochbuchs in der offenen Suche, das
+Kochbuch bleibt gefiltert. Langes Drücken gibt es in der App schon: im Kochbuch und in jeder geöffneten Liste.
+
+- **Beginn und wer sie sieht:** unverändert.
+- **Schritte 1 bis 6:** unverändert (sortieren, Kachel wischen, Liste wählen, neues Rezept, Suche öffnen, Filter
+  antippen).
+- **Schritt 7, neu, die Suche schließen:** Im Rahmen steht die freie Fläche über der Suche. Satz: „Tippe neben die
+  Suche, und sie schließt sich. Der Filter bleibt.“ Echt: Die Suche schließt sich, das Kochbuch zeigt die gefilterten
+  Rezepte. Ein Kreuz hat die Suche nicht.
+- **Schritt 8, neu, der Such-Knopf:** Satz: „Halte das Suchsymbol kurz gedrückt, und alle Filter sind wieder weg.“
+  Echt: Das Kochbuch zeigt wieder alle Rezepte. Ein kurzer Tipp bewirkt in diesem Schritt nichts, sonst ginge die
+  Suche wieder auf.
+- **Ende:** nach dem Loslassen, im ungefilterten Kochbuch.
+- **Was es nach sich zieht:** acht statt sechs Schritte, damit die längste Einführung der App. Dafür räumt sie hinter
+  sich auf. Zwei neue Sätze in drei Sprachen, einrichtbar (R6). Die Mechanik lernt eine dritte Geste, das Halten. Wer
+  die Einführung des Kochbuchs schon gesehen hat, sieht die Schritte erst nach „Intro erneut anzeigen“ (R8, R9).
+- **Zur Entscheidung:**
+  1. So, oder nur ein Satz mehr am Such-Knopf (Schritt 5), ohne neue Schritte: „… Hältst du es gedrückt, sind alle
+     Filter wieder weg.“ Kürzer, aber das Mitglied probiert es nicht aus.
+  2. Langes Drücken löst heute nicht alles: Sind in der Suche „Rezepte“ oder „Tutorials“ abgeschaltet, bleiben sie
+     abgeschaltet, und der Knopf zeigt weiter „Filter aktiv“ (`setzeZurueck` in `src/app/useKochbuchFilter.js`;
+     ebenso „Filter zurücksetzen“ am Rechner). Vorschlag: mit beheben, sonst stimmt der Satz „alle Filter“ nicht.
+- **Hier nicht prüfbar:** iPhone und Safari, vor allem, ob Safari beim Halten ein eigenes Menü aufklappt.
 
 **Ablaufplan 2: Einführung am Menü mit seinen Bildschirmfotos (freigegeben und gebaut am 01.01.2027).**
 Plan 1 vom selben Tag (ein Schritt auf dem Eintrag, die Bilder nur als Wissen für den Satz) hat er nicht freigegeben:
@@ -738,6 +774,17 @@ Inspirationssammlung wie immer. Rolle „Bearbeiten“ am iPhone SE auf Deutsch,
 liegt um das Plus, die Karte steht ganz im Bild und nicht über ihm. Ohne Inspirationssammlung und in der Rolle „Lesen“
 gibt es kein Plus und keinen Schritt, es bleiben zwei. Am Bild: alle drei Schritte, hell und dunkel.
 
+**Geprüft an der Menüansicht** (Ablaufplan 4, 01.01.2027, ebenso, mit den Emulatoren): 186 Prüfungen, alle bestanden.
+In der Rolle „Bearbeiten“ am iPhone 13 die ganze Einführung: Tipps neben die Stelle (Favorit, Teilen, Ablauf, im
+Fenster „Einkaufsliste erstellen“) bewirken nichts; das Fenster der Portionen öffnet sich und schließt über das Kreuz,
+eine Liste entsteht nicht; nach Teilen, Uhrzeiten und Ablauf ist nichts offen, und das Menü in der Datenbank ist
+Zeichen für Zeichen wie vorher. Danach gilt sie als gesehen, kommt nicht wieder, und „Uhrzeiten festlegen“ öffnet sein
+Blatt wie immer. Mit Uhrzeit und Freigabe-Link vier Schritte, mit Plan der Satz zu „Ablauf ansehen“. Am fremden Menü
+und in der Rolle „Lesen“ erscheint nichts und gilt nichts als gesehen; am eigenen danach beginnt sie. Privates Menü am
+iPhone SE auf Deutsch, Englisch und Französisch: Rahmen um die Stelle, Karte ganz im Bild und nicht darüber. Am Bild
+angesehen: alle Schritte hell, zwei auch dunkel. Nicht gegangen ist der direkte Übergang von der Festtafel in die
+Einführung am eigenen Menü: Die Festtafel hob in der Probe das fremde Menü hervor.
+
 **Vorher und nachher** (31.12.2026, `scripts/screenshots/run.sh`, Handy hell, Handy dunkel, Desktop hell): `kochbuch`,
 `kochbuch-karte-aufgedeckt`, `startseite`, `kochatelier-stapel`, `festtafel`, `chefkoch` und `chefkoch-zeitleiste`
 sind Bildpunkt für Bildpunkt gleich wie vor den Einführungen (Commit `cb9845e`): Ohne Einführung sehen die Seiten
@@ -762,7 +809,7 @@ wenig dazu (der Header meldet, ob das Menü offen ist, und `Hauptapp.js` fragt d
 von Schritt und die Fotos laden erst mit der Einführung. Mit den Einführungen der Rezeptansicht (01.01.2027) sind es
 350,2 kB, 1,8 kB unter der Grenze: Am Start kam dazu, wann die Rezeptansicht offen dasteht, welches Rezept oder Menü
 geöffnet ist und was die Einführung sich je Öffnen merkt (`Hauptapp.js`, `useSeitenEinfuehrung.js`, `folgen.js`);
-Schritte und Sätze laden erst mit der Einführung. Die Schritte aus den Ablaufplänen 5 und 6 ändern daran nichts (350,2 kB).
+Schritte und Sätze laden erst mit der Einführung. Die Schritte aus den Ablaufplänen 4 bis 6 ändern daran nichts (350,2 kB).
 Vergleichbar mit der Grenze ist nur
 ein Build mit den Platzhaltern der CI (`.github/workflows/ci.yml`, Schritt „Build“): Ohne sie fällt er 0,6 kB
 kleiner aus. So kam am 01.01.2027 zuerst die falsche Zahl 349,0 kB in diesen Tracker und in die Nachricht des
@@ -828,6 +875,9 @@ nicht öffnet. Das prüft der Eigentümer im Testmodus.
   an „Teilen“ oder mit dem Kreuz der Bewertung. Das Schloss kommt erst am nächsten eigenen Rezept, das nicht alle
   sehen, wenn die beiden anderen Folgen gelaufen sind; wer nie ein solches Rezept hat, sieht die Folge nie. Aus dem
   Ablauf eines Menüs geöffnet, bekommt ein Rezept keine Einführung.
+- Menüansicht: Die Einführung der Festtafel endet mit dem Öffnen eines Menüs; ist es ein eigenes, beginnt danach sofort
+  diese. Sie ändert nichts am Menü: Echt ist nur das Fenster der Portionen, Teilen, Uhrzeiten und Ablauf lösen nichts
+  aus. Wer nie ein eigenes Menü öffnet, sieht sie nie.
 - „Überspringen“ steht auf jeder Karte. Ein Tipp knapp daneben löst es auch aus (im Versuch 9 px darunter): Der
   Browser zieht einen Finger-Tipp auf den nächsten Knopf. Wer danebentippt, kann eine Einführung also ungewollt
   beenden; sie gilt dann als gesehen.
@@ -947,6 +997,9 @@ entdeckt. Hier nicht aufnehmbar: Kurzbefehl einrichten, App auf den Home-Bildsch
     seinem eingerichteten Symbol.
 24. **Plus an „Meine Kochideen“ in der Küche abnehmen** (Ablaufplan 6, gebaut am 01.01.2027): nach „Intro erneut
     anzeigen“ die Küche am eigenen iPhone durchgehen. Hier nicht prüfbar sind Safari und sein eingerichtetes Symbol.
+25. **Einführung der Menüansicht abnehmen** (Ablaufplan 4, gebaut am 01.01.2027): nach „Intro erneut anzeigen“ ein
+    eigenes Menü ohne Uhrzeiten öffnen. Hier nicht prüfbar sind Safari und seine eingerichteten Symbole.
+26. **Ablaufplan 7 freigeben** (Kochbuch, langes Drücken löst den Filter).
 
 ## Nebenbefunde
 
