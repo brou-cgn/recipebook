@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useRef } from 'react';
 import { useTexte } from '../../contexts/SpracheContext';
 import useButtonIcons from '../../hooks/useButtonIcons';
 import useListenName from '../../hooks/useListenName';
@@ -7,12 +7,14 @@ import allgemeinTexte from '../../i18n/texte/allgemein';
 import rezeptformularTexte from '../../i18n/texte/rezeptformular';
 import { zeigeHinweis } from '../../utils/hinweis';
 import { fileToBase64 } from '../../utils/imageUtils';
-import DateiKnopf from '../DateiKnopf';
+import Button from '../Button';
 import KnopfSymbol from '../icons/KnopfSymbol';
 import useKiLimit from './useKiLimit';
 
 /**
  * Über einem neuen Rezept: private Liste wählen und Rezepte importieren. Beim Prüfen eines Imports steht hier nur die Liste.
+ * Die Import-Knöpfe tragen Symbol und Text und eine eigene Farbe (`.toolbar-importe` in Button.css), damit man sie vor dem
+ * Abtippen sieht (Entscheidung des Eigentümers, 01.01.2027).
  *
  * @param {object} props
  * @param {boolean} props.importe - gibt es Knöpfe zum Importieren? Welche, sagen die Rechte
@@ -27,13 +29,20 @@ export default function Werkzeugleiste({ importe, currentUser, privateLists, lis
   const tAllgemein = useTexte(allgemeinTexte);
   const listenName = useListenName();
   const { icon } = useButtonIcons();
+  const fotoRef = useRef(null);
   const webimport = importe && currentUser?.webimport;
   const fotoscan = importe && currentUser?.fotoscan;
   const csvImport = importe && currentUser?.recipeImport;
   const { limit, erreicht } = useKiLimit(currentUser, Boolean(webimport || fotoscan));
 
+  // Ein Symbol kann auch ein Zeichen sein: Vorgelesen wird nur der Text daneben
+  const symbol = (schluessel) => (
+    <span className="toolbar-importe-symbol" aria-hidden="true"><KnopfSymbol icon={icon(schluessel)} className="button-icon-img" /></span>
+  );
+
   const scanne = async (e) => {
     const dateien = Array.from(e.target.files || []);
+    e.target.value = ''; // Dieselbe Datei lässt sich dann noch einmal wählen
     if (dateien.length === 0) return;
     try {
       onImport({ art: 'scan', bilder: await Promise.all(dateien.map((datei) => fileToBase64(datei))) });
@@ -56,41 +65,41 @@ export default function Werkzeugleiste({ importe, currentUser, privateLists, lis
       {(webimport || fotoscan || csvImport) && (
         <div className="toolbar-importe">
           {webimport && (
-            <button
-              type="button"
-              className="webimport-button-header"
+            <Button
+              icon={symbol('webImport')}
               onClick={() => onImport({ art: 'web' })}
               title={erreicht ? t('limitImport', { limit }) : t('webImportTitel')}
-              aria-label={t('webimport')}
               disabled={erreicht}
             >
-              <KnopfSymbol icon={icon('webImport')} alt={t('webimport')} className="button-icon-img" />
-            </button>
+              {t('webimport')}
+            </Button>
           )}
           {fotoscan && (
-            <DateiKnopf
-              className="ocr-scan-button-header"
-              label={t('scanTitel')}
-              title={erreicht ? t('limitScan', { limit }) : t('scanTitel')}
-              id="ocrImageUpload"
-              accept="image/jpeg,image/jpg,image/png"
-              multiple
-              onChange={scanne}
-              disabled={erreicht}
-            >
-              <KnopfSymbol icon={icon('scanImage')} alt={t('scan')} className="button-icon-img" />
-            </DateiKnopf>
+            <>
+              <Button
+                icon={symbol('scanImage')}
+                onClick={() => fotoRef.current?.click()}
+                title={erreicht ? t('limitScan', { limit }) : t('scanTitel')}
+                disabled={erreicht}
+              >
+                {t('fotoscan')}
+              </Button>
+              <input
+                ref={fotoRef}
+                type="file"
+                id="ocrImageUpload"
+                accept="image/jpeg,image/jpg,image/png"
+                multiple
+                onChange={scanne}
+                disabled={erreicht}
+                style={{ display: 'none' }}
+              />
+            </>
           )}
           {csvImport && (
-            <button
-              type="button"
-              className="import-button-header"
-              onClick={() => onImport({ art: 'csv' })}
-              title={t('importTitel')}
-              aria-label={t('rezeptImportieren')}
-            >
-              <KnopfSymbol icon={icon('importRecipe')} alt={t('import')} className="button-icon-img" />
-            </button>
+            <Button icon={symbol('importRecipe')} onClick={() => onImport({ art: 'csv' })} title={t('importTitel')}>
+              {t('import')}
+            </Button>
           )}
         </div>
       )}

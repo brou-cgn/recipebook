@@ -221,7 +221,8 @@ erzwungen — wo das gilt, steht die Datei dabei.
   `src/components/RowIconButton.js`, sein neutrales Gegenstück: gleiche Form, grau statt rot. Öffnet ein
   Symbol die Dateiauswahl: `src/components/DateiKnopf.js`, nie ein `<label>` (mit Tab nicht erreichbar). Im
   Event-Bereich ist der Haupt-Knopf grün (Token in `Button.css`), die Wichtel-Teilnehmerseite behält
-  ihre Gestaltung. Auf dem Handy (bis 768 px) ist der Haupt-Knopf so breit wie sein Platz; eine Reihe,
+  ihre Gestaltung. Die Import-Knöpfe über einem neuen Rezept (`.toolbar-importe`) sind Neben-Knöpfe in Petrol mit Symbol und
+  Text (Entscheidung vom 01.01.2027); `--color-import` gehört nur ihnen. Auf dem Handy (bis 768 px) ist der Haupt-Knopf so breit wie sein Platz; eine Reihe,
   in der das nicht passt (Eingabezeile), stellt ihn lokal zurück. Neben-Knöpfe direkt auf dem grauen
   Seitenhintergrund statt in einer Karte sind weiß mit Rand: den Container in die Liste in `Button.css`
   aufnehmen. Vorgabe: Designvorschlag https://claude.ai/artifact/6rhAdarajgh9jkVg2HJ5zk (Tech-Check A8).

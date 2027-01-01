@@ -87,6 +87,13 @@
   --color-button-secondary-border: var(--color-button-secondary-page-border);
 }
 
+/* Rezepte importieren (Webimport, Fotoscan, Import über einem neuen Rezept): eigene Farbe, damit die Knöpfe auffallen */
+.toolbar-importe {
+  --color-button-secondary-bg: var(--color-import);
+  --color-button-secondary-hover: var(--color-import-hover);
+  --color-button-secondary-text: var(--color-on-import);
+}
+
 /* Im Event-Bereich trägt der Haupt-Knopf die Modulfarbe (wie der Fokusrahmen in focusRing.css) */
 .events-page-container,
 .events-form,
