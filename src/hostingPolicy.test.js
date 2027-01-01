@@ -3,6 +3,7 @@
  * Liest die Konfigurationsdateien direkt, damit ein späterer Eingriff
  * (Sourcemaps an, Sitemap zurück, Manifest ohne maskable Icon oder mit Hochformat-Sperre) die CI rot macht.
  */
+const crypto = require('crypto');
 const fs = require('fs');
 const path = require('path');
 
@@ -71,6 +72,33 @@ describe('Hosting', () => {
         'Content-Security-Policy',
       ])
     );
+  });
+
+  // Im Beobachtungsmodus blockiert sie nichts, die App meldet Verstöße (src/utils/fehlerMeldung.js). Scharf ist sie erst unter dem
+  // Schlüssel Content-Security-Policy.
+  describe('Content-Security-Policy im Beobachtungsmodus (M5)', () => {
+    const [{ source, headers: [{ value }] }] = firebase.hosting.headers
+      .filter(({ headers }) => headers.some(({ key }) => key === 'Content-Security-Policy-Report-Only'));
+    const regeln = Object.fromEntries(value.split('; ').map((regel) => regel.split(' ')).map(([name, ...werte]) => [name, werte]));
+
+    // Der Worker für Push-Nachrichten lädt Firebase von www.gstatic.com. Scharf geschaltet fiele er mit der Regel aus.
+    test('gilt überall außer für den Worker der Push-Nachrichten', () => {
+      expect(source).toBe('!/firebase-messaging-sw.js');
+      expect(read('public/firebase-messaging-sw.js')).toMatch(/importScripts\('https:\/\/www\.gstatic\.com/);
+    });
+
+    test('erlaubt genau die beiden Skripte in index.html; wer dort eines ändert, trägt den neuen Hash in firebase.json ein', () => {
+      const skripte = [...read('index.html').matchAll(/<script(?![^>]*\ssrc=)[^>]*>([\s\S]*?)<\/script>/g)];
+      const hashes = skripte.map(([, inhalt]) => `'sha256-${crypto.createHash('sha256').update(inhalt).digest('base64')}'`);
+      expect(hashes).toHaveLength(2);
+      expect(regeln['script-src']).toEqual(["'self'", ...hashes]);
+    });
+
+    test('lässt sonst nur eigene Inhalte und einzeln genannte Hosts zu', () => {
+      expect(regeln['default-src']).toEqual(["'self'"]);
+      expect(regeln['object-src']).toEqual(["'none'"]);
+      expect(value).not.toMatch(/unsafe-eval|\*|http:/);
+    });
   });
 
   test('robots.txt sperrt alles, keine Sitemap, keine Demo-Seiten', () => {

@@ -12,6 +12,7 @@ const ARTEN = Object.freeze({
   zugriff: 'Daten nicht lesbar',
   skript: 'Fehler im Programm',
   versprechen: 'Fehler im Hintergrund',
+  richtlinie: 'Verstoß gegen Sicherheitsregel',
   [SONSTIGE]: 'Sonstiger Fehler',
 });
 

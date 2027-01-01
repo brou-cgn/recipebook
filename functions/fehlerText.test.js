@@ -20,6 +20,10 @@ test('was die Browser aus dem Programm zitieren, bleibt lesbar', () => {
     'recipeSwipeFlags: failed-precondition',
     'TypeError: t.removeEventListener is not a function',
     'NetworkError: net::ERR_NETWORK_CHANGED',
+    // Verstöße gegen die Content-Security-Policy, aus src/utils/fehlerMeldung.js
+    'img-src www.chefkoch.de',
+    'connect-src firestore.googleapis.com',
+    'script-src-elem inline',
   ].map((text) => [text, text]));
 });
 

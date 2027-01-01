@@ -196,6 +196,9 @@ erzwungen — wo das gilt, steht die Datei dabei.
   `aboFehler('<Sammlung>', …)` (`src/utils/aboFehler.js`, geprüft durch `aboFehler.test.js`). Eine neue Ansicht gehört in `ANSICHTEN`
   (`functions/shared/fehlerListen.js`). In den Text eines geworfenen Fehlers gehören keine Namen, Titel oder Eingaben: Was
   `functions/shared/fehlerText.js` stehen lässt, wird gespeichert.
+- **Content-Security-Policy** (Tech-Check M5): Lädt die App etwas von einem neuen fremden Host, gehört der in die Richtlinie in
+  `firebase.json`; ein geändertes Skript in `index.html` braucht dort seinen neuen Hash (`src/hostingPolicy.test.js`). Noch blockiert sie
+  nichts, siehe `docs/architecture/security.md`.
 - **Ungespeicherte Eingaben** (Tech-Check P73): Rezept- und Menüformular schließen ohne Rückfrage. Was darin stand, holt
   „Rückgängig“ 6 Sekunden lang zurück; startet die App mittendrin neu, steht es wieder im Formular (`src/app/useUngespeicherteEingaben.js`,
   auf dem Gerät höchstens 24 Stunden und nur bis zum Abmelden: `src/utils/eingabenSpeicher.js`). Dafür meldet ein Formular über
