@@ -121,7 +121,8 @@ ihn übermittelt hat; nachprüfen lässt er sich von hier aus nicht.
   Seite ebenfalls einen Schritt im bestehenden Video für den Klick auf das + im Kochideenkarussell“. Zur Stelle dort im
   Auswahl-Dialog: „Als erster Schritt, so bauen“; zum Satz: „„… für deine Inspirationssammlung““.
   Am selben Tag, während die Menüansicht entstand: „Ergänze noch, dass Longpress auf den Suchfilterbutton in
-  Rezeptdetailansicht den Filter auflöst“. In der Rezeptansicht gibt es keinen solchen Knopf (Deutung unten).
+  Rezeptdetailansicht den Filter auflöst“. In der Rezeptansicht gibt es keinen solchen Knopf (Deutung unten). Den
+  Ablaufplan 7 dazu hat er am selben Tag im Auswahl-Dialog freigegeben: „Zwei Schritte, so bauen“.
 - **Heißt**: Ein Video erklärt genau eine Seite der App und nur das, was dort zu sehen und zu tun ist. Es führt
   nicht über mehrere Seiten (kein Weg „vom Rezept in den Kochmodus“), und es ist kurz. Für das Kochbuch hat er die
   vier Punkte selbst genannt; sie sind der Inhalt von `kochbuch`. Nennt er für eine Seite nur einen Punkt (im Menü
@@ -168,7 +169,7 @@ ihn übermittelt hat; nachprüfen lässt er sich von hier aus nicht.
   - „Suchfilterbutton in Rezeptdetailansicht“: gelesen als der Such-Knopf der Rezeptübersicht (Kochbuch). Nur dort und
     in einer geöffneten Liste gibt es ihn, und langes Drücken setzt dort schon heute die Filter zurück
     (`RecipeList.js`). „Ergänze noch, dass“ ist deshalb gelesen als: Die Einführung des Kochbuchs soll es erklären.
-    Wie, steht im Tracker, „Ablaufplan 7“.
+    Danach gefragt, hat er das mit Ablaufplan 7 bestätigt (01.01.2027).
   - „Links-Swipe“: In der App wischt man die Kachel nach rechts, das Symbol erscheint dann links (`RecipeCard.js`).
     Das Video zeigt, was die App tut, und die Einblendung sagt „nach rechts“.
   - Das Hinzufügen selbst zeigt `kochbuch` nicht, nur den Wisch und das Symbol: Die Wahl der Liste ist ein
@@ -184,7 +185,8 @@ ihn übermittelt hat; nachprüfen lässt er sich von hier aus nicht.
   Folgen in `src/components/einfuehrung/rezeptansicht.js`; die Menüansicht ebenso nach Ablaufplan 4 (`menueansicht.js`),
   auf sein „Baue jetzt das Onboarding-Video für die Menüdetailansicht“ (01.01.2027).
   Der Knopf zum Anlegen in Kochbuch und Festtafel: `kochbuch.js` und `festtafel.js` im selben Ordner, gebaut am
-  01.01.2027 nach Ablaufplan 5.
+  01.01.2027 nach Ablaufplan 5. Die Suche schließen und den Filter mit langem Drücken lösen: `kochbuch.js`, am selben
+  Tag nach Ablaufplan 7.
 - **Prüfen**: Jede Einblendung nennt etwas, das auf dieser einen Seite liegt. Die Seite wechselt höchstens mit dem
   letzten Handgriff. Der Lauf nennt die Länge und warnt über 30 Sekunden.
 

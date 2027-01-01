@@ -9,6 +9,27 @@
   animation: mso-overlay-fade-in 0.25s ease-out both;
 }
 
+/* Die Suche des Kochbuchs: oben die freie Fläche, darunter das Feld mit Treffern und Filtern. Der Abstand nach unten (padding-bottom)
+   kommt aus dem Code und hält es über der Tastatur. */
+.mobile-search-overlay--gestapelt {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+}
+
+.mobile-search-overlay--gestapelt > .mobile-search-panel {
+  position: relative;
+  flex: none;
+}
+
+/* Die Rundung ist nur für den Rahmen der Einführung da, sie nimmt ihn auf */
+.mobile-search-frei {
+  flex: 1 1 0;
+  min-height: 0;
+  margin-top: env(safe-area-inset-top, 0px);
+  border-radius: var(--radius-2xl);
+}
+
 @keyframes mso-overlay-fade-in {
   from { opacity: 0; }
   to { opacity: 1; }

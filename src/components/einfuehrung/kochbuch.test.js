@@ -26,22 +26,23 @@ afterEach(() => {
 });
 
 describe('welche Schritte es für jemanden gibt', () => {
+  const SUCHE = ['kochbuchSuche', 'kochbuchFilter', 'kochbuchSucheZu', 'kochbuchFilterLoesen'];
   const texte = (kontext) => kochbuchSchritte(kontext).map((s) => s.text);
 
-  test('alle sechs in der Reihenfolge, die der Eigentümer freigegeben hat', () => {
+  test('alle acht in der Reihenfolge, die der Eigentümer freigegeben hat', () => {
     expect(texte(ALLES)).toEqual([
-      'kochbuchSortieren', 'kochbuchWischen', 'kochbuchListe', 'kochbuchNeuesRezept', 'kochbuchSuche', 'kochbuchFilter',
+      'kochbuchSortieren', 'kochbuchWischen', 'kochbuchListe', 'kochbuchNeuesRezept', ...SUCHE,
     ]);
   });
 
   test('ohne die Funktion „Sortier-Karussell“ für die Rolle fehlt das Sortieren', () => {
     expect(texte({ ...ALLES, currentUser: { role: 'edit', sortCarousel: false } })).toEqual([
-      'kochbuchWischen', 'kochbuchListe', 'kochbuchNeuesRezept', 'kochbuchSuche', 'kochbuchFilter',
+      'kochbuchWischen', 'kochbuchListe', 'kochbuchNeuesRezept', ...SUCHE,
     ]);
   });
 
   test('ohne eigene Liste gibt es unter der Kachel nichts aufzudecken', () => {
-    expect(texte({ ...ALLES, listen: [] })).toEqual(['kochbuchSortieren', 'kochbuchNeuesRezept', 'kochbuchSuche', 'kochbuchFilter']);
+    expect(texte({ ...ALLES, listen: [] })).toEqual(['kochbuchSortieren', 'kochbuchNeuesRezept', ...SUCHE]);
   });
 
   test.each(['read', 'comment'])('wer kein Rezept anlegen darf (%s), hat den Knopf nicht und bekommt den Schritt nicht', (role) => {
@@ -198,5 +199,44 @@ describe('Filter', () => {
     expect(erledigt(pille)).toBe(false);
     pille.setAttribute('aria-pressed', 'true');
     expect(erledigt(pille)).toBe(true);
+  });
+});
+
+describe('Suche schließen', () => {
+  const suche = (gewaehlt, hoehe = 240) => seite(`<div class="mobile-search-overlay" aria-modal="true">
+    <div data-einfuehrung="suche-daneben" data-oben="0" data-unten="${hoehe}"></div>
+    <button data-kulinarik="Italienische Küche" aria-pressed="${gewaehlt}"></button>
+  </div>`);
+
+  test('hebt die freie Fläche über der Suche hervor; der Tipp dort schließt sie', () => {
+    suche(true);
+    const s = schritt('kochbuchSucheZu');
+    expect(s.ziel()).toBe(document.querySelector('[data-einfuehrung="suche-daneben"]'));
+    expect(document.querySelector('.mobile-search-overlay').matches(s.fenster)).toBe(true);
+    expect(s.ereignis).toBe('click');
+  });
+
+  test('ohne gesetzten Filter entfällt sie: Der Satz sagt, dass er bleibt', () => {
+    suche(false);
+    expect(schritt('kochbuchSucheZu').ziel()).toBeNull();
+  });
+
+  test('ebenso, wenn die Tastatur über der Suche kaum etwas frei lässt', () => {
+    suche(true, 30);
+    expect(schritt('kochbuchSucheZu').ziel()).toBeNull();
+  });
+});
+
+describe('Filter lösen', () => {
+  test('hebt den Such-Knopf hervor, solange ein Filter gilt; langes Drücken, erledigt, sobald keiner mehr gilt', () => {
+    seite('<button data-einfuehrung="suche" class="filter-button has-active-filters"></button>');
+    const { ziel, geste, erledigt } = schritt('kochbuchFilterLoesen');
+    const knopf = document.querySelector('button');
+    expect(geste).toBe('halten');
+    expect(ziel()).toBe(knopf);
+    expect(erledigt(knopf)).toBe(false);
+    knopf.classList.remove('has-active-filters');
+    expect(erledigt(knopf)).toBe(true);
+    expect(ziel()).toBeNull();
   });
 });

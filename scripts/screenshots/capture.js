@@ -483,7 +483,7 @@ async function mitAtelier(page, run) {
 // Liste. Die Suche bietet eine Kulinarik nur an, wenn sie in den Listen der App steht und ein Rezept sie trägt: Die
 // Spaghetti sind hier „Italienische Küche“ (eine Vorgabe der App) statt „Italienisch“. Jeder Bildschirm geht die
 // Schritte bis zu seinem eigenen; danach ist alles wieder wie in seed.js.
-const EINFUEHRUNG_SCHRITTE = ['sortieren', 'wischen', 'liste', 'neu', 'suche', 'filter'];
+const EINFUEHRUNG_SCHRITTE = ['sortieren', 'wischen', 'liste', 'neu', 'suche', 'filter', 'suche-zu', 'filter-loesen'];
 const EINFUEHRUNG_FRISCH = ['rezept-shakshuka', 'rezept-spargel', 'rezept-aglio-olio'];
 const EINFUEHRUNG_ITALIENISCH = 'rezept-aglio-olio';
 // Alle Seiten mit einer Einführung (src/components/einfuehrung/seiten.js). Die App beginnt auf der Startseite: Liefe dort
@@ -724,6 +724,8 @@ async function mitEinfuehrung(page, bis, run) {
     () => page.locator('[data-aufgedeckt] .recipe-card-list-reveal-select').selectOption({ label: 'Familienrezepte' }, { force: true }),
     () => page.locator('[data-einfuehrung="neues-rezept"]').click(),
     () => page.locator('[data-einfuehrung="suche"]').click(),
+    () => page.locator('.mobile-search-overlay [data-zum-dialog][data-kulinarik]').click(),
+    () => page.locator('[data-einfuehrung="suche-daneben"]').click(),
   ];
   try {
     await nurEinfuehrungVon('kochbuch');
@@ -1112,7 +1114,8 @@ const SCREENS = [
   },
   // Einführung des Kochbuchs, Schritt für Schritt (Onboarding in der App, 31.12.2026): Der Rest der Seite ist
   // abgedunkelt und unscharf, die Stelle scharf im Rahmen, die Karte mit dem Satz steht daneben. Sortier-Pille,
-  // Kachel mit Wisch-Hinweis, freigelegtes Symbol, Such-Knopf, Filter-Pille im Suchfenster
+  // Kachel mit Wisch-Hinweis, freigelegtes Symbol, Such-Knopf, Filter-Pille im Suchfenster, freie Fläche über der Suche,
+  // Such-Knopf mit gesetztem Filter und dem Punkt, der langes Drücken zeigt
   ...EINFUEHRUNG_SCHRITTE.map((schritt) => ({
     name: `kochbuch-einfuehrung-${schritt}`,
     variants: ['handy-hell', 'handy-dunkel'],

@@ -1,5 +1,5 @@
 import { fireEvent } from '@testing-library/react';
-import sperreSeite, { STUMM } from './sperre';
+import sperreSeite, { NUR_GEHALTEN, STUMM } from './sperre';
 
 let stelle;
 let daneben;
@@ -14,7 +14,7 @@ beforeEach(() => {
   daneben = document.getElementById('daneben');
   gehoert = [];
   for (const element of [stelle, daneben]) {
-    for (const art of ['touchstart', 'touchmove', 'touchend', 'pointerdown', 'mousedown', 'click', 'keydown', 'wheel', 'contextmenu']) hoere(element, art);
+    for (const art of ['touchstart', 'touchmove', 'touchend', 'touchcancel', 'pointerdown', 'mousedown', 'click', 'keydown', 'wheel', 'contextmenu']) hoere(element, art);
   }
   oeffne = sperreSeite((ereignis) => stelle.contains(ereignis.target));
 });
@@ -101,6 +101,39 @@ describe('stumm: Die Seite sieht das Ereignis nicht, der Browser behält es', ()
     expect(fireEvent.touchStart(daneben, { touches: [{ clientX: 10, clientY: 10 }] })).toBe(false);
     expect(fireEvent.mouseDown(daneben)).toBe(false);
     expect(gehoert).toEqual([]);
+  });
+});
+
+describe('nur gehalten: Die Berührung kommt an, zählt aber nicht als Tipp', () => {
+  beforeEach(() => {
+    jest.useFakeTimers();
+    oeffne();
+    oeffne = sperreSeite((ereignis) => (stelle.contains(ereignis.target) ? NUR_GEHALTEN : false));
+  });
+  afterEach(() => jest.useRealTimers());
+
+  const druecke = (ms) => {
+    expect(fireEvent.touchStart(stelle, { touches: [{ clientX: 10, clientY: 10 }] })).toBe(true);
+    jest.advanceTimersByTime(ms);
+    return fireEvent.touchEnd(stelle, { touches: [] });
+  };
+
+  test('lange gedrückt sieht die Seite Anfang und Ende', () => {
+    druecke(700);
+    expect(gehoert).toEqual(['touchstart@stelle', 'touchend@stelle']);
+  });
+
+  test('ein kurzer Tipp endet für sie mit einem Abbruch, und der Browser macht keinen Klick daraus', () => {
+    expect(druecke(150)).toBe(false);
+    expect(gehoert).toEqual(['touchstart@stelle', 'touchcancel@stelle']);
+  });
+
+  test('bewegt sich der Finger dabei, scrollt nichts, und das Halten gilt weiter', () => {
+    fireEvent.touchStart(stelle, { touches: [{ clientX: 10, clientY: 10 }] });
+    expect(fireEvent.touchMove(stelle, { touches: [{ clientX: 14, clientY: 30 }] })).toBe(false);
+    jest.advanceTimersByTime(700);
+    fireEvent.touchEnd(stelle, { touches: [] });
+    expect(gehoert).toEqual(['touchstart@stelle', 'touchend@stelle']);
   });
 });
 

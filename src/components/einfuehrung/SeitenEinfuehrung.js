@@ -7,7 +7,7 @@ import { useSprache, useTexte } from '../../contexts/SpracheContext';
 import { formatiereZahl } from '../../i18n/format';
 import { fuelleText } from '../../i18n/texte';
 import einfuehrungTexte from '../../i18n/texte/einfuehrung';
-import sperreSeite, { STUMM } from './sperre';
+import sperreSeite, { NUR_GEHALTEN, STUMM } from './sperre';
 
 // Abstand des Rahmens zur hervorgehobenen Stelle
 const RAND = 8;
@@ -23,7 +23,8 @@ const FENSTER_ALLE_MS = 150;
 const KARTE_ABSTAND = 16;
 // Abstand des Rahmens zur Stelle in einem Bildschirmfoto: Dort ist alles kleiner als auf der Seite
 const RAND_IM_BILD = 6;
-// Was nur ein Tipp auslöst: Bei einem Schritt zum Wischen kommt es nicht an, sonst öffnete ein Tipp auf die Kachel das Rezept
+// Was nur ein Tipp auslöst: Bei einem Schritt zum Wischen oder Halten kommt es nicht an, sonst öffnete ein Tipp auf die Kachel das
+// Rezept. Auch das Menü nicht, das manche Browser beim Halten aufklappen
 const NUR_TIPP = new Set(['click', 'dblclick', 'auxclick', 'contextmenu', 'keydown']);
 // Was einem Klick vorausgeht. Bei einem Tipp, der nur zählt, sieht die Seite auch davon nichts: Ein Knopf, der auf langes Drücken
 // hört (components/RunderKnopf.js), löste sonst trotzdem aus. Der Browser behält die Ereignisse und macht den Klick daraus
@@ -146,7 +147,8 @@ function lageImBild({ breite, hoehe, stelle }) {
  *   schließt); der Rahmen blendet dann gleich aus.
  * - `verlaesst`: Der Handgriff führt von der Seite weg oder öffnet ein Fenster über ihr (nur mit `ereignis`). Mit ihm ist die
  *   Einführung zu Ende, sofort: Die Seite, auf der sie weiterginge, steht danach nicht mehr da. Nur als letzter Schritt sinnvoll.
- * - `geste`: 'tippen' (Standard) oder 'wischen'. Beim Wischen zeigt ein Punkt die Bewegung, und ein Tipp löst nichts aus.
+ * - `geste`: 'tippen' (Standard), 'wischen' oder 'halten' (langes Drücken). Bei beiden zeigt ein Punkt, was der Finger tut, und ein
+ *   kurzer Tipp löst nichts aus.
  *   `richtung` des Punkts: 'rechts' (Standard), 'links' oder 'hoch'.
  * - `bedienbar(ziel)`: das Element, das die Berührung bekommt, wenn es nicht das hervorgehobene ist (ein Symbol unter einer Auswahl).
  * - `bis(ziel)`: ein zweites Element, bis zu dem der Rahmen reicht, oder null. Es zeigt, was der Handgriff davor geöffnet hat (die
@@ -420,7 +422,8 @@ export default function SeitenEinfuehrung({ schritte: anfangs, eigeneTexte, onEn
         if (ereignis.type === 'click') lauf.current.kam = true;
         return VOR_DEM_KLICK.has(ereignis.type) ? STUMM : false;
       }
-      return !(geste === 'wischen' && NUR_TIPP.has(ereignis.type));
+      if (geste === 'halten' && ereignis.type === 'touchstart') return NUR_GEHALTEN;
+      return geste === 'tippen' || !NUR_TIPP.has(ereignis.type);
     });
   }, [zeigt, karteRef]);
 

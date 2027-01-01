@@ -25,7 +25,7 @@ test('je Seite ihre Schritte, je Schritt ein Feld je Sprache; im leeren Feld ste
   expect(within(erster).getByLabelText('Deutsch')).toHaveAttribute('placeholder', 'Tippe auf „{name}“, um das Kochbuch neu zu sortieren.');
   expect(within(erster).getByLabelText('Englisch')).toHaveAttribute('placeholder', 'Tap “{name}” to sort the cookbook differently.');
   expect(within(erster).getByLabelText('Französisch')).toHaveAttribute('lang', 'fr');
-  expect(seite('Kochbuch')).toHaveTextContent('6 Schritte');
+  expect(seite('Kochbuch')).toHaveTextContent('8 Schritte');
   expect(seite('Kochbuch')).not.toHaveTextContent('geändert');
 });
 
@@ -33,7 +33,7 @@ test('ein eigener Satz steht im Feld, und die Seite sagt, wie viele Schritte ge�
   render(<EinfuehrungTexte texte={{ kochbuchSuche: { de: 'Hier findest du jedes Rezept.' }, kochbuchFilter: { en: '  ' } }} onChange={() => {}} />);
 
   expect(within(schritt('Kochbuch', 5)).getByLabelText('Deutsch')).toHaveValue('Hier findest du jedes Rezept.');
-  expect(seite('Kochbuch')).toHaveTextContent('6 Schritte, 1 geändert');
+  expect(seite('Kochbuch')).toHaveTextContent('8 Schritte, 1 geändert');
   // Die Vorgabe steht nicht mehr im Feld; darunter bleibt lesbar, was der Schritt ohne eigenen Satz sagt
   expect(schritt('Kochbuch', 5)).toHaveTextContent('Vorgabe: Tippe auf das Such-Symbol, um zu suchen und zu filtern.');
   expect(within(seite('Kochbuch')).getAllByText(/^Vorgabe:/)).toHaveLength(1);
