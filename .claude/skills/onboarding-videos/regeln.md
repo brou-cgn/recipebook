@@ -538,6 +538,10 @@ ihn übermittelt hat; nachprüfen lässt er sich von hier aus nicht.
   Schritte sagt in seinem Satz, wohin man wischt und was das bedeutet); zur Karte nach dem Übungs-Wisch: „Dieselbe
   Karte kommt zurück“. Zur Frage, ob auch im Kochbuch der Schritt „Liste wählen“ in der Einführung nichts speichern
   soll: „Auch nicht speichern“ (vorgeschlagen war „So lassen“).
+  Ablaufplan 10 dazu hat er am 01.01.2027 im Auswahl-Dialog freigegeben: zum Kochbuch „Auswahl öffnet, nichts
+  gespeichert“ (nicht gewählt: „Tipp zählt nur“); zur Frage, ob auch der Schritt „Favorit“ an der Rezeptansicht
+  nichts mehr speichern soll: „Tipp zählt nur“ (nicht gewählt: „So lassen“). Den Favoriten hatte er am selben Tag
+  mit Ablaufplan 3 als echten Tipp freigegeben; das gilt seither nicht mehr.
 - **Heißt**:
   - Öffnet ein Knopf ein Fenster der App, öffnet es sich in der Einführung wirklich. Der nächste Schritt zeigt das
     Fenster: Es steht hell und scharf im Rahmen, und der Satz steht darüber oder darunter, nicht darauf. Antippen
@@ -590,16 +594,19 @@ ihn übermittelt hat; nachprüfen lässt er sich von hier aus nicht.
     nach einem Wisch in eine andere kommt die Karte zurück, und der Schritt bleibt stehen. Die zurückkehrende Karte
     blendet kurz ein (0,25 s), damit man sieht, dass sie wieder da ist. Ob ein Wisch eine Übung ist, steht fest,
     sobald der Finger aufsetzt: Wer mitten im Wisch „Überspringen“ antippt, stimmt mit diesem Wisch nicht ab.
-  - Zum Kochbuch (01.01.2027): Auch dort soll die Einführung nichts speichern; die Wahl der Liste legt das Rezept
-    bisher wirklich hinein. Wie der Schritt dann aussieht, steht im Ablaufplan 10 (Tracker), der ihm seit dem
-    01.01.2027 zur Freigabe vorliegt; ohne seine Freigabe ändert sich am Kochbuch nichts.
+  - Zum Kochbuch (01.01.2027): Auch dort soll die Einführung nichts speichern; die Wahl der Liste legte das Rezept
+    bis dahin wirklich hinein. Nach Ablaufplan 10 (Tracker) ist der Schritt eine Übung: Die Auswahl des Handys
+    öffnet sich wie immer, das Mitglied wählt eine Liste, das Rezept landet in keiner.
+  - Zum Favoriten (01.01.2027): Der Tipp zählt nur, wie an den Nachbarknöpfen; der Stern leuchtet in der Einführung
+    nicht auf.
   - Daraus gelesen, von ihm nicht so allgemein gesagt: Eine Einführung hinterlässt am Konto und an geteilten Daten
-    nichts, was das Mitglied nicht wollte (eine Stimme, ein Rezept in einer Liste). Gesagt hat er es zu diesen
-    beiden Stellen. Wo eine Einführung sonst noch wirklich speichert (der Favorit am Rezept), steht im Ablaufplan 10
-    als Frage an ihn.
-  - Echt bleibt, was auf der Seite bleibt und sich mit einem Tipp zurücknehmen lässt (Favorit, Portionen), und der
-    letzte Handgriff einer Folge, der woandershin führt (der Kochmodus am Ende der ersten Folge des Rezepts). Das
-    stand so in den freigegebenen Plänen.
+    nichts, was das Mitglied nicht wollte (eine Stimme, ein Rezept in einer Liste, ein Favorit). Gesagt hat er es
+    zu diesen drei Stellen, jedes Mal gefragt. Eine weitere Stelle, an der ein Handgriff einer Einführung am Konto
+    etwas hinterlässt, hat Claude nicht gefunden (nicht bis ins Letzte nachgeprüft); was ein Knopf nebenbei
+    schreibt, ist nicht gemeint (die Einkaufsliste und ihre Umrechnungen, Tech-Check A25).
+  - Echt bleibt, was nur die Ansicht ändert und sich mit einem Tipp zurücknehmen lässt (Portionen, sortieren,
+    filtern), und der letzte Handgriff einer Folge, der woandershin führt (der Kochmodus am Ende der ersten Folge
+    des Rezepts). Das stand so in den freigegebenen Plänen; der Favorit gehörte bis zum 01.01.2027 dazu.
   - Der Satz eines Schritts, dessen Tipp nur zählt, sagt das: Er endet mit „Tippe darauf, und es geht weiter.“, im
     letzten Schritt mit „Tippe darauf, und die Einführung ist zu Ende.“
   - Ist ein solcher Schritt je nach Rolle oder Rezept einmal der letzte und einmal nicht, hat er für beide Fälle

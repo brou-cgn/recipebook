@@ -56,10 +56,11 @@ mergen“. Am iPhone abgenommen ist das nicht (Frage 33). Am selben Tag kam sein
 Wische nichts speichern, es sollen drei sein, je Richtung einer, und besser erklärt. Ablaufplan 9 dazu hat er am
 selben Tag freigegeben („Vor dem Wisch, so bauen“, „Dieselbe Karte kommt zurück“, Frage 34), und er ist gebaut und
 geprüft: Abschnitt „Einführung in der App“, „Ablaufplan 9“ („Gebaut“, „Anders als im Plan“) und „Geprüft am
-Kochatelier“. Stand: auf dem Branch `claude/youthful-babbage-2ubqjl`, noch kein Pull Request (Frage 37). Am iPhone
+Kochatelier“. Stand: PR #4112 vom 01.01.2027, geöffnet auf sein „Ja, öffnen und mergen“ vom selben Tag (Frage 37). Am iPhone
 abgenommen ist es nicht (Frage 36). Im selben Dialog hat er zum Kochbuch gewählt: „Auch nicht speichern“ (die Wahl
-der Liste soll in der Einführung kein Rezept in eine Liste legen). Ablaufplan 10 dazu liegt ihm seit dem 01.01.2027
-zur Freigabe vor (Frage 35); gebaut ist davon nichts.
+der Liste soll in der Einführung kein Rezept in eine Liste legen). Ablaufplan 10 dazu hat er am 01.01.2027
+freigegeben („Auswahl öffnet, nichts gespeichert“; am Favoriten der Rezeptansicht „Tipp zählt nur“, Frage 35).
+Gebaut ist davon in PR #4112 nichts; Kochbuch und Favorit bekommen einen eigenen Pull Request.
 Daneben stehen Technik und Skill für aufgenommene Filme, es gibt zwei, Kochbuch und Kochmodus, beide nicht
 abgenommen; ob sie weiterlaufen, ist offen, Frage 9).
 
@@ -757,7 +758,7 @@ des Kochateliers; außerhalb speichert jeder Wisch wie bisher. Gelesen am Code (
     Karte mit dem Satz, und ein Wisch, der auf ihr beginnt, bewegt nichts. Das ist auch am Handy so: Gewischt wird
     über dem Satz, dort zeigt es der Punkt.
 
-**Ablaufplan 10: „Liste wählen“ im Kochbuch als Übung (zur Freigabe vorgelegt am 01.01.2027).**
+**Ablaufplan 10: „Liste wählen“ im Kochbuch als Übung, der Favorit zählt nur (freigegeben am 01.01.2027).**
 Seine Antwort vom 01.01.2027 im Auswahl-Dialog zu Ablaufplan 9, auf die Frage, ob auch im Kochbuch die Wahl der
 Liste in der Einführung nichts speichern soll: „Auch nicht speichern“ (`regeln.md`, R12). Gelesen am Code
 (`src/components/RecipeCard.js`, `src/components/einfuehrung/kochbuch.js`). Gebaut ist nichts.
@@ -799,6 +800,10 @@ Liste in der Einführung nichts speichern soll: „Auch nicht speichern“ (`reg
     in der Einführung. Das steht seit dem 01.01.2027 als Befund A25 im Tech-Check („Als Befund eintragen“).
 - **Hier nicht prüfbar:** die Auswahl des Handys am iPhone. Sie gehört dem Handy und liegt über der Einführung; ob
   sie nach der Wahl sauber schließt und der nächste Schritt gleich dasteht, zeigt nur sein Durchgang.
+- **Entschieden** (01.01.2027, im Auswahl-Dialog):
+  1. Zum Kochbuch: „Auswahl öffnet, nichts gespeichert“ (Weg A). Nicht gewählt: „Tipp zählt nur“, „Erst ändern“.
+  2. Zum Favoriten an der Rezeptansicht: „Tipp zählt nur“. Nicht gewählt: „So lassen“. Damit gilt seine Freigabe
+     aus Ablaufplan 3 (der Favorit als echter Tipp) nicht mehr.
 
 **Ablaufplan 2: Einführung am Menü mit seinen Bildschirmfotos (freigegeben und gebaut am 01.01.2027).**
 Plan 1 vom selben Tag (ein Schritt auf dem Eintrag, die Bilder nur als Wissen für den Satz) hat er nicht freigegeben:
@@ -1674,13 +1679,13 @@ kämen dann aus dem Fahrplan.
     im Auswahl-Dialog: „Vor dem Wisch, so bauen“; „Dieselbe Karte kommt zurück“; zum Kochbuch „Auch nicht
     speichern“. Gebaut am selben Tag.
 35. **Ablaufplan 10 freigeben** (Kochbuch: Die Wahl der Liste legt in der Einführung kein Rezept in eine Liste;
-    dazu die Frage, ob auch der Favorit an der Rezeptansicht nichts speichern soll). Vorgelegt am 01.01.2027 als
-    Auswahlfrage; er folgt aus seiner Antwort „Auch nicht speichern“ vom selben Tag. Offen.
+    dazu die Frage, ob auch der Favorit an der Rezeptansicht nichts speichern soll). Beantwortet am 01.01.2027 im
+    Auswahl-Dialog: zum Kochbuch „Auswahl öffnet, nichts gespeichert“; zum Favoriten „Tipp zählt nur“.
 36. **Übungs-Wische im Kochatelier abnehmen** (Ablaufplan 9, gebaut am 01.01.2027): nach „Intro erneut anzeigen“
     das Atelier öffnen und die drei Wische gehen; danach in „Meine Auswahl“ nachsehen, dass dort nichts steht. Was
     beim Bauen dazukam, steht dort („Anders als im Plan“). Erst nach Merge und Deploy am Handy zu sehen.
-37. **Pull Request für die Übungs-Wische?** Gefragt am 01.01.2027 als Auswahlfrage, empfohlen: öffnen und mergen.
-    Offen. Bis dahin liegt der Bau nur auf dem Branch `claude/youthful-babbage-2ubqjl`.
+37. **Pull Request für die Übungs-Wische?** Beantwortet am 01.01.2027 im Auswahl-Dialog: „Ja, öffnen und mergen“.
+    PR #4112 vom selben Tag.
 
 ## Nebenbefunde
 

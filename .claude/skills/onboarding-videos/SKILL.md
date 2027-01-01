@@ -198,8 +198,10 @@ Alles unter `src/components/einfuehrung/`, wo kein anderer Ordner dasteht.
 
 Für jede Stelle steht im Plan, was ihr Tipp in der Einführung tut. Es gibt vier Arten:
 
-- **Echt**: was auf der Seite bleibt und sich mit einem Tipp zurücknehmen lässt (Favorit, Portionen, sortieren,
-  filtern), und der letzte Handgriff einer Folge, der woandershin führt (der Kochmodus, eine Kachel).
+- **Echt**: was nur die Ansicht ändert und sich mit einem Tipp zurücknehmen lässt (Portionen, sortieren, filtern),
+  und der letzte Handgriff einer Folge, der woandershin führt (der Kochmodus, eine Kachel). Was am Konto oder an
+  geteilten Daten hängen bliebe, ist nicht echt: Am 01.01.2027 hat er dreimal so entschieden (die Stimme im
+  Atelier, das Rezept in einer Liste, der Favorit), zweimal gegen den Vorschlag, es echt zu lassen.
 - **Das Fenster öffnet sich echt**: Der Knopf öffnet sein Fenster wirklich, der nächste Schritt zeigt es und
   schließt es über sein Kreuz; gespeichert wird dort nichts. Das sind zwei Schritte für eine Stelle. Den zweiten
   baust du mit `schliesstFenster` (`fenster.js`), nie von Hand: Nur so steht jedes Fenster gleich da, hell und
@@ -212,7 +214,8 @@ Für jede Stelle steht im Plan, was ihr Tipp in der Einführung tut. Es gibt vie
 - **Eine Übung** (`uebung`): Der Handgriff läuft wie immer, die Seite speichert aber nichts. So die drei Wische im
   Kochatelier (01.01.2027: „Im Atelier sollen die Swipes das Ergebnis nicht speichern“): Die Karte fliegt hinaus
   und liegt danach wieder oben. Das ist die Art für einen Handgriff, den man üben muss, um ihn zu verstehen, und
-  dessen Ergebnis am Konto oder an geteilten Daten hängen bliebe (eine Stimme, ein Rezept in einer Liste). Der Satz
+  dessen Ergebnis am Konto oder an geteilten Daten hängen bliebe (eine Stimme, ein Rezept in einer Liste; ein
+  einfacher Knopf wie der Favorit braucht keine Übung, dort zählt der Tipp nur). Der Satz
   sagt, dass nichts gespeichert wird, und was der Handgriff sonst bedeutet. Nicht zu speichern ist Sache der Seite:
   Sie fragt beim Beginn des Handgriffs `istUebung` und meldet mit `meldeUebung`, was geübt wurde
   (`src/components/einfuehrung/uebung.js`; Vorbild `src/components/kochatelier/Stapel.js`).
@@ -290,8 +293,8 @@ An der laufenden App im Handyformat gegen die Emulatoren, nicht am Film.
 
 ### Abgeben
 
-- Bilder der Schritte. Dazu in wenigen Zeilen, welche Handgriffe wirklich etwas ändern (ein Favorit am Rezept, ein
-  Rezept in einer Liste), welche nur üben, und was nicht geprüft ist (iPhone, Safari).
+- Bilder der Schritte. Dazu in wenigen Zeilen, welche Handgriffe wirklich etwas ändern, welche nur üben oder nur
+  zählen, und was nicht geprüft ist (iPhone, Safari).
 - **Der Eigentümer prüft am eigenen Handy.** Damit eine Einführung dabei wiederkommt, tippt er (oder ein
   Moderator) in den persönlichen Daten auf „Intro erneut anzeigen“ (R9): Sein Konto vergisst, was es gesehen hat,
   und jede Einführung erscheint beim nächsten Öffnen ihrer Seite noch einmal. Sag es ihm bei der Abgabe dazu, und
