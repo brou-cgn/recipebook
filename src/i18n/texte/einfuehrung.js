@@ -52,7 +52,11 @@ export default {
     // Chefkoch & mehr (chefkoch.js)
     chefkochZeitleiste: 'Tippe auf „{name}“: Die Zeitleiste zeigt deine Rezepte und Menüs.',
     chefkochZu: 'Das ist deine Zeitleiste. Tippe wieder auf „{name}“, und sie schließt sich.',
+    chefkochKuechenstars: '„{name}“ zeigt, welche deiner Rezepte zuletzt am häufigsten aufgerufen wurden. Tippe darauf, und es geht weiter.',
+    chefkochMiseEnPlace: 'Unter „{name}“ liegen deine Listen: Dort legst du neue an und teilst sie mit anderen. Tippe darauf, und es geht weiter.',
     chefkochProfil: 'Tippe auf dein Profil: Dort stehen deine persönlichen Daten und Einstellungen.',
+    // Chefkoch & mehr, nur mit der Kachel „Mein Netzwerk“ (Folge `chefkoch-netzwerk`)
+    chefkochNetzwerk: 'Unter „{name}“ siehst du, wem du folgst und wer dir folgt, und beantwortest Anfragen. Tippe darauf, und die Einführung ist zu Ende.',
     // Menü oben rechts (menue.js): „Kurzbefehl installieren“, mit Bildschirmfotos der Einrichtung
     menueKurzbefehl: 'Mit „{name}“ schickst du Rezepte aus anderen Apps ins Kochbuch. Tippe darauf und sieh dir erst an, was dann kommt.',
     menueSeite: 'Zuerst öffnet sich diese Seite. Tippe dort auf „Kurzbefehl erhalten“.',
@@ -114,7 +118,10 @@ export default {
     atelierFilter: 'Tap the filter: there you switch lists and pick dish categories.',
     chefkochZeitleiste: 'Tap “{name}”: the timeline shows your recipes and menus.',
     chefkochZu: 'This is your timeline. Tap “{name}” again to close it.',
+    chefkochKuechenstars: '“{name}” shows which of your recipes have been viewed most lately. Tap it and we move on.',
+    chefkochMiseEnPlace: '“{name}” holds your lists: there you create new ones and share them with others. Tap it and we move on.',
     chefkochProfil: 'Tap your profile: that is where your personal details and settings are.',
+    chefkochNetzwerk: 'Under “{name}” you see who you follow and who follows you, and answer requests. Tap it and the introduction is over.',
     menueKurzbefehl: 'With “{name}” you send recipes from other apps to the cookbook. Tap it and first see what comes next.',
     menueSeite: 'First this page opens. Tap the blue button there.',
     menueSeiteBild: 'Screenshot: the page of the shortcut “Rezept hinzufügen” with a blue button to get the shortcut',
@@ -171,7 +178,10 @@ export default {
     atelierFilter: `Touche le filtre${NBSP}: tu y changes de liste et choisis des catégories de plats.`,
     chefkochZeitleiste: `Touche «${NBSP}{name}${NBSP}»${NBSP}: la chronologie montre tes recettes et tes menus.`,
     chefkochZu: `Voici ta chronologie. Touche encore «${NBSP}{name}${NBSP}» pour la refermer.`,
+    chefkochKuechenstars: `«${NBSP}{name}${NBSP}» montre lesquelles de tes recettes ont été le plus consultées dernièrement. Touche la vignette, et on continue.`,
+    chefkochMiseEnPlace: `Sous «${NBSP}{name}${NBSP}» se trouvent tes listes${NBSP}: tu y en crées de nouvelles et les partages avec d’autres. Touche la vignette, et on continue.`,
     chefkochProfil: `Touche ton profil${NBSP}: tu y trouves tes données personnelles et tes réglages.`,
+    chefkochNetzwerk: `Sous «${NBSP}{name}${NBSP}», tu vois qui tu suis et qui te suit, et tu réponds aux demandes. Touche la vignette, et l’introduction est terminée.`,
     menueKurzbefehl: `Avec «${NBSP}{name}${NBSP}», tu envoies des recettes d’autres apps dans tes recettes. Touche-le et regarde d’abord ce qui suit.`,
     menueSeite: 'D’abord, cette page s’ouvre. Touches-y le bouton bleu.',
     menueSeiteBild: `Capture d’écran${NBSP}: la page du raccourci «${NBSP}Rezept hinzufügen${NBSP}» avec un bouton bleu pour l’obtenir`,

@@ -31,5 +31,8 @@ test('auch in einer weiteren Folge kommt nicht vor, was die Rolle nicht hat', ()
 
 test('alle Schritte einer Seite: die ihrer Folgen in der Reihenfolge, in der sie laufen (folgen.js)', () => {
   expect(texte(alleSchritte('kueche'))).toEqual(['erste', 'zweite', 'zweiteMitFunktion', 'dritte']);
-  expect(texte(alleSchritte('chefkoch'))).toEqual(['chefkochZeitleiste', 'chefkochZu', 'chefkochProfil']);
+  // folgen.js nennt hier nur für die Küche weitere Folgen: Von „Chefkoch & mehr“ zählt also nur die der Seite selbst
+  expect(texte(alleSchritte('chefkoch'))).toEqual([
+    'chefkochZeitleiste', 'chefkochZu', 'chefkochKuechenstars', 'chefkochMiseEnPlace', 'chefkochProfil',
+  ]);
 });

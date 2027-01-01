@@ -10,14 +10,26 @@
  * Er bleibt deshalb, wie er ist, und wird nie neu vergeben, auch wenn es die Folge nicht mehr gibt.
  *
  * Die Rezeptansicht hat mehr Stellen, als eine kurze Einführung fasst: Ihre Folgen teilen sie auf, und je geöffnetem Rezept läuft
- * eine (app/useSeitenEinfuehrung.js).
+ * eine (app/useSeitenEinfuehrung.js). „Chefkoch & mehr“ hat eine für „Mein Netzwerk“: Die Kachel hat nur, wem die Funktion
+ * freigeschaltet ist.
  */
-const WEITERE = { rezeptansicht: ['rezeptansicht-danach', 'rezeptansicht-veroeffentlichen'] };
+const WEITERE = {
+  rezeptansicht: ['rezeptansicht-danach', 'rezeptansicht-veroeffentlichen'],
+  chefkoch: ['chefkoch-netzwerk'],
+};
+
+/**
+ * Folgen, die an einer Berechtigung der Rolle hängen (regeln.md R8): Wer die Funktion nicht hat, für den steht die Folge nicht an.
+ * Sie gilt dann auch nach „Überspringen“ nicht als gesehen und kommt, sobald er die Funktion hat.
+ */
+const BRAUCHT = { 'chefkoch-netzwerk': 'follow' };
 
 /**
  * @param {string} seite - Schlüssel aus seiten.js
+ * @param {?object} [currentUser] - mit den Rechten seiner Rolle; ohne ihn alle Folgen der Seite (Einstellungen, Sichtprüfung)
  * @returns {string[]} die Namen ihrer Folgen
  */
-export default function folgenVon(seite) {
-  return [seite, ...(WEITERE[seite] || [])];
+export default function folgenVon(seite, currentUser = null) {
+  const alle = [seite, ...(WEITERE[seite] || [])];
+  return currentUser ? alle.filter((folge) => !BRAUCHT[folge] || Boolean(currentUser[BRAUCHT[folge]])) : alle;
 }

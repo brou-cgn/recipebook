@@ -16,3 +16,19 @@ test('kein Name kommt zweimal vor, und alle passen in die Liste am Profil (höch
   expect(new Set(namen).size).toBe(namen.length);
   expect(namen.length).toBeLessThanOrEqual(50);
 });
+
+describe('eine Folge, die an einer Berechtigung hängt (regeln.md R8)', () => {
+  test('steht nur an, wenn die Rolle die Funktion hat', () => {
+    expect(folgenVon('chefkoch', { follow: true })).toEqual(['chefkoch', 'chefkoch-netzwerk']);
+    expect(folgenVon('chefkoch', { follow: false })).toEqual(['chefkoch']);
+    expect(folgenVon('chefkoch', {})).toEqual(['chefkoch']);
+  });
+
+  test('ohne Mitglied zählen alle Folgen der Seite: Einstellungen und Sichtprüfung kennen jede', () => {
+    expect(folgenVon('chefkoch')).toEqual(['chefkoch', 'chefkoch-netzwerk']);
+  });
+
+  test('die übrigen Folgen hängen an keiner Berechtigung', () => {
+    expect(folgenVon('rezeptansicht', {})).toEqual(folgenVon('rezeptansicht'));
+  });
+});

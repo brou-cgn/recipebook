@@ -123,6 +123,20 @@ describe('kam zu einer Seite eine Funktion dazu, hat sie eine weitere Folge (reg
     expect(merkeEinfuehrungGesehen).toHaveBeenCalledWith('u1', ['kochbuch', 'kochbuch-neu']);
   });
 
+  test('eine Folge, deren Funktion die Rolle nicht hat, steht nicht an: Auch „Überspringen“ macht sie nicht gesehen', () => {
+    // folgen.js lässt sie für dieses Mitglied aus; bekommt die Rolle die Funktion, steht sie an
+    folgenVon.mockImplementation((seite, nutzer) => (seite === 'kochbuch' && nutzer.hatFunktion ? ['kochbuch', 'kochbuch-neu'] : [seite]));
+    const { result, rerender } = starte();
+    expect(folgenVon).toHaveBeenCalledWith('kochbuch', MITGLIED);
+
+    act(() => result.current.beende('uebersprungen'));
+    expect(aendereNutzer).toHaveBeenCalledWith({ einfuehrungenGesehen: ['kochbuch'] });
+    expect(merkeEinfuehrungGesehen).toHaveBeenCalledWith('u1', ['kochbuch']);
+
+    rerender(lage({ currentUser: { ...KENNT_DIE_SEITE, hatFunktion: true } }));
+    expect(result.current).toMatchObject({ seite: 'kochbuch', folge: 'kochbuch-neu' });
+  });
+
   test('fand eine Folge keine ihrer Stellen, ist die nächste dran; gesehen ist die erste damit nicht, auch nicht nach „Überspringen“', () => {
     const { result } = starte();
     act(() => result.current.beende('leer'));
