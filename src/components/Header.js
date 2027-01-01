@@ -29,7 +29,7 @@ const ImportProgressDialog = lazy(() => import('./ImportProgressDialog'));
 
 const APP_NAME = 'brouBook';
 
-const RECIPE_IMPORT_SHORTCUT_URL = 'https://www.icloud.com/shortcuts/7825443f6ad640ccb3a626869ca501b9';
+const RECIPE_IMPORT_SHORTCUT_URL = 'https://www.icloud.com/shortcuts/9b53d9e1e35949acbe987d0ddf184956';
 
 /**
  * Detects iPhone/iPad/Mac, the only platforms with a Shortcuts app that can
