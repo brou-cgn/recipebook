@@ -522,11 +522,14 @@ async function warteAufSchritt(page, nummer, gesamt) {
   ).waitFor();
   await pause(page, 500);
 }
-/** Ein Wisch mit dem Finger über die hervorgehobene Stelle, von ihrer Mitte aus */
-async function wischeStelle(page, dx, dy = 0) {
+/**
+ * Ein Wisch mit dem Finger über die hervorgehobene Stelle, von ihrer Mitte aus. `von`: wo der Finger aufsetzt, als Anteil ihrer
+ * Höhe. Füllt die Stelle den Bildschirm (der Stapel im Atelier), liegt in ihrer Mitte die Karte mit dem Satz.
+ */
+async function wischeStelle(page, dx, dy = 0, von = 0.5) {
   const box = await page.locator('[data-zum-dialog]').first().boundingBox();
   const x = box.x + box.width / 2;
-  const y = box.y + box.height / 2;
+  const y = box.y + box.height * von;
   const cdp = await page.context().newCDPSession(page);
   const touch = (type, punkte) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: punkte });
   await touch('touchStart', [{ x, y }]);
@@ -567,20 +570,19 @@ const SEITEN_EINFUEHRUNGEN = {
       (page) => page.locator('[data-einfuehrung="festtafel-neu"]').click(),
     ],
   },
-  // Über den Reiter der unteren Leiste: Er öffnet das Atelier sofort, eine Einführung davor gibt es nicht mehr (regeln.md R7). Der
-  // Wisch nach rechts parkt die oberste Karte wirklich, sie steht danach in „Meine Auswahl“.
+  // Über den Reiter der unteren Leiste: Er öffnet das Atelier sofort, eine Einführung davor gibt es nicht mehr (regeln.md R7). Die
+  // drei Wische sind eine Übung (regeln.md R12): Es wird nicht abgestimmt, dieselbe Karte liegt danach wieder oben, und „Meine
+  // Auswahl“ ist leer.
   atelier: {
     oeffne: (page) => page.locator('.bottom-navigation__tab[data-nav-key="atelier"]').click(),
-    schritte: ['stapel', 'auswahl', 'zurueck', 'filter'],
+    schritte: ['parken', 'archivieren', 'kochen', 'auswahl', 'zurueck', 'filter'],
     weiter: [
-      (page) => wischeStelle(page, 160),
+      (page) => wischeStelle(page, 160, 0, 0.25),
+      (page) => wischeStelle(page, -160, 0, 0.25),
+      (page) => wischeStelle(page, 0, -160, 0.25),
       (page) => page.locator('[data-einfuehrung="atelier-auswahl"]').click(),
       (page) => page.locator('[data-einfuehrung="atelier-auswahl"]').click(),
     ],
-    danach: async () => {
-      const uid = await accountUid();
-      for (const id of ['rezept-aglio-olio', 'rezept-thai-curry']) await deleteDoc(`recipeSwipeFlags/${uid}_inspiration_${id}`);
-    },
   },
   // Die Tipps auf „Meine Küchenstars“ und „Meine Mise en Place“ zählen nur, die Seite bleibt stehen (regeln.md R12). Den letzten
   // Tipp macht kein Bildschirm: Er öffnete die persönlichen Daten.

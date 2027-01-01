@@ -538,6 +538,10 @@ ihn übermittelt hat; nachprüfen lässt er sich von hier aus nicht.
   Schritte sagt in seinem Satz, wohin man wischt und was das bedeutet); zur Karte nach dem Übungs-Wisch: „Dieselbe
   Karte kommt zurück“. Zur Frage, ob auch im Kochbuch der Schritt „Liste wählen“ in der Einführung nichts speichern
   soll: „Auch nicht speichern“ (vorgeschlagen war „So lassen“).
+  Ablaufplan 10 dazu hat er am 01.01.2027 im Auswahl-Dialog freigegeben: zum Kochbuch „Auswahl öffnet, nichts
+  gespeichert“ (nicht gewählt: „Tipp zählt nur“); zur Frage, ob auch der Schritt „Favorit“ an der Rezeptansicht
+  nichts mehr speichern soll: „Tipp zählt nur“ (nicht gewählt: „So lassen“). Den Favoriten hatte er am selben Tag
+  mit Ablaufplan 3 als echten Tipp freigegeben; das gilt seither nicht mehr.
 - **Heißt**:
   - Öffnet ein Knopf ein Fenster der App, öffnet es sich in der Einführung wirklich. Der nächste Schritt zeigt das
     Fenster: Es steht hell und scharf im Rahmen, und der Satz steht darüber oder darunter, nicht darauf. Antippen
@@ -547,6 +551,9 @@ ihn übermittelt hat; nachprüfen lässt er sich von hier aus nicht.
   - Die Karte mit dem Satz hat eine Kopfzeile: links „Schritt x von y“, rechts „Überspringen“.
   - Am Schloss, an „Ablauf planen“, an „Uhrzeiten festlegen“, an Teilen und am runden Knopf zählt der Tipp nur: Er
     kommt bei der Seite nicht an, es öffnet sich nichts, und der Satz erklärt den Knopf.
+  - Im Kochatelier ist der Wisch in der Einführung eine Übung: drei Schritte, je Richtung einer, und jeder Satz
+    sagt vor dem Wisch, was die Richtung bedeutet. Die Karte fliegt hinaus wie immer, dann liegt dieselbe Karte
+    wieder oben. Gespeichert wird nichts, und der erste Satz sagt das („Zum Üben, gespeichert wird nichts.“).
 - **Deutung**:
   - Zum Fenster (01.01.2027): Gesagt hat er es zu drei Fenstern der Rezeptansicht. Gelesen ist es für jedes Fenster,
     das eine Einführung öffnet, also auch für die Einkaufsliste am Menü.
@@ -581,17 +588,25 @@ ihn übermittelt hat; nachprüfen lässt er sich von hier aus nicht.
     Außerhalb der Einführung speichert jeder Wisch wie bisher. In der Einführung ist der Wisch eine Übung: Die Karte
     bewegt sich wie immer, gespeichert wird nichts (keine Stimme, nichts in „Meine Auswahl“, kein Kandidat, nichts für
     die anderen Mitglieder der Liste). Drei Schritte, je Richtung einer, und jeder Satz sagt, was diese Richtung
-    bedeutet. Wie genau, steht im Ablaufplan 9 (Tracker), den er am 01.01.2027 freigegeben hat.
-  - Zum Kochbuch (01.01.2027): Auch dort soll die Einführung nichts speichern; die Wahl der Liste legt das Rezept
-    bisher wirklich hinein. Wie der Schritt dann aussieht, steht im Ablaufplan 10 (Tracker); ohne seine Freigabe
-    ändert sich am Kochbuch nichts.
+    bedeutet. Wie genau, steht im Ablaufplan 9 (Tracker), den er am 01.01.2027 freigegeben hat; gebaut am selben
+    Tag.
+  - Von Claude beim Bauen gewählt, von ihm nicht bestätigt: Es zählt nur die Richtung, die der Schritt verlangt;
+    nach einem Wisch in eine andere kommt die Karte zurück, und der Schritt bleibt stehen. Die zurückkehrende Karte
+    blendet kurz ein (0,25 s), damit man sieht, dass sie wieder da ist. Ob ein Wisch eine Übung ist, steht fest,
+    sobald der Finger aufsetzt: Wer mitten im Wisch „Überspringen“ antippt, stimmt mit diesem Wisch nicht ab.
+  - Zum Kochbuch (01.01.2027): Auch dort soll die Einführung nichts speichern; die Wahl der Liste legte das Rezept
+    bis dahin wirklich hinein. Nach Ablaufplan 10 (Tracker) ist der Schritt eine Übung: Die Auswahl des Handys
+    öffnet sich wie immer, das Mitglied wählt eine Liste, das Rezept landet in keiner.
+  - Zum Favoriten (01.01.2027): Der Tipp zählt nur, wie an den Nachbarknöpfen; der Stern leuchtet in der Einführung
+    nicht auf.
   - Daraus gelesen, von ihm nicht so allgemein gesagt: Eine Einführung hinterlässt am Konto und an geteilten Daten
-    nichts, was das Mitglied nicht wollte (eine Stimme, ein Rezept in einer Liste). Gesagt hat er es zu diesen
-    beiden Stellen. Wo eine Einführung sonst noch wirklich speichert (der Favorit am Rezept), steht im Ablaufplan 10
-    als Frage an ihn.
-  - Echt bleibt, was auf der Seite bleibt und sich mit einem Tipp zurücknehmen lässt (Favorit, Portionen), und der
-    letzte Handgriff einer Folge, der woandershin führt (der Kochmodus am Ende der ersten Folge des Rezepts). Das
-    stand so in den freigegebenen Plänen.
+    nichts, was das Mitglied nicht wollte (eine Stimme, ein Rezept in einer Liste, ein Favorit). Gesagt hat er es
+    zu diesen drei Stellen, jedes Mal gefragt. Eine weitere Stelle, an der ein Handgriff einer Einführung am Konto
+    etwas hinterlässt, hat Claude nicht gefunden (nicht bis ins Letzte nachgeprüft); was ein Knopf nebenbei
+    schreibt, ist nicht gemeint (die Einkaufsliste und ihre Umrechnungen, Tech-Check A25).
+  - Echt bleibt, was nur die Ansicht ändert und sich mit einem Tipp zurücknehmen lässt (Portionen, sortieren,
+    filtern), und der letzte Handgriff einer Folge, der woandershin führt (der Kochmodus am Ende der ersten Folge
+    des Rezepts). Das stand so in den freigegebenen Plänen; der Favorit gehörte bis zum 01.01.2027 dazu.
   - Der Satz eines Schritts, dessen Tipp nur zählt, sagt das: Er endet mit „Tippe darauf, und es geht weiter.“, im
     letzten Schritt mit „Tippe darauf, und die Einführung ist zu Ende.“
   - Ist ein solcher Schritt je nach Rolle oder Rezept einmal der letzte und einmal nicht, hat er für beide Fälle
@@ -624,11 +639,23 @@ ihn übermittelt hat; nachprüfen lässt er sich von hier aus nicht.
   entscheidet `verfolge` (`data-lage`). Dass die Mitte von Kochtagebuch und Bewertung dann nachgibt, statt die Knöpfe
   aus dem Fenster zu schieben, steht in `src/components/CookDateModal.css` und `RatingModal.css`, dort nur unter
   `[data-einfuehrung-platz]`: Ohne das Attribut gilt nichts davon.
+  Die Übung (seit dem 01.01.2027, Kochatelier): Ein Schritt mit `uebung` lässt die Einführung an seiner Stelle
+  `data-einfuehrung-uebung` setzen, nur solange er dran ist und die Einführung nicht hinter einem Fenster
+  zurücktritt. Die Seite fragt beim Beginn des Handgriffs, ob er eine Übung ist (`istUebung`), speichert dann nicht
+  und meldet, was geübt wurde (`meldeUebung`); der Schritt wartet auf diese Meldung (`ereignis: GEUEBT`, `trifft`).
+  Beides steht in `src/components/einfuehrung/uebung.js`, die Seite im Atelier ist
+  `src/components/kochatelier/Stapel.js`, die Schritte `atelier.js` (`uebt`). Ein weiterer Handgriff, der in einer
+  Einführung nichts speichern soll, nutzt dasselbe; die Seite entscheidet, was „nicht speichern“ für sie heißt, die
+  Einführung kennt weiter keine Daten.
 - **Prüfen**: In der laufenden App am Handy. Nach einem Tipp, der nur zählt, ist nichts geschehen: kein Fenster,
   kein Formular, kein Link, nichts veröffentlicht, kein Plan am Menü. Ein Fenster öffnet sich, im Fenster lässt sich
   nur das Kreuz antippen, und nach dem Schließen ist nichts gespeichert (kein Kochdatum, keine Bewertung, keine
   Liste). Was ein Knopf schon beim Öffnen tut, tut er auch in der Einführung: Die Einkaufsliste trägt Umrechnungen,
   die ihr fehlen, in die Tabelle der Einstellungen ein.
+  Nach einer Übung ist nichts gespeichert, und das prüft man an den Daten, nicht am Bild: Im Atelier gibt es nach
+  den drei Wischen keine Stimme des Kontos (`recipeSwipeFlags`), „Meine Auswahl“ ist leer, und dieselbe Karte liegt
+  oben. Ein Wisch in die falsche Richtung und ein zu kurzer lassen den Schritt stehen. Nach dem Ende der Einführung
+  und nach „Überspringen“ mitten in der Übung speichert derselbe Wisch wieder, und die nächste Karte rückt nach.
   Am Bild (Bildschirme `…-einkauf-zu` der Rezeptansicht und der Menüansicht, `…-kochtagebuch-zu`, `…-bewerten-zu` der
   Sichtprüfung, hell und dunkel): Das Fenster steht ganz im Bild, hell und scharf, der Ring liegt um das Kreuz, und
   die Karte mit dem Satz steht darunter, nicht darauf. Die Testdaten der Sichtprüfung haben je einen Eintrag; den schweren Fall zeigt nur eine

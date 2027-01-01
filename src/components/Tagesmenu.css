@@ -105,6 +105,24 @@
   cursor: grabbing;
 }
 
+/* Nach einem Übungs-Wisch in der Einführung der Seite liegt dieselbe Karte wieder oben (Stapel.js): Sie blendet ein, statt
+   aufzuspringen. Nur die Deckkraft: Wer sie gleich wieder anfasst, zieht sie ohne Verzögerung */
+.tagesmenu-card--zurueck {
+  animation: tagesmenu-karte-zurueck 0.25s ease-out;
+}
+
+@keyframes tagesmenu-karte-zurueck {
+  from {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tagesmenu-card--zurueck {
+    animation: none;
+  }
+}
+
 /* ---- swipe badge overlays ---------------------------------------- */
 
 .tagesmenu-swipe-badge {
