@@ -11,7 +11,9 @@ des Kochateliers ist seit dem 01.01.2027 entfernt, R7. Seit demselben Tag kann e
 Eine neue Funktion bekommt eine eigene, und wer die Seite kennt, sieht nur sie, R8. Zum Testen setzen Admins und
 Moderatoren in den persönlichen Daten mit „Intro erneut anzeigen“ zurück, was ihr Konto gesehen hat, R9; der Schalter
 „Einführungen immer zeigen“ vom selben Tag ist wieder entfernt. Von einem Schritt zum nächsten blendet eine
-Einführung weich über, R10. Daneben stehen
+Einführung weich über, R10. Seit dem 01.01.2027 beginnt jedes neue Video mit einem Ablaufplan, den der Eigentümer
+freigibt (Skill, „Erst der Ablaufplan, dann bauen“). Der erste liegt ihm vor: eine Einführung am Menü oben rechts,
+die nur „Kurzbefehl installieren“ erklärt; gebaut ist sie nicht, Frage 17. Daneben stehen
 Technik und Skill für aufgenommene Filme, es gibt zwei, Kochbuch und Kochmodus, beide nicht abgenommen; ob sie
 weiterlaufen, ist offen, Frage 9).
 
@@ -50,6 +52,8 @@ Technik, Aufbau eines Drehbuchs und Fallen: `docs/setup/videos.md`.
 | Neue Funktion: eigene Folge (01.01.2027, Eigentümer) | „Folgendes Szenario: ich führe ein neues Feature ein und möchte dazu ein Onboarding-Video bereitstellen. Dann sollen Anwender, die die restlichen Onboarding-Sequenz bereits gesehen haben, nur die neue Sequenz angezeigt bekommen. Anwender die noch kein Onboarding-Video gezeigt bekommen haben, sollen beide Sequenzen nacheinander angezeigt bekommen“. Gelesen: je Seite mehrere Folgen, „gesehen“ je Folge. `regeln.md`, R8; gebaut am 01.01.2027 (Abschnitt „Einführung in der App“, „Folgen je Seite“). |
 | Zum Testen: „Intro erneut anzeigen“ (01.01.2027, Eigentümer) | „Korrektur: das Boolean "Einführungen immer zeigen" soll entfernt werden. Dafür soll ein Button "Intro erneut anzeigen" alle gesehen Flags an den einzelnen Videos zurücksetzen, so dass beim nächsten Öffnen einer Page die Videos wieder alle angezeigt werden.“ Das ändert seinen Wunsch vom Morgen desselben Tages („Um die Onboarding Videos besser testen zu können benötige ich am Anwender eine Einstellung, die bewirkt, dass die Videos nie als bereits gesehen gewertet werden. Diese Einstellung kann für Moderatoren und Admins gerne in den persönlichen Einstellungen erfolgen“), aus dem der Schalter „Einführungen immer zeigen“ geworden war (PR #4099). Gelesen: Der Knopf steht, wo der Schalter stand, für Admins und Moderatoren, und leert die Liste der gesehenen Folgen am eigenen Profil; jede Einführung erscheint danach einmal wieder. `regeln.md`, R9. |
 | Weicher Übergang zwischen den Schritten (01.01.2027, Eigentümer) | „Der Übergang zwischen den einzelnen Schritten eines Videos ist zu hart, hier soll leicht gefadet werden“. Gelesen: Die erledigte Stelle schließt sich, Rahmen und Satz blenden aus und an der nächsten Stelle wieder ein; der abgedunkelte Grund bleibt dabei stehen, und die Einführung wird nicht langsamer. `regeln.md`, R10. |
+| Einführung am Menü: nur „Kurzbefehl installieren“ (01.01.2027, Eigentümer) | „Erstelle als Nächstes eine Anleitung bei Klick auf das 3-Strich Menü, hier soll nur Kurzbefehl installieren erklärt werden“, dazu vier Bildschirmfotos der Einrichtung am iPhone (iCloud-Seite „Kurzbefehl erhalten“, Kurzbefehle-App „Kurzbefehl konfigurieren“, die Frage nach dem Kurzbefehl-Schlüssel, der eingefügte Schlüssel). Gelesen: Das Menü oben rechts bekommt eine eigene Einführung in der App, die beim ersten Öffnen beginnt und nur diesen einen Eintrag erklärt. Ob seine Bilder nur Wissen für den Satz sind oder in der Einführung stehen sollen, entscheidet er am Ablaufplan (Frage 17). `regeln.md`, R3 (erweitert); nicht gebaut. |
+| Erst der Ablaufplan, dann bauen (01.01.2027, Eigentümer) | „Baue immer zuerst einen Ablaufplan für das Video, welchen du dir freigeben lässt.“ Gesagt, als Claude die Einführung am Menü schon vorbereitete, ohne ihm den Ablauf gezeigt zu haben. Gelesen: Vor jedem neuen Video, jeder neuen Einführung oder Folge und vor jeder Änderung an ihrem Ablauf bekommt er den Plan (Beginn, Schritte mit Stelle, Satz und Wirkung, Ende, was zu entscheiden ist); gebaut wird nach seinem Ja. Was den Ablauf nicht berührt (Aussehen, Tempo, ein Fehler), geht wie bisher gleich. Steht im Skill, „Erst der Ablaufplan, dann bauen“. |
 | PRs betreuen und mergen (31.12.2026, Eigentümer) | „Schaue auch immer nach den PRs und merge sie“. Gelesen: Den PR aus dieser Arbeit verfolgt Claude selbst, behebt eine rote CI und mergt bei grüner. Steht im Skill unter „Abschluss der Arbeit“. Ob Claude ohne Auftrag einen neuen PR öffnen darf, hat er damit nicht gesagt. |
 | Kein Ton, echte Icons und Logos (31.12.2026, Eigentümer in einer anderen Sitzung; `AGENTS.md`, PR #4095) | Die Regeln kamen nach `main`, während hier noch mit Sprecherstimme und einem gezeichneten Teilen-Symbol aufgenommen wurde. Umgesetzt am selben Tag: Stimme samt Code entfernt, Takt nach der Lesezeit der Texte, der Lauf lädt den Bestand des echten Projekts und legt ihn in die Emulatoren. Sein Wortlaut, wie die andere Sitzung ihn übermittelt hat, und die Deutung stehen in `regeln.md`. |
 | Skill erprobt (31.12.2026, Claude) | Drei frische Agenten bekamen je einen erfundenen Wunsch (Tempo und Fingerpunkt; fehlende Szene und verdeckter Inhalt; Umkehr von R2). Alle trugen Wortlaut und Deutung getrennt ein, änderten die Regel an Ort und Stelle, versteckten nichts und sagten, was sie nicht prüfen konnten. Alle brauchten aber 33 bis 50 Minuten und bauten mehr als verlangt. Daraufhin ergänzt: im Skill die Tabelle „Wo was liegt“, „Klein halten“ und der Fall ohne Aufnahme; in den Skripten `finger.png`, die Zeiten je Szene, `--nur-schnitt` und die Prüfung eines Knopfs ohne Text. Die erfundenen Wünsche selbst sind verworfen und stehen nirgends. Nach der Ergänzung nicht erneut erprobt. |
@@ -184,6 +188,54 @@ Blende weich ein- und ausblendet oder springen lässt.
 | Kochatelier | Vorschlag von Claude: die oberste Karte des Stapels wischen (die Stimme ist echt); „Meine Auswahl“ öffnen und mit demselben Knopf wieder schließen (nur mit der Funktion „Testmodus Tagesmenü“); den Filter öffnen, das beendet die Einführung. „Zum Tagesmenü“ bleibt außen vor. Die frühere Einführung hinter demselben Testmodus (Willkommen, Kategorien, Wisch-Training) ist seit dem 01.01.2027 entfernt (R7) | gebaut am 31.12.2026, nicht abgenommen |
 | Festtafel | Vorschlag von Claude: der Favoriten-Knopf (nur die Favoriten zeigen), derselbe Knopf noch einmal (wieder alle), dann ein Menü antippen; das öffnet es und beendet die Einführung. Auf der leeren Festtafel ein einziger Schritt: der Knopf für ein neues Menü, der Tipp öffnet das Formular | gebaut am 31.12.2026, nicht abgenommen |
 | Chefkoch & mehr | Vorschlag von Claude: „Mein Kochbuch“ antippen (die Zeitleiste öffnet sich, der Rahmen reicht dann bis zu ihrem ersten Eintrag), noch einmal antippen (sie schließt sich), dann das eigene Profil antippen; das öffnet die persönlichen Daten und beendet die Einführung | gebaut am 31.12.2026, nicht abgenommen |
+| Menü oben rechts (drei Striche) | Vom Eigentümer genannt (01.01.2027): nur „Kurzbefehl installieren“. Ein Schritt auf diesem Eintrag, der Tipp ist echt; siehe „Ablaufplan: Einführung am Menü“ | Ablaufplan zur Freigabe vorgelegt am 01.01.2027, nicht gebaut |
+
+**Ablaufplan: Einführung am Menü (zur Freigabe vorgelegt am 01.01.2027, nicht gebaut).** Der erste Plan nach der
+Vorgabe vom selben Tag (Skill, „Erst der Ablaufplan, dann bauen“). Gebaut wird nach seinem Ja, und zwar das, was er
+freigibt.
+
+- **Beginn:** Ein Mitglied öffnet das Menü oben rechts (drei Striche) zum ersten Mal, auf welcher Seite auch immer.
+  Das Menü klappt auf, die Einführung legt sich darüber.
+- **Wer sie sieht:** wie jede Einführung nur am Handy, nur mit Onboarding-Testmodus und Berechtigung, keine Gäste.
+  Dazu nur, wer den Eintrag „Kurzbefehl installieren“ im Menü hat: auf einem Apple-Gerät und ab der Rolle Edit (oder
+  als Kurzbefehl-Nutzer markiert). Bei allen anderen erscheint nichts, und die Einführung gilt nicht als gesehen.
+- **Schritt 1 von 1:** Hervorgehoben ist der Eintrag „Kurzbefehl installieren“, der Rest des Menüs und der Seite ist
+  abgedunkelt und unscharf. Satz: „Tippe auf „Kurzbefehl installieren“: Damit schickst du Rezepte aus anderen Apps
+  ins Kochbuch. Der Kurzbefehl fragt nach deinem Schlüssel: Er ist schon kopiert, füge ihn ein.“ Das Mitglied tippt
+  auf den Eintrag. Der Tipp ist echt: Die App erzeugt den persönlichen Kurzbefehl-Schlüssel, kopiert ihn und öffnet
+  die iCloud-Seite des Kurzbefehls. Andere Einträge des Menüs lassen sich währenddessen nicht antippen.
+- **Ende:** Mit dem Tipp ist die Einführung vorbei und gilt als gesehen. „Überspringen“ beendet sie ebenso; das Menü
+  bleibt dann offen.
+- **Danach, außerhalb der App und ohne Einführung** (seine Bildschirmfotos): „Kurzbefehl erhalten“ auf der
+  iCloud-Seite, „Kurzbefehl konfigurieren“ in der Kurzbefehle-App, die Frage nach dem Schlüssel (einfügen),
+  „Kurzbefehl hinzufügen“. Zurück in der App steht der Hinweis, dass der neue Schlüssel in der Zwischenablage liegt.
+- **Zur Entscheidung** (Frage 17):
+  1. Ein Schritt wie oben (Empfehlung), oder davor seine Bildschirmfotos als Bildschritte zum Weitertippen. Das wäre
+     eine neue Art von Schritt: Bisher kommt man nur weiter, indem man die echte Stelle bedient (R5). Die Bilder
+     gäbe es nur auf Deutsch, sie altern mit iOS, und das vierte braucht Ersatz, weil es einen echten Schlüssel
+     zeigt. Dritter Weg: die Bilder in den Eintrag der Kochschule zum Kurzbefehl, die Einführung bleibt kurz.
+  2. Wer schon einen Schlüssel hat, bekommt die Einführung nicht (Empfehlung), oder doch. Mit Schlüssel führt der
+     Tipp zur Rückfrage der App („Neuen Schlüssel erzeugen?“), und ein neuer Schlüssel legt den installierten
+     Kurzbefehl lahm, bis er dort eingetragen ist. Folge der Empfehlung: Zum Testen braucht es ein Konto ohne
+     Schlüssel.
+  3. Der Satz ist rund doppelt so lang wie die übrigen (156 Zeichen, sonst höchstens 79), weil er auch sagt, was
+     außerhalb der App folgt. Kurze Fassung: „Tippe auf „Kurzbefehl installieren“: Damit schickst du Rezepte aus
+     anderen Apps ins Kochbuch.“ Ändern lässt er sich auch später in den Einstellungen (R6).
+- **Was es nach sich zieht:** Wer das Menü zum ersten Mal öffnet, um woandershin zu gehen, muss erst tippen oder
+  überspringen. Wer übersprungen hat, sieht sie nicht wieder. Der Tipp verlässt die App in Richtung iCloud. Läuft
+  auf einer Seite gerade deren Einführung, lässt sich das Menü nicht öffnen; die des Menüs kommt danach.
+- **Hier nicht prüfbar:** iPhone und Safari, die Übergabe an iCloud und die Kurzbefehle-App.
+- **Vorschlag daneben, nicht Teil des Plans:** Die Frage im Kurzbefehl nennt das „Chefkochprofil“. Dort ist der
+  Schlüssel nach dem Erzeugen nicht mehr zu lesen; wer der Frage folgt, sucht also vergeblich. Eine Frage wie „Füge
+  den kopierten Schlüssel ein“ hülfe genau an der Stelle, an die keine Einführung reicht. Den Kurzbefehl ändert nur
+  der Eigentümer; gibt er ihn danach neu frei, gehört der Link in die App (`Header.js`). Ob der Link dabei wechselt,
+  ist nicht geprüft.
+- **Für den Bau (nach der Freigabe):** neue Seite `menue` mit einem Schritt (`ereignis: 'click'`, `verlaesst`,
+  `wenn` für Recht und Schlüssel); der Eintrag in `Header.js` bekommt `data-einfuehrung`, der Header meldet, ob das
+  Menü offen ist, und `Hauptapp.js` setzt `menue` vor die Seiten; der Schließer des Menüs bei einem Tipp daneben
+  muss die Karte der Einführung ausnehmen, sonst schließt „Überspringen“ das Menü; die Seite heißt in den
+  Einstellungen nicht „Menü“ (so heißen die Menüs der Festtafel), etwa „Menü oben rechts“; Bildschirm
+  `menue-einfuehrung-kurzbefehl` und `menue` in `EINFUEHRUNG_SEITEN` der Sichtprüfung.
 
 **Geprüft am Kochbuch** (31.12.2026, Chromium im Handyformat mit Berührung, gegen die Emulatoren): der ganze
 Durchgang mit und ohne neue Rezepte; ein Tipp neben die Stelle, auf das Menü oder (im Wisch-Schritt) auf die Kachel
@@ -371,6 +423,10 @@ entdeckt. Hier nicht aufnehmbar: Kurzbefehl einrichten, App auf den Home-Bildsch
 16. **Übergang abnehmen** (`regeln.md`, R10): am eigenen Handy ansehen, ob die Blende so passt (0,2 s aus, gut
     0,25 s ein) und ob auch der erste Auftritt und das Ende einer Einführung weich werden sollen; beides schneidet
     weiterhin.
+17. **Ablaufplan der Einführung am Menü freigeben** (Abschnitt „Einführung in der App“, „Ablaufplan: Einführung am
+    Menü“; vorgelegt am 01.01.2027): Ja oder Änderungen, dazu die drei Punkte „Zur Entscheidung“ (ein Schritt oder
+    Bildschritte mit seinen Bildschirmfotos; Mitglieder mit Schlüssel; langer oder kurzer Satz). Vorher wird nichts
+    gebaut.
 
 ## Nebenbefunde
 
