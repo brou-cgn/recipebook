@@ -32,8 +32,8 @@ Einführungen von Kochbuch und Festtafel um je einen Schritt ergänzen lassen, d
 5, am 01.01.2027 freigegeben und gebaut (PR #4104), am iPhone nicht abgenommen (Frage 23). Ebenso die Küche um das
 Plus an „Meine Kochideen“: Ablaufplan 6, am selben Tag freigegeben und gebaut (PR #4105, Frage 24). Auf sein „Baue
 jetzt das Onboarding-Video für die Menüdetailansicht“ ist am 01.01.2027 auch die Menüansicht nach Ablaufplan 4 gebaut,
-am iPhone nicht abgenommen (Frage 25). Dazu kamen im Kochbuch zwei Schritte am Ende, die Suche schließen und den
-Filter mit langem Drücken lösen: Ablaufplan 7, am selben Tag freigegeben und gebaut, nicht abgenommen (Frage 26).
+am iPhone nicht abgenommen (PR #4106, Frage 25). Dazu kamen im Kochbuch zwei Schritte am Ende, die Suche schließen und den
+Filter mit langem Drücken lösen: Ablaufplan 7, am selben Tag freigegeben und gebaut, nicht abgenommen (PR #4106, Frage 26).
 Daneben stehen Technik und Skill für aufgenommene Filme, es gibt zwei, Kochbuch und Kochmodus, beide nicht
 abgenommen; ob sie weiterlaufen, ist offen, Frage 9).
 
@@ -222,7 +222,7 @@ Blende weich ein- und ausblendet oder springen lässt.
 
 | Seite | Schritte | Stand |
 |---|---|---|
-| Kochbuch | Vom Eigentümer genannt (R5): Sortier-Pille („Neue Rezepte“; kam zuletzt kein Rezept dazu, „Nach Bewertung“), eine Kachel nach rechts wischen, das freigelegte Symbol antippen und eine Liste wählen, Such-Knopf, Filter-Pille („Italienische Küche“, sonst die erste freie). Seit dem 01.01.2027 vor dem Such-Knopf, ebenfalls von ihm genannt: der runde Knopf für ein neues Rezept (Ablaufplan 5). Am Ende seit demselben Tag, auch von ihm: neben die Suche tippen (sie schließt sich) und den Such-Knopf halten (der Filter ist gelöst), Ablaufplan 7 | gebaut am 31.12.2026, zweimal ergänzt am 01.01.2027, nicht abgenommen |
+| Kochbuch | Vom Eigentümer genannt (R5): Sortier-Pille („Neue Rezepte“; kam zuletzt kein Rezept dazu, „Nach Bewertung“), eine Kachel nach rechts wischen, das freigelegte Symbol antippen und eine Liste wählen, Such-Knopf, Filter-Pille („Italienische Küche“, sonst die erste freie). Seit dem 01.01.2027 vor dem Such-Knopf, ebenfalls von ihm genannt: der runde Knopf für ein neues Rezept (Ablaufplan 5). Am Ende seit demselben Tag, auch von ihm: neben die Suche tippen (sie schließt sich) und den Such-Knopf halten (der Filter ist gelöst), Ablaufplan 7 | gebaut am 31.12.2026, zweimal ergänzt am 01.01.2027 (PR #4104, #4106), nicht abgenommen |
 | Küche (Startseite) | Vorschlag von Claude: im ersten Karussell, in dem mehr Kacheln stehen, als nebeneinander passen, nach links wischen; dann die untere Leiste, ein Tipp auf einen Bereich führt dorthin und beendet die Einführung. Seit dem 01.01.2027 davor, vom Eigentümer genannt: das Plus an „Meine Kochideen“, der Tipp zählt nur (Ablaufplan 6) | gebaut am 31.12.2026, das Plus am 01.01.2027; nicht abgenommen |
 | Kochatelier | Vorschlag von Claude: die oberste Karte des Stapels wischen (die Stimme ist echt); „Meine Auswahl“ öffnen und mit demselben Knopf wieder schließen (nur mit der Funktion „Testmodus Tagesmenü“); den Filter öffnen, das beendet die Einführung. „Zum Tagesmenü“ bleibt außen vor. Die frühere Einführung hinter demselben Testmodus (Willkommen, Kategorien, Wisch-Training) ist seit dem 01.01.2027 entfernt (R7) | gebaut am 31.12.2026, nicht abgenommen |
 | Festtafel | Vorschlag von Claude: der Favoriten-Knopf (nur die Favoriten zeigen), derselbe Knopf noch einmal (wieder alle), dann ein Menü antippen; das öffnet es und beendet die Einführung. Seit dem 01.01.2027 vor dem Menü, vom Eigentümer genannt: der runde Knopf für ein neues Menü (Ablaufplan 5). Auf der leeren Festtafel ein einziger Schritt: derselbe Knopf, der Tipp öffnet dort das Formular | gebaut am 31.12.2026, ergänzt am 01.01.2027 (PR #4104), nicht abgenommen |
