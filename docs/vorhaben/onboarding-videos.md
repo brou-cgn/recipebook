@@ -928,7 +928,10 @@ Auswahl“ (vier Schritte); in 393 × 793 und 320 × 568, hell und dunkel; auf E
 - „Überspringen“ nach der ersten Übung: nichts gespeichert; der nächste Wisch nach links speichert („archiviert“).
 
 Am Bild: `atelier-einfuehrung-parken`, `-archivieren`, `-kochen`, `-auswahl`, `-zurueck`, `-filter`, hell und
-dunkel. Nur per Test, nicht an der laufenden App: „Bewegung reduzieren“ und ein Stapel mit einer einzigen Karte.
+dunkel. Weil der Umbau die gemeinsame Mechanik berührt (`SeitenEinfuehrung.js`), sind am selben Tag alle 52
+Bildschirme der Einführungen neu aufgenommen und angesehen, hell und dunkel: Die übrigen stehen da wie vorher.
+`npm run test:ci` (494 Suites, 8920 Tests), Lint, knip und der Build mit dem Startbudget (350,4 kB von 352 kB) sind
+grün. Nur per Test, nicht an der laufenden App: „Bewegung reduzieren“ und ein Stapel mit einer einzigen Karte.
 Nicht prüfbar: iPhone und Safari, der Wisch mit echtem Finger.
 
 **Geprüft an der Festtafel** (31.12.2026, ebenso): In Schritt 1 und 2 öffnet ein Tipp auf eine Kachel kein Menü
