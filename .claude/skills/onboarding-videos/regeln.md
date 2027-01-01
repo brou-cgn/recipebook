@@ -126,7 +126,11 @@ ihn übermittelt hat; nachprüfen lässt er sich von hier aus nicht.
   Ablaufplan 7 dazu hat er am selben Tag im Auswahl-Dialog freigegeben: „Zwei Schritte, so bauen“.
   Am selben Tag, im Auswahl-Dialog zur Frage, welche Lücken der bestehenden Einführungen geschlossen werden sollen
   (Tracker, „Fahrplan“), als eigene Antwort statt der vier angebotenen: „Meine Küchenstars, Mein Netzwerk, Meine
-  Mise en Place auf der Seite Chefkoch & mehr“. Zur Frage, womit es weitergeht: „Lücken zuerst schließen“.
+  Mise en Place auf der Seite Chefkoch & mehr“. Zur Frage, womit es weitergeht: „Lücken zuerst schließen“. Den
+  Ablaufplan 8 dazu hat er am selben Tag im Auswahl-Dialog freigegeben: „Ja, so bauen“; zu „Mein Netzwerk“: „Eigene
+  kurze Folge“.
+  Am selben Tag zum Kochatelier: drei Wische statt einem, je Richtung einer (ganzer Wortlaut bei R12). Damit nennt er
+  zum ersten Mal selbst Schritte dieser Seite; bis dahin waren sie ein Vorschlag von Claude.
 - **Heißt**: Ein Video erklärt genau eine Seite der App und nur das, was dort zu sehen und zu tun ist. Es führt
   nicht über mehrere Seiten (kein Weg „vom Rezept in den Kochmodus“), und es ist kurz. Für das Kochbuch hat er die
   vier Punkte selbst genannt; sie sind der Inhalt von `kochbuch`. Nennt er für eine Seite nur einen Punkt (im Menü
@@ -178,6 +182,8 @@ ihn übermittelt hat; nachprüfen lässt er sich von hier aus nicht.
     Schritte in der Einführung dieser Seite, je Kachel einer (Tracker, „Ablaufplan 8“). Die vier Lücken, die zur
     Wahl standen (Listen anlegen und finden, Vorschau im Kochbuch, Filter des Ateliers, Menü veröffentlichen), hat
     er nicht gewählt; sie bleiben Vorschläge im Fahrplan und werden nicht erneut gefragt, solange er sie nicht nennt.
+    „Mein Netzwerk“ hat nur, wem die Funktion freigeschaltet ist: Dafür hat er die eigene Folge gewählt (R8), die
+    beiden anderen Kacheln stehen in der Folge der Seite.
   - „Links-Swipe“: In der App wischt man die Kachel nach rechts, das Symbol erscheint dann links (`RecipeCard.js`).
     Das Video zeigt, was die App tut, und die Einblendung sagt „nach rechts“.
   - Das Hinzufügen selbst zeigt `kochbuch` nicht, nur den Wisch und das Symbol: Die Wahl der Liste ist ein
@@ -194,7 +200,8 @@ ihn übermittelt hat; nachprüfen lässt er sich von hier aus nicht.
   auf sein „Baue jetzt das Onboarding-Video für die Menüdetailansicht“ (01.01.2027).
   Der Knopf zum Anlegen in Kochbuch und Festtafel: `kochbuch.js` und `festtafel.js` im selben Ordner, gebaut am
   01.01.2027 nach Ablaufplan 5. Die Suche schließen und den Filter mit langem Drücken lösen: `kochbuch.js`, am selben
-  Tag nach Ablaufplan 7.
+  Tag nach Ablaufplan 7. Die Kacheln „Meine Küchenstars“ und „Meine Mise en Place“ und die Folge für „Mein Netzwerk“:
+  `chefkoch.js`, am selben Tag nach Ablaufplan 8.
 - **Prüfen**: Jede Einblendung nennt etwas, das auf dieser einen Seite liegt. Die Seite wechselt höchstens mit dem
   letzten Handgriff. Der Lauf nennt die Länge und warnt über 30 Sekunden.
 
@@ -374,7 +381,10 @@ ihn übermittelt hat; nachprüfen lässt er sich von hier aus nicht.
     dem Tipp sofort die nächste. Eine Folge, die später dazukommt, erscheint trotzdem.
   - „Bereits gesehen“ heißt wie in R5: beendet oder übersprungen.
   - Eine Folge, deren Funktion die Rolle nicht hat, erscheint nicht und gilt nicht als gesehen (R5, „Funktionen nach
-    Berechtigungen“): Bekommt die Rolle die Funktion später, kommt die Folge dann.
+    Berechtigungen“): Bekommt die Rolle die Funktion später, kommt die Folge dann. Das gilt auch nach „Überspringen“:
+    Es erledigt, was für dieses Mitglied ansteht, und eine Folge ohne seine Funktion steht nicht an. So gebaut am
+    01.01.2027 mit der ersten Folge, die an einer Berechtigung hängt („Mein Netzwerk“); vorher hätte „Überspringen“
+    sie mit als gesehen vermerkt.
   - Eine Folge behält ihren Namen für immer, er steht an den Profilen. Wird sie nur geändert, sehen die, die sie
     kennen, sie nicht noch einmal; soll eine Änderung allen gezeigt werden, ist das eine neue Folge.
 - **Umgesetzt**: `src/components/einfuehrung/folgen.js` nennt je Seite die Namen ihrer Folgen in der Reihenfolge, in
@@ -383,14 +393,18 @@ ihn übermittelt hat; nachprüfen lässt er sich von hier aus nicht.
   noch nicht gesehen hat; „gesehen“ steht je Folge am Profil (`einfuehrungenGesehen`). Es kennt das geöffnete Rezept
   oder Menü (`besuch`, aus `src/app/Hauptapp.js`) und merkt sich je Öffnen, welche Seite dort schon eine Folge hatte
   und welche Folge dort nichts fand. Die Rezeptansicht ist die erste Seite mit mehreren Folgen (`rezeptansicht`,
-  `rezeptansicht-danach`, `rezeptansicht-veroeffentlichen`). Wie eine Folge für eine neue Funktion entsteht:
+  `rezeptansicht-danach`, `rezeptansicht-veroeffentlichen`), „Chefkoch & mehr“ seit dem 01.01.2027 die zweite
+  (`chefkoch`, `chefkoch-netzwerk`). Welche Folge an welcher Berechtigung der Rolle hängt, steht in `folgen.js`
+  (`BRAUCHT`); ohne die Berechtigung nennt `folgenVon` sie für dieses Mitglied nicht. Wie eine Folge für eine neue
+  Funktion entsteht:
   `SKILL.md`, „Eine Einführung bauen“.
 - **Prüfen**: In der laufenden App mit eingeschaltetem Testmodus, am Handy. Mit einem Konto, das die Seite kennt:
   Beim Öffnen der Seite erscheint nur die neue Folge. Nach „Intro erneut anzeigen“ (R9; so sieht es ein neues
   Mitglied): erst die Folge der Seite, danach die neue. Nach dem Ende oder nach „Überspringen“ kommt keine
   von beiden wieder, auch nicht nach dem Neuladen. An der Rezeptansicht: Nach dem Ende einer Folge beginnt am selben
   Rezept keine weitere, auch nicht bei der Rückkehr aus dem Kochmodus; die nächste beginnt am nächsten geöffneten
-  Rezept.
+  Rezept. Bei einer Folge, die an einer Berechtigung hängt: In einer Rolle ohne die Funktion die Einführung der Seite
+  überspringen, dann der Rolle die Funktion geben; beim nächsten Öffnen der Seite kommt die Folge.
 
 ### R9 · Zum Testen: Der Knopf „Intro erneut anzeigen“ setzt zurück, was als gesehen gilt
 
@@ -517,6 +531,9 @@ ihn übermittelt hat; nachprüfen lässt er sich von hier aus nicht.
   Entschieden am 01.01.2027 im Auswahl-Dialog, nach dem Umbau: zur niedrigeren Karte („Überspringen“ oben rechts
   neben „Schritt x von y“): „So lassen“. Zur Frage, ob Kochtagebuch und „Rezept bewerten“ auch ohne Einführung
   höchstens 90 % des Bildschirms hoch sein sollen: „Nur in der Einführung“ (vorgeschlagen war „So lassen“).
+  Am 01.01.2027 zum Kochatelier, während die Kacheln von „Chefkoch & mehr“ entstanden: „Im Atelier sollen die Swipes
+  das Ergebnis nicht speichern. Es soll 3 Swipes geben, je 1 in jede Richtung und besser erklärt werden, was das
+  Ergebnis bedeutet.“ Bis dahin war der eine Wisch der Einführung eine echte Stimme.
 - **Heißt**:
   - Öffnet ein Knopf ein Fenster der App, öffnet es sich in der Einführung wirklich. Der nächste Schritt zeigt das
     Fenster: Es steht hell und scharf im Rahmen, und der Satz steht darüber oder darunter, nicht darauf. Antippen
@@ -556,6 +573,13 @@ ihn übermittelt hat; nachprüfen lässt er sich von hier aus nicht.
   - Gewählt hat er Knopf für Knopf. Gelesen ist es als Regel für jeden weiteren: Der Tipp zählt nur, wo der echte
     etwas veröffentlichte, einen Vorgang begänne (planen, ein Formular), etwas aus der App herausgäbe (Teilen) oder
     mitten in der Einführung von der Seite wegführte. Ob er es so allgemein meint, hat er nicht gesagt.
+  - Zum Kochatelier (01.01.2027): gelesen als Wunsch an die Einführung des Ateliers, nicht an das Atelier selbst.
+    Außerhalb der Einführung speichert jeder Wisch wie bisher. In der Einführung ist der Wisch eine Übung: Die Karte
+    bewegt sich wie immer, gespeichert wird nichts (keine Stimme, nichts in „Meine Auswahl“, kein Kandidat, nichts für
+    die anderen Mitglieder der Liste). Drei Schritte, je Richtung einer, und jeder Satz sagt, was diese Richtung
+    bedeutet. Wie genau, steht im Ablaufplan 9 (Tracker), der ihm seit dem 01.01.2027 zur Freigabe vorliegt; gebaut
+    ist es noch nicht. Ob auch andere Handgriffe, die in einer Einführung wirklich speichern, nur zählen sollen (im
+    Kochbuch legt die Wahl der Liste das Rezept wirklich hinein), hat er nicht gesagt; danach ist er gefragt.
   - Echt bleibt, was auf der Seite bleibt und sich mit einem Tipp zurücknehmen lässt (Favorit, Portionen), und der
     letzte Handgriff einer Folge, der woandershin führt (der Kochmodus am Ende der ersten Folge des Rezepts). Das
     stand so in den freigegebenen Plänen.
@@ -578,8 +602,9 @@ ihn übermittelt hat; nachprüfen lässt er sich von hier aus nicht.
 - **Umgesetzt**: Schritt mit `ohneWirkung` und Schritt mit `fenster` in `src/components/einfuehrung/SeitenEinfuehrung.js`.
   Die Rezeptansicht nutzt beides seit dem 01.01.2027 (`src/components/einfuehrung/rezeptansicht.js`: `oeffnet`,
   `schliesst`, `zaehltNur`), Küche, Kochbuch und Festtafel `ohneWirkung` am Knopf zum Anlegen (`kueche.js`,
-  `kochbuch.js`, `festtafel.js`), die Menüansicht beides (`menueansicht.js`). Welche Folge was nutzt, steht im
-  Tracker bei den Ablaufplänen 3 bis 7.
+  `kochbuch.js`, `festtafel.js`), die Menüansicht beides (`menueansicht.js`), „Chefkoch & mehr“ `ohneWirkung` an den
+  Kacheln „Meine Küchenstars“, „Meine Mise en Place“ und „Mein Netzwerk“ (`chefkoch.js`: `zeigtKachel`). Welche Folge
+  was nutzt, steht im Tracker bei den Ablaufplänen 3 bis 8.
   Das Fenster als Stelle: Den Schritt, der ein Fenster zeigt und schließt, baut jede Einführung mit
   `schliesstFenster` (`src/components/einfuehrung/fenster.js`), so die Rezeptansicht und die Menüansicht. Die Stelle
   ist die Karte des Fensters, bedienbar ist nur das Kreuz (`bedienbar`), und es trägt den Ring (`ring`). Ein weiteres

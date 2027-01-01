@@ -160,7 +160,7 @@ Alles unter `src/components/einfuehrung/`, wo kein anderer Ordner dasteht.
 |---|---|
 | welche Stellen eine Seite erklärt, in welcher Reihenfolge, für wen (`wenn`) | `<seite>.js`; die Seite selbst markiert die Stelle mit `data-einfuehrung` |
 | die Vorgabe eines Satzes (Deutsch, Englisch, Französisch) | `src/i18n/texte/einfuehrung.js`. Einen eigenen Satz trägt der Eigentümer selbst ein (Einstellungen › Allgemein, R6) |
-| eine weitere Folge einer Seite und wann sie läuft | `folgen` in `<seite>.js`, derselbe Name in `folgen.js` |
+| eine weitere Folge einer Seite und wann sie läuft | `folgen` in `<seite>.js`, derselbe Name in `folgen.js`; dort auch, an welcher Berechtigung der Rolle sie hängt (`BRAUCHT`) |
 | eine neue Seite | `seiten.js`, ihre Sätze, und in `src/app/Hauptapp.js`, wann sie offen dasteht |
 | wer eine Einführung bekommt und wann sie als gesehen gilt | `src/app/useSeitenEinfuehrung.js` |
 | Aussehen: Abdunkeln, Rahmen, Ring, Karte mit dem Satz, Blende | `SeitenEinfuehrung.css`, Farben in `src/tokens.css` |
@@ -177,7 +177,9 @@ Alles unter `src/components/einfuehrung/`, wo kein anderer Ordner dasteht.
   Schritte kommen nicht in die bestehende. Dort sähe sie nie, wer die Seite schon kennt; mit einer eigenen Folge
   sieht er nur sie, und wer neu ist, beide nacheinander. Die Schritte stehen in der Datei der Seite unter `folgen`
   (Name `<seite>-<funktion>`), derselbe Name in `folgen.js`, dazu die Sätze und der Name in `EINFUEHRUNG_SEITEN` der
-  Sichtprüfung. Hängt die Funktion an einer Berechtigung, trägt jeder ihrer Schritte `wenn`. Lass die Folge auf der
+  Sichtprüfung. Hängt die ganze Folge an einer Berechtigung der Rolle, steht diese in `BRAUCHT` in `folgen.js`: Die
+  Folge steht dann nur für Mitglieder mit der Funktion an und gilt für die anderen auch nach „Überspringen“ nicht als
+  gesehen (Beispiel `chefkoch-netzwerk`). Ein einzelner Schritt, den nur manche haben, trägt `wenn`. Lass die Folge auf der
   Seite enden: Führt ihr letzter Handgriff weg, beginnt eine spätere Folge erst beim Zurückkommen. Ein Name bleibt
   für immer und wird nie neu vergeben, er steht an den Profilen; dort passen höchstens 50 (`firestore.rules`). Eine
   Funktion auf einer neuen Seite bekommt die Einführung dieser Seite. Mehr dazu im Tracker, „Folgen je Seite“.
