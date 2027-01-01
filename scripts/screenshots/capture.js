@@ -483,7 +483,7 @@ async function mitAtelier(page, run) {
 // Liste. Die Suche bietet eine Kulinarik nur an, wenn sie in den Listen der App steht und ein Rezept sie trägt: Die
 // Spaghetti sind hier „Italienische Küche“ (eine Vorgabe der App) statt „Italienisch“. Jeder Bildschirm geht die
 // Schritte bis zu seinem eigenen; danach ist alles wieder wie in seed.js.
-const EINFUEHRUNG_SCHRITTE = ['sortieren', 'wischen', 'liste', 'neu', 'suche', 'filter'];
+const EINFUEHRUNG_SCHRITTE = ['sortieren', 'wischen', 'liste', 'neu', 'suche', 'filter', 'suche-zu', 'filter-loesen'];
 const EINFUEHRUNG_FRISCH = ['rezept-shakshuka', 'rezept-spargel', 'rezept-aglio-olio'];
 const EINFUEHRUNG_ITALIENISCH = 'rezept-aglio-olio';
 // Alle Seiten mit einer Einführung (src/components/einfuehrung/seiten.js). Die App beginnt auf der Startseite: Liefe dort
@@ -493,7 +493,7 @@ const EINFUEHRUNG_ITALIENISCH = 'rezept-aglio-olio';
 // Die Rezeptansicht hat drei Folgen, je geöffnetem Rezept läuft eine.
 const EINFUEHRUNG_SEITEN = [
   'kueche', 'kochbuch', 'festtafel', 'atelier', 'chefkoch', 'menue',
-  'rezeptansicht', 'rezeptansicht-danach', 'rezeptansicht-veroeffentlichen',
+  'rezeptansicht', 'rezeptansicht-danach', 'rezeptansicht-veroeffentlichen', 'menueansicht',
 ];
 /** Testmodus an, und nur diese eine Folge steht noch aus: die Einführung einer Seite oder eine ihrer weiteren Folgen */
 async function nurEinfuehrungVon(seite) {
@@ -668,6 +668,21 @@ const SEITEN_EINFUEHRUNGEN = {
     weiter: [],
     danach: () => patchDoc(`recipes/${EINFUEHRUNG_REZEPT.id}`, { groupId: 'oeffentlich', publishedToPublic: true, isPrivate: false }),
   },
+  // Menüansicht, am eigenen Menü ohne Uhrzeiten: Dort stehen alle vier Stellen. Das Fenster der Einkaufsliste öffnet sich echt und
+  // schließt über sein Kreuz, die übrigen Tipps zählen nur
+  menueansicht: {
+    oeffne: async (page) => {
+      await openMenuItem(page, 'Festtafel');
+      await page.locator('[data-einfuehrung="festtafel-menue"]').first().click();
+    },
+    schritte: ['einkauf', 'einkauf-zu', 'teilen', 'uhrzeiten', 'planen'],
+    weiter: [
+      tippeStelle('menueansicht-einkaufsliste'),
+      tippeKreuz('.portion-selector-header'),
+      tippeStelle('menueansicht-teilen'),
+      tippeStelle('menueansicht-uhrzeiten'),
+    ],
+  },
 };
 async function mitEinfuehrungDer(page, seite, schritt, run) {
   const { folge = seite, davor, oeffne, schritte, weiter, danach } = SEITEN_EINFUEHRUNGEN[seite];
@@ -709,6 +724,8 @@ async function mitEinfuehrung(page, bis, run) {
     () => page.locator('[data-aufgedeckt] .recipe-card-list-reveal-select').selectOption({ label: 'Familienrezepte' }, { force: true }),
     () => page.locator('[data-einfuehrung="neues-rezept"]').click(),
     () => page.locator('[data-einfuehrung="suche"]').click(),
+    () => page.locator('.mobile-search-overlay [data-zum-dialog][data-kulinarik]').click(),
+    () => page.locator('[data-einfuehrung="suche-daneben"]').click(),
   ];
   try {
     await nurEinfuehrungVon('kochbuch');
@@ -1097,7 +1114,8 @@ const SCREENS = [
   },
   // Einführung des Kochbuchs, Schritt für Schritt (Onboarding in der App, 31.12.2026): Der Rest der Seite ist
   // abgedunkelt und unscharf, die Stelle scharf im Rahmen, die Karte mit dem Satz steht daneben. Sortier-Pille,
-  // Kachel mit Wisch-Hinweis, freigelegtes Symbol, Such-Knopf, Filter-Pille im Suchfenster
+  // Kachel mit Wisch-Hinweis, freigelegtes Symbol, Such-Knopf, Filter-Pille im Suchfenster, freie Fläche über der Suche,
+  // Such-Knopf mit gesetztem Filter und dem Punkt, der langes Drücken zeigt
   ...EINFUEHRUNG_SCHRITTE.map((schritt) => ({
     name: `kochbuch-einfuehrung-${schritt}`,
     variants: ['handy-hell', 'handy-dunkel'],

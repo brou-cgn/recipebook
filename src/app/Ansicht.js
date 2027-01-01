@@ -193,7 +193,7 @@ function Bereich({
           }}
           onOpenSeasonalRecipes={() => {
             wechsle('seasonalRecipes');
-            filter.zeigeAlles();
+            filter.setzeZurueck();
           }}
           onOpenInteractiveList={atelier.oeffneListe}
           onAddRecipe={darfAnlegen ? rezeptformular.neu : undefined}

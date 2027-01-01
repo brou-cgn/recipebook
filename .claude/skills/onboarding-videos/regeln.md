@@ -120,6 +120,9 @@ ihn übermittelt hat; nachprüfen lässt er sich von hier aus nicht.
   Kurz darauf, am selben Tag, um einen Punkt für die Küche, mit einem Bildschirmfoto der Seite: „Erstelle auf dieser
   Seite ebenfalls einen Schritt im bestehenden Video für den Klick auf das + im Kochideenkarussell“. Zur Stelle dort im
   Auswahl-Dialog: „Als erster Schritt, so bauen“; zum Satz: „„… für deine Inspirationssammlung““.
+  Am selben Tag, während die Menüansicht entstand: „Ergänze noch, dass Longpress auf den Suchfilterbutton in
+  Rezeptdetailansicht den Filter auflöst“. In der Rezeptansicht gibt es keinen solchen Knopf (Deutung unten). Den
+  Ablaufplan 7 dazu hat er am selben Tag im Auswahl-Dialog freigegeben: „Zwei Schritte, so bauen“.
 - **Heißt**: Ein Video erklärt genau eine Seite der App und nur das, was dort zu sehen und zu tun ist. Es führt
   nicht über mehrere Seiten (kein Weg „vom Rezept in den Kochmodus“), und es ist kurz. Für das Kochbuch hat er die
   vier Punkte selbst genannt; sie sind der Inhalt von `kochbuch`. Nennt er für eine Seite nur einen Punkt (im Menü
@@ -163,6 +166,10 @@ ihn übermittelt hat; nachprüfen lässt er sich von hier aus nicht.
     Menüs), erklärt eine Folge, die dort beginnt, wo es sie gibt.
   - Reihenfolge in `kochbuch`: von oben nach unten auf der Seite (Karussell, Kachel, Lupe, neues Rezept), nicht die
     seiner Aufzählung. So bleibt nach dem Filtern nichts aufzuräumen.
+  - „Suchfilterbutton in Rezeptdetailansicht“: gelesen als der Such-Knopf der Rezeptübersicht (Kochbuch). Nur dort und
+    in einer geöffneten Liste gibt es ihn, und langes Drücken setzt dort schon heute die Filter zurück
+    (`RecipeList.js`). „Ergänze noch, dass“ ist deshalb gelesen als: Die Einführung des Kochbuchs soll es erklären.
+    Danach gefragt, hat er das mit Ablaufplan 7 bestätigt (01.01.2027).
   - „Links-Swipe“: In der App wischt man die Kachel nach rechts, das Symbol erscheint dann links (`RecipeCard.js`).
     Das Video zeigt, was die App tut, und die Einblendung sagt „nach rechts“.
   - Das Hinzufügen selbst zeigt `kochbuch` nicht, nur den Wisch und das Symbol: Die Wahl der Liste ist ein
@@ -175,9 +182,11 @@ ihn übermittelt hat; nachprüfen lässt er sich von hier aus nicht.
   des geänderten Kurzbefehls (R11).
   Rezeptansicht und Menüansicht: Stellen am 01.01.2027 zur Auswahl vorgelegt und von ihm gewählt, die Ablaufpläne 3
   und 4 am selben Tag freigegeben (Tracker). Die Rezeptansicht ist am 01.01.2027 nach Ablaufplan 3 gebaut, drei
-  Folgen in `src/components/einfuehrung/rezeptansicht.js`. Wie weit die Menüansicht ist, steht im Tracker.
+  Folgen in `src/components/einfuehrung/rezeptansicht.js`; die Menüansicht ebenso nach Ablaufplan 4 (`menueansicht.js`),
+  auf sein „Baue jetzt das Onboarding-Video für die Menüdetailansicht“ (01.01.2027).
   Der Knopf zum Anlegen in Kochbuch und Festtafel: `kochbuch.js` und `festtafel.js` im selben Ordner, gebaut am
-  01.01.2027 nach Ablaufplan 5.
+  01.01.2027 nach Ablaufplan 5. Die Suche schließen und den Filter mit langem Drücken lösen: `kochbuch.js`, am selben
+  Tag nach Ablaufplan 7.
 - **Prüfen**: Jede Einblendung nennt etwas, das auf dieser einen Seite liegt. Die Seite wechselt höchstens mit dem
   letzten Handgriff. Der Lauf nennt die Länge und warnt über 30 Sekunden.
 
@@ -524,7 +533,7 @@ ihn übermittelt hat; nachprüfen lässt er sich von hier aus nicht.
 - **Umgesetzt**: Schritt mit `ohneWirkung` und Schritt mit `fenster` in `src/components/einfuehrung/SeitenEinfuehrung.js`.
   Die Rezeptansicht nutzt beides seit dem 01.01.2027 (`src/components/einfuehrung/rezeptansicht.js`: `oeffnet`,
   `schliesst`, `zaehltNur`), Küche, Kochbuch und Festtafel `ohneWirkung` am Knopf zum Anlegen (`kueche.js`,
-  `kochbuch.js`, `festtafel.js`). Welche Folge was nutzt, steht im Tracker bei den Ablaufplänen 3 bis 6.
+  `kochbuch.js`, `festtafel.js`), die Menüansicht beides (`menueansicht.js`). Welche Folge was nutzt, steht im Tracker bei den Ablaufplänen 3 bis 6.
 - **Prüfen**: In der laufenden App am Handy. Nach einem Tipp, der nur zählt, ist nichts geschehen: kein Fenster,
   kein Formular, kein Link, nichts veröffentlicht, kein Plan am Menü. Ein Fenster öffnet sich, im Fenster lässt sich
   nur das Kreuz antippen, und nach dem Schließen ist nichts gespeichert (kein Kochdatum, keine Bewertung, keine

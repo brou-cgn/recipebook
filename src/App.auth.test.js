@@ -1525,6 +1525,8 @@ describe('App authentication view handling', () => {
       expect(await screen.findByTestId('einfuehrung')).toHaveAttribute('data-folge', 'festtafel');
       fireEvent.click(await screen.findByRole('button', { name: 'open-menu' }));
       expect(await screen.findByTestId('menu-detail-view')).toBeInTheDocument();
+      // Am geöffneten Menü ist dessen eigene dran
+      expect(screen.getByTestId('einfuehrung')).toHaveAttribute('data-folge', 'menueansicht');
 
       await act(async () => {
         mockMenuDetailProps.mock.lastCall[0].onKochmodus({ rezept: { id: 'recipe-1', title: 'Recipe 1' }, stepIndex: 0, portionen: 4, stand: {} });
@@ -1533,6 +1535,28 @@ describe('App authentication view handling', () => {
       expect(mockRecipeDetailProps.mock.lastCall[0].ausAblauf).toBe(true);
       expect(screen.queryByTestId('einfuehrung')).not.toBeInTheDocument();
       expect(mockMerkeEinfuehrungGesehen).not.toHaveBeenCalled();
+    });
+
+    test('die der Menüansicht: am geöffneten Menü, nicht im Rezept daraus, und danach wieder', async () => {
+      mockSubscribeToMenus.mockImplementation((_uid, _admin, melde) => {
+        melde([{ id: 'menu-1', title: 'Menu 1' }]);
+        return () => {};
+      });
+      await starte({ startseite: true, profil: { einfuehrungenGesehen: ['kueche', 'festtafel'] } });
+      fireEvent.click(within(screen.getByRole('navigation', { name: 'Hauptnavigation' })).getByRole('button', { name: 'Festtafel' }));
+      fireEvent.click(await screen.findByRole('button', { name: 'open-menu' }));
+      expect(await screen.findByTestId('einfuehrung')).toHaveAttribute('data-folge', 'menueansicht');
+
+      await act(async () => { mockMenuDetailProps.mock.lastCall[0].onSelectRecipe({ id: 'recipe-1', title: 'Recipe 1' }); });
+      expect(await screen.findByTestId('recipe-detail-view')).toBeInTheDocument();
+      expect(screen.getByTestId('einfuehrung')).toHaveAttribute('data-folge', 'rezeptansicht');
+      fireEvent.click(screen.getByRole('button', { name: 'back-from-recipe' }));
+      expect(await screen.findByTestId('menu-detail-view')).toBeInTheDocument();
+      expect(screen.getByTestId('einfuehrung')).toHaveAttribute('data-folge', 'menueansicht');
+
+      fireEvent.click(screen.getByRole('button', { name: 'einfuehrung-fertig' }));
+      expect(mockMerkeEinfuehrungGesehen).toHaveBeenLastCalledWith('user-einfuehrung', ['menueansicht']);
+      expect(screen.queryByTestId('einfuehrung')).not.toBeInTheDocument();
     });
 
     test('die der Festtafel beginnt, sobald die Menüs geladen sind: Von ihnen hängt ab, welche Schritte es gibt', async () => {

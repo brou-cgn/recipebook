@@ -46,7 +46,7 @@ Mit den Filtern grenzt du das Kochbuch ein. Auf dem Desktop stehen sie in der Se
 **Autoren** – Rezepte bestimmter Personen.
 **Listen** – Rezepte aus deinen privaten Listen.
 
-Die Filter lassen sich kombinieren. Erneutes Antippen hebt einen Filter wieder auf.
+Die Filter lassen sich kombinieren. Erneutes Antippen hebt einen Filter wieder auf. Alle auf einmal löst du auf dem Smartphone, indem du den Such-Button kurz gedrückt hältst.
 
 ### Was heißt „relevant"?
 <!-- id: faq-relevanz -->

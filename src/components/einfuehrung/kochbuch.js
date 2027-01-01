@@ -4,12 +4,16 @@ import { canEditRecipes } from '../../utils/userManagement';
  * Einführung des Kochbuchs: die Schritte, die der Eigentümer am 31.12.2026 genannt hat (.claude/skills/onboarding-videos/regeln.md, R5).
  * Sortieren im Karussell, eine Kachel wischen, das freigelegte Symbol antippen und eine eigene Liste wählen, die Suche öffnen, einen
  * Filter setzen. Vor der Suche steht seit dem 01.01.2027 der Knopf für ein neues Rezept (docs/vorhaben/onboarding-videos.md,
- * „Ablaufplan 5“): Die offene Suche verdeckt ihn. Aufbau eines Schritts: SeitenEinfuehrung.js.
+ * „Ablaufplan 5“): Die offene Suche verdeckt ihn. Am Ende schließt das Mitglied die Suche und löst den Filter mit langem Drücken wieder
+ * („Ablaufplan 7“, vom selben Tag): So bleibt das Kochbuch nicht gefiltert zurück. Aufbau eines Schritts: SeitenEinfuehrung.js.
  *
  * Die Stellen findet die Einführung über Attribute, die die Seite selbst setzt: `data-sortierung` und `data-leer` (SortCarousel.js),
  * `data-einfuehrung="kachel"` und `data-aufgedeckt` (RecipeCard.js), `data-einfuehrung="neues-rezept"` und `data-einfuehrung="suche"`
- * (RecipeList.js), `data-kulinarik` und `data-speisekategorie` (MobileSearchOverlay.js).
+ * (RecipeList.js), `data-kulinarik`, `data-speisekategorie` und `data-einfuehrung="suche-daneben"` (MobileSearchOverlay.js).
  */
+
+// So hoch ist die Fläche über der Suche mindestens, damit sie sich hervorheben und antippen lässt
+const FREI_MINDESTENS = 64;
 
 /** Steht das Element auf der Seite, oder ist es nur für eine andere Bildschirmbreite da? */
 const zuSehen = (el) => el.getClientRects().length > 0;
@@ -35,6 +39,16 @@ function filterPille() {
   const frei = (attribut) => [...document.querySelectorAll(`.mobile-search-overlay [${attribut}][aria-pressed="false"]`)].filter(zuSehen);
   const kulinarik = frei('data-kulinarik');
   return kulinarik.find((pille) => /italien/i.test(pille.dataset.kulinarik)) || kulinarik[0] || frei('data-speisekategorie')[0] || null;
+}
+
+/**
+ * Die freie Fläche über der Suche, solange dort ein Filter gesetzt ist: Ohne ihn stimmte der Satz nicht, dass er bleibt. Lässt die
+ * Tastatur kaum etwas frei, gibt es die Stelle nicht; die Einführung wartet dann, bis das Mitglied die Suche selbst schließt.
+ */
+function nebenDerSuche() {
+  const frei = finde('[data-einfuehrung="suche-daneben"]');
+  const gefiltert = finde('.mobile-search-overlay :is([data-kulinarik], [data-speisekategorie])[aria-pressed="true"]');
+  return gefiltert && frei && frei.getBoundingClientRect().height >= FREI_MINDESTENS ? frei : null;
 }
 
 const SCHRITTE = [
@@ -94,6 +108,23 @@ const SCHRITTE = [
     erledigt: (ziel) => ziel.getAttribute('aria-pressed') === 'true',
     // Die Pillen stehen mit dem Fenster da. Hat das Kochbuch keine Kulinarik und keine Speisekategorie, kommt auch keine mehr.
     geduld: 800,
+  },
+  {
+    text: 'kochbuchSucheZu',
+    fenster: '.mobile-search-overlay',
+    ziel: nebenDerSuche,
+    ereignis: 'click',
+    // Die Fläche reicht bis an die Kanten des Bildschirms: Der Rahmen steht in ihr
+    rand: -10,
+    // Suche und Filter stehen hier schon da oder kommen nicht mehr
+    geduld: 0,
+  },
+  {
+    text: 'kochbuchFilterLoesen',
+    geste: 'halten',
+    ziel: () => finde('[data-einfuehrung="suche"].has-active-filters'),
+    erledigt: (ziel) => !ziel.classList.contains('has-active-filters'),
+    geduld: 0,
   },
 ];
 
