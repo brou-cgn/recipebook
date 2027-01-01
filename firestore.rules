@@ -572,7 +572,7 @@ service cloud.firestore {
                              'defaultWebImportListId', 'defaultEverydayClassicsListId',
                              'favoriteRecipes', 'favoriteMenus', 'recipe_count',
                              'fcmTokens', 'timerPushTokens', 'backgroundUpdatesEnabled',
-                             'requiresPasswordChange', 'einfuehrungenGesehen'])
+                             'requiresPasswordChange', 'einfuehrungenGesehen', 'einfuehrungenImmerZeigen'])
           // Eine der Sprachen der App (docs/vorhaben/mehrsprachigkeit.md)
           && (!felder.hasAny(['sprache']) || request.resource.data.sprache in ['de', 'en', 'fr'])
           // Welche Einführungen jemand gesehen hat (docs/vorhaben/onboarding-videos.md): eine kurze Liste
@@ -581,6 +581,10 @@ service cloud.firestore {
           && (!felder.hasAny(['einfuehrungenGesehen'])
               || (request.resource.data.einfuehrungenGesehen is list
                   && request.resource.data.einfuehrungenGesehen.size() <= 50))
+          // Schalter zum Testen aus den persönlichen Daten: Solange er an ist, gilt keine Einführung als gesehen.
+          // Die App zeigt und beachtet ihn nur bei Admins und Moderatoren (darfEinfuehrungenTesten); er schaltet
+          // nichts frei, deshalb prüft die Regel nur, dass es ein Ja oder Nein ist.
+          && (!felder.hasAny(['einfuehrungenImmerZeigen']) || request.resource.data.einfuehrungenImmerZeigen is bool)
           // Nur die Adresse, mit der sich das Konto anmeldet. Die App schreibt das Feld nicht mehr;
           // ältere, noch offene Stände schicken es beim Speichern des Profils mit.
           && (!felder.hasAny(['email']) || request.resource.data.email == request.auth.token.email)

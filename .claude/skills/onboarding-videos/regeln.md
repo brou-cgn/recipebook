@@ -182,7 +182,7 @@ ihn übermittelt hat; nachprüfen lässt er sich von hier aus nicht.
     säße fest, wer die Einführung nicht will oder bei wem ein Schritt nicht gelingt.
   - „Noch nie gesehen“ gilt je Mitglied und Seite, nicht je Gerät (Feld im Profil); seit dem 01.01.2027 je Folge
     der Seite (R8). Gesehen ist sie, wenn das Mitglied sie beendet oder überspringt; bricht es mittendrin ab,
-    beginnt sie beim nächsten Öffnen von vorn.
+    beginnt sie beim nächsten Öffnen von vorn. Zum Testen lässt sich das für das eigene Konto abstellen (R9).
   - „Funktionen nach Berechtigungen“ ist doppelt gelesen: Die Einführung erscheint nur mit der Berechtigung
     „Onboarding-Testmodus“, und einen Schritt, dessen Funktion die Rolle nicht hat (Sortier-Karussell) oder für den
     etwas fehlt (keine eigene Liste, keine Kulinarik-Filter), lässt sie aus.
@@ -296,6 +296,37 @@ ihn übermittelt hat; nachprüfen lässt er sich von hier aus nicht.
   Beim Öffnen der Seite erscheint nur die neue Folge. Nach „Einführungen für mich wieder zeigen“ (so sieht es ein
   neues Mitglied): erst die Folge der Seite, danach die neue. Nach dem Ende oder nach „Überspringen“ kommt keine
   von beiden wieder, auch nicht nach dem Neuladen.
+
+### R9 · Zum Testen: ein Schalter am eigenen Konto, mit dem keine Einführung als gesehen gilt
+
+- **Wunsch** (01.01.2027): „Um die Onboarding Videos besser testen zu können benötige ich am Anwender eine
+  Einstellung, die bewirkt, dass die Videos nie als bereits gesehen gewertet werden. Diese Einstellung kann für
+  Moderatoren und Admins gerne in den persönlichen Einstellungen erfolgen“
+- **Heißt**: In den persönlichen Daten haben Admins und Moderatoren den Schalter „Einführungen immer zeigen“.
+  Solange er an ist, gilt für dieses Konto keine Einführung als gesehen: Jede erscheint wieder, sobald ihre Seite
+  erneut geöffnet wird.
+- **Deutung**:
+  - „Am Anwender“: am eigenen Konto, gespeichert am Profil, gilt also auf jedem Gerät. Jeder stellt es für sich
+    selbst ein, kein Admin für andere.
+  - „Für Moderatoren und Admins“: Nur diese beiden Rollen sehen den Schalter, und nur bei ihnen wirkt er. Wer die
+    Rolle wechselt, käme an den Schalter nicht mehr heran; deshalb wirkt er dann auch nicht mehr.
+  - „Nie als bereits gesehen gewertet“: Mit dem Schalter merkt sich die App nichts und beachtet nicht, was vorher
+    gemerkt war. Im Kreis läuft eine Einführung trotzdem nicht: Nach ihrem Ende oder nach „Überspringen“ kommt sie
+    erst wieder, wenn die Seite verlassen und erneut geöffnet ist. Hat die Seite mehrere Folgen (R8), laufen erst
+    alle, dann beginnt es von vorn.
+  - Der Schalter ersetzt nichts aus R5: Testmodus (Einstellungen › Allgemein), Berechtigung der Rolle und „nur am
+    Handy“ gelten weiter. Moderatoren haben die Berechtigung in der Vorgabe nicht.
+  - Ist der Schalter wieder aus, gilt, was vorher gemerkt war. Was währenddessen lief, zählt nicht.
+- **Umgesetzt**: Schalter in `src/components/PersonalDataPage.js` (Abschnitt „Einstellungen“), Feld
+  `einfuehrungenImmerZeigen` am Profil (`firestore.rules`, Positivliste des eigenen Profils). Wer ihn bekommt und
+  bei wem er wirkt, sagt `darfEinfuehrungenTesten` in `src/utils/userManagement.js`;
+  `src/app/useSeitenEinfuehrung.js` wertet mit ihm nur, was seit dem Öffnen der Seite schon lief. Einstellungen ›
+  Allgemein weist im Abschnitt „Onboarding“ auf den Schalter hin.
+- **Prüfen**: In der laufenden App am Handy, Testmodus an, als Admin oder Moderator mit der Berechtigung: Schalter
+  an, eine Seite mit Einführung öffnen, die Einführung beenden, die Seite verlassen und wieder öffnen: Sie
+  erscheint erneut, auch nach dem Neuladen. Am Profil ändert sich dabei nichts an `einfuehrungenGesehen`. Schalter
+  aus: Es gilt wieder, was vorher gesehen war. Mit der Rolle Bearbeiten steht der Schalter nicht in den
+  persönlichen Daten.
 
 ## Ausgangswerte
 

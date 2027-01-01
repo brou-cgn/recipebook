@@ -2,7 +2,10 @@ import React, { useState, useEffect, useId, useRef } from 'react';
 import './PersonalDataPage.css';
 import Button from './Button';
 import AuswahlGruppe from './AuswahlGruppe';
-import { updateUserProfile, canUseShortcuts, changePassword, saveFcmToken, setBackgroundUpdatesEnabled, setUserSprache } from '../utils/userManagement';
+import {
+  updateUserProfile, canUseShortcuts, changePassword, saveFcmToken, setBackgroundUpdatesEnabled, setUserSprache,
+  darfEinfuehrungenTesten, setEinfuehrungenImmerZeigen,
+} from '../utils/userManagement';
 import { ALARM_SOUNDS, getAlarmSoundPreference, saveAlarmSoundPreference, getDarkModeMode, saveDarkModePreference, applyDarkModePreference } from '../utils/customLists';
 import { wechsleFarbschema } from '../utils/farbwechsel';
 import { previewAlarmSound } from '../utils/alarmAudioUtils';
@@ -106,6 +109,10 @@ function PersonalDataPage({ currentUser, onBack, onProfileUpdated, privateLists 
   const [backgroundUpdatesEnabled, setBackgroundUpdatesEnabledState] = useState(Boolean(currentUser?.backgroundUpdatesEnabled));
   const [togglingBackgroundUpdates, setTogglingBackgroundUpdates] = useState(false);
   const [backgroundUpdatesMessage, setBackgroundUpdatesMessage] = useState(null);
+  // „Einführungen immer zeigen“: zum Testen, nur für Admins und Moderatoren (.claude/skills/onboarding-videos/regeln.md, R9)
+  const [einfuehrungenImmer, setEinfuehrungenImmer] = useState(Boolean(currentUser?.einfuehrungenImmerZeigen));
+  const [einfuehrungenSpeichert, setEinfuehrungenSpeichert] = useState(false);
+  const [einfuehrungenFehler, setEinfuehrungenFehler] = useState(null);
 
   // Persönlicher Kurzbefehl-Schlüssel (Tech-Check S7): wird nur beim Erzeugen einmal angezeigt
   const [tokenEnabled, setTokenEnabled] = useState(Boolean(currentUser?.shortcutTokenEnabled));
@@ -208,6 +215,24 @@ function PersonalDataPage({ currentUser, onBack, onProfileUpdated, privateLists 
       setBackgroundUpdatesMessage(t('aenderungNichtGespeichert'));
     } finally {
       setTogglingBackgroundUpdates(false);
+    }
+  };
+
+  // Speichert sofort wie die anderen Schalter; scheitert es, bleibt er, wie er war
+  const handleToggleEinfuehrungenImmer = async () => {
+    if (einfuehrungenSpeichert) return;
+    const an = !einfuehrungenImmer;
+    setEinfuehrungenSpeichert(true);
+    setEinfuehrungenFehler(null);
+    try {
+      await setEinfuehrungenImmerZeigen(currentUser.id, an);
+      setEinfuehrungenImmer(an);
+      if (onProfileUpdated) onProfileUpdated({ ...currentUser, einfuehrungenImmerZeigen: an }, SEITE_BLEIBT_OFFEN);
+    } catch (err) {
+      console.warn('Fehler beim Umschalten von „Einführungen immer zeigen“:', err);
+      setEinfuehrungenFehler(t('aenderungNichtGespeichert'));
+    } finally {
+      setEinfuehrungenSpeichert(false);
     }
   };
 
@@ -656,6 +681,30 @@ function PersonalDataPage({ currentUser, onBack, onProfileUpdated, privateLists 
           })}
         </div>
         {aufgeklappt === 'alarm' && <p className="personal-data-password-hint">{t('alarmtonHinweis')}</p>}
+        {darfEinfuehrungenTesten(currentUser) && (
+          <>
+            <div className="personal-data-gruppe">
+              <button
+                type="button"
+                role="switch"
+                aria-checked={einfuehrungenImmer}
+                aria-describedby={`${idBasis}-einfuehrungen-hinweis`}
+                className="settings-row"
+                onClick={handleToggleEinfuehrungenImmer}
+                disabled={einfuehrungenSpeichert}
+              >
+                <span className="settings-row-label">{t('einfuehrungenImmer')}</span>
+                <span className="settings-row-right">
+                  <span className="personal-data-schalter" aria-hidden="true" />
+                </span>
+              </button>
+            </div>
+            {einfuehrungenFehler && (
+              <p className="pwa-notification-hint pwa-notification-hint--warning" role="alert">{einfuehrungenFehler}</p>
+            )}
+            <p id={`${idBasis}-einfuehrungen-hinweis`} className="personal-data-password-hint">{t('einfuehrungenImmerHinweis')}</p>
+          </>
+        )}
       </section>
 
       <section className="personal-data-abschnitt personal-data-notifications-section">

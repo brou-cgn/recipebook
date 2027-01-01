@@ -17,7 +17,7 @@ const zlib = require('zlib');
 // Gezippte Bytes. Stand 28.12.2026: Skripte 343.600, Stylesheets 23.800.
 // Stand 31.12.2026: Skripte 350.200, Stylesheets 17.500. Davor lag `main` bei 352.000, genau an der Grenze; seither lädt
 // utils/imageUtils.js nicht mehr mit dem Start (rund 2.400 gespart, src/startBundlePolicy.test.js hält es fest).
-// Stand 01.01.2027: Skripte 349.700, Stylesheets 17.500 (ohne die frühere Einführung des Kochateliers).
+// Stand 01.01.2027: Skripte 349.800, Stylesheets 17.500 (ohne die frühere Einführung des Kochateliers).
 const GRENZEN = { js: 352000, css: 25000 };
 
 /** Dateien, die build/index.html selbst lädt. */

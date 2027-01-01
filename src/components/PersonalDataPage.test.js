@@ -1,7 +1,7 @@
 import React from 'react';
 import { render, screen, fireEvent, waitFor, within, act } from '@testing-library/react';
 import PersonalDataPage from './PersonalDataPage';
-import { updateUserProfile, changePassword, saveFcmToken, setUserSprache } from '../utils/userManagement';
+import { updateUserProfile, changePassword, saveFcmToken, setUserSprache, setEinfuehrungenImmerZeigen } from '../utils/userManagement';
 import { renderWithProviders } from '../test-utils';
 
 jest.mock('../utils/userManagement', () => ({
@@ -11,6 +11,9 @@ jest.mock('../utils/userManagement', () => ({
   saveFcmToken: jest.fn(),
   setUserSprache: jest.fn(),
   setBackgroundUpdatesEnabled: jest.fn(),
+  // Wer „Einführungen immer zeigen“ hat, sagt die echte Rollenprüfung
+  darfEinfuehrungenTesten: jest.requireActual('../utils/userManagement').darfEinfuehrungenTesten,
+  setEinfuehrungenImmerZeigen: jest.fn(),
 }));
 
 jest.mock('../utils/customLists', () => ({
@@ -851,5 +854,66 @@ describe('PersonalDataPage – Meldungen beim Passwortwechsel (Mehrsprachigkeit 
     fireEvent.click(screen.getByRole('button', { name: 'Enregistrer' }));
 
     expect(await screen.findByText('Le profil n’a pas pu être mis à jour.')).toBeInTheDocument();
+  });
+});
+
+describe('PersonalDataPage – „Einführungen immer zeigen“ (Onboarding testen, regeln.md R9)', () => {
+  const admin = { id: 'user-1', vorname: 'John', nachname: 'Doe', email: 'john@example.com', signatureSatz: '', role: 'admin' };
+  const schalter = () => screen.getByRole('switch', { name: 'Einführungen immer zeigen' });
+
+  beforeEach(() => {
+    jest.clearAllMocks();
+    setEinfuehrungenImmerZeigen.mockResolvedValue(undefined);
+  });
+
+  it.each(['admin', 'moderator'])('die Rolle %s hat den Schalter, mit dem Hinweis, wann er wirkt', (role) => {
+    render(<PersonalDataPage currentUser={{ ...admin, role }} onBack={() => {}} />);
+    expect(schalter()).toHaveAttribute('aria-checked', 'false');
+    expect(schalter()).toHaveAccessibleDescription(expect.stringContaining('solange der Onboarding-Testmodus an ist'));
+  });
+
+  it.each(['edit', 'comment', 'read', undefined])('die Rolle %s hat ihn nicht, auch wenn er am Profil angestellt ist', (role) => {
+    render(<PersonalDataPage currentUser={{ ...admin, role, einfuehrungenImmerZeigen: true }} onBack={() => {}} />);
+    expect(screen.queryByRole('switch', { name: 'Einführungen immer zeigen' })).not.toBeInTheDocument();
+    expect(screen.queryByText(/Keine Einführung gilt als gesehen/)).not.toBeInTheDocument();
+  });
+
+  it('zeigt, was am Profil gespeichert ist', () => {
+    render(<PersonalDataPage currentUser={{ ...admin, einfuehrungenImmerZeigen: true }} onBack={() => {}} />);
+    expect(schalter()).toHaveAttribute('aria-checked', 'true');
+  });
+
+  it('Umschalten speichert sofort, meldet es weiter und lässt die Seite offen', async () => {
+    const onProfileUpdated = jest.fn();
+    render(<PersonalDataPage currentUser={admin} onBack={() => {}} onProfileUpdated={onProfileUpdated} />);
+    fireEvent.click(schalter());
+    await waitFor(() => expect(schalter()).toHaveAttribute('aria-checked', 'true'));
+    expect(setEinfuehrungenImmerZeigen).toHaveBeenCalledWith('user-1', true);
+    expect(onProfileUpdated).toHaveBeenCalledWith({ ...admin, einfuehrungenImmerZeigen: true }, { schliessen: false });
+
+    fireEvent.click(schalter());
+    await waitFor(() => expect(schalter()).toHaveAttribute('aria-checked', 'false'));
+    expect(setEinfuehrungenImmerZeigen).toHaveBeenLastCalledWith('user-1', false);
+  });
+
+  it('scheitert das Speichern, bleibt der Schalter, wie er war, und ein Hinweis erscheint', async () => {
+    setEinfuehrungenImmerZeigen.mockRejectedValue(new Error('offline'));
+    const warn = jest.spyOn(console, 'warn').mockImplementation(() => {});
+    const onProfileUpdated = jest.fn();
+    render(<PersonalDataPage currentUser={admin} onBack={() => {}} onProfileUpdated={onProfileUpdated} />);
+    fireEvent.click(schalter());
+    expect(await screen.findByRole('alert')).toHaveTextContent('Änderung konnte nicht gespeichert werden.');
+    expect(schalter()).toHaveAttribute('aria-checked', 'false');
+    expect(schalter()).toBeEnabled();
+    expect(onProfileUpdated).not.toHaveBeenCalled();
+    warn.mockRestore();
+  });
+
+  it.each([
+    ['en', 'Always show introductions'],
+    ['fr', 'Toujours montrer les introductions'],
+  ])('heißt in der Sprache %s „%s“', (sprache, name) => {
+    renderWithProviders(<PersonalDataPage currentUser={admin} onBack={() => {}} />, { sprache });
+    expect(screen.getByRole('switch', { name })).toBeInTheDocument();
   });
 });

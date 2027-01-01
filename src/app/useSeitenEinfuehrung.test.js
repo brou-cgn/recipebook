@@ -3,7 +3,11 @@ import useSeitenEinfuehrung from './useSeitenEinfuehrung';
 import folgenVon from '../components/einfuehrung/folgen';
 import { merkeEinfuehrungGesehen } from '../utils/userManagement';
 
-jest.mock('../utils/userManagement', () => ({ merkeEinfuehrungGesehen: jest.fn() }));
+// Wer „Einführungen immer zeigen“ hat, sagt die echte Rollenprüfung (regeln.md R9)
+jest.mock('../utils/userManagement', () => ({
+  darfEinfuehrungenTesten: jest.requireActual('../utils/userManagement').darfEinfuehrungenTesten,
+  merkeEinfuehrungGesehen: jest.fn(),
+}));
 // Welche Folgen eine Seite hat, stellt ein Test selbst ein (regeln.md R8); sonst nur die der Seite
 jest.mock('../components/einfuehrung/folgen', () => ({ __esModule: true, default: jest.fn() }));
 
@@ -139,5 +143,117 @@ describe('kam zu einer Seite eine Funktion dazu, hat sie eine weitere Folge (reg
     expect(result.current.folge).toBe('kueche');
     act(() => result.current.beende('uebersprungen'));
     expect(merkeEinfuehrungGesehen).toHaveBeenCalledWith('u1', ['kueche']);
+  });
+});
+
+describe('„Einführungen immer zeigen“ in den persönlichen Daten: Nichts gilt als gesehen (regeln.md R9)', () => {
+  // Ein Admin, der die Einführung des Kochbuchs schon kennt und den Schalter angestellt hat
+  const TESTER = { ...MITGLIED, role: 'admin', einfuehrungenGesehen: ['kochbuch'], einfuehrungenImmerZeigen: true };
+  const mitTester = (args) => lage({ currentUser: TESTER, ...args });
+  const verlasseUndOeffne = (rerender, args) => {
+    rerender(mitTester({ ...args, seite: null }));
+    rerender(mitTester(args));
+  };
+
+  test('die Einführung kommt, obwohl sie am Profil als gesehen steht', () => {
+    expect(starte({ currentUser: TESTER }).result.current).toMatchObject({ seite: 'kochbuch', folge: 'kochbuch' });
+  });
+
+  test.each(['fertig', 'uebersprungen'])('beendet (%s): Nichts wird gemerkt, und auf der offenen Seite beginnt sie nicht gleich wieder', (grund) => {
+    const { result } = starte({ currentUser: TESTER });
+    act(() => result.current.beende(grund));
+    expect(aendereNutzer).not.toHaveBeenCalled();
+    expect(merkeEinfuehrungGesehen).not.toHaveBeenCalled();
+    expect(result.current.seite).toBeNull();
+  });
+
+  test('ist die Seite verlassen und wieder geöffnet, erscheint sie erneut, jedes Mal', () => {
+    const { result, rerender } = starte({ currentUser: TESTER });
+    for (let mal = 0; mal < 3; mal += 1) {
+      expect(result.current.folge).toBe('kochbuch');
+      act(() => result.current.beende('fertig'));
+      expect(result.current.seite).toBeNull();
+      verlasseUndOeffne(rerender);
+    }
+  });
+
+  test('führt der letzte Handgriff von der Seite weg, ist sie beim Zurückkommen wieder da', () => {
+    const { result, rerender } = starte({ currentUser: TESTER, seite: 'kueche' });
+    // Ende und Wechsel der Seite kommen zusammen an
+    act(() => {
+      result.current.beende('fertig');
+      rerender(mitTester({ seite: 'kochbuch' }));
+    });
+    expect(result.current.folge).toBe('kochbuch');
+    rerender(mitTester({ seite: 'kueche' }));
+    expect(result.current.folge).toBe('kueche');
+  });
+
+  test('hat die Seite mehrere Folgen (R8), laufen erst alle, dann beginnt es von vorn', () => {
+    folgenVon.mockImplementation((seite) => (seite === 'kochbuch' ? ['kochbuch', 'kochbuch-neu'] : [seite]));
+    const { result, rerender } = starte({ currentUser: TESTER });
+    act(() => result.current.beende('fertig'));
+    expect(result.current.folge).toBe('kochbuch-neu');
+    // Mittendrin verlassen: Beim Zurückkommen ist die zweite dran, nicht wieder die erste
+    verlasseUndOeffne(rerender);
+    expect(result.current.folge).toBe('kochbuch-neu');
+    act(() => result.current.beende('fertig'));
+    expect(result.current.seite).toBeNull();
+    verlasseUndOeffne(rerender);
+    expect(result.current.folge).toBe('kochbuch');
+  });
+
+  test('„Überspringen“ gilt für diesmal allem, was auf der Seite ansteht; beim nächsten Öffnen beginnt es von vorn', () => {
+    folgenVon.mockImplementation((seite) => (seite === 'kochbuch' ? ['kochbuch', 'kochbuch-neu'] : [seite]));
+    const { result, rerender } = starte({ currentUser: TESTER });
+    act(() => result.current.beende('uebersprungen'));
+    expect(result.current.seite).toBeNull();
+    verlasseUndOeffne(rerender);
+    expect(result.current.folge).toBe('kochbuch');
+  });
+
+  test('fand eine Folge keine ihrer Stellen, bleibt sie bis zum nächsten Start weg; die Runde der übrigen beginnt trotzdem von vorn', () => {
+    folgenVon.mockImplementation((seite) => (seite === 'kochbuch' ? ['kochbuch', 'kochbuch-neu'] : [seite]));
+    const { result, rerender } = starte({ currentUser: TESTER });
+    act(() => result.current.beende('fertig'));
+    act(() => result.current.beende('leer'));
+    expect(result.current.seite).toBeNull();
+    verlasseUndOeffne(rerender);
+    expect(result.current.folge).toBe('kochbuch');
+  });
+
+  test('auch ein Moderator hat den Schalter', () => {
+    expect(starte({ currentUser: { ...TESTER, role: 'moderator' } }).result.current.folge).toBe('kochbuch');
+  });
+
+  test.each(['edit', 'comment', 'read'])('bei der Rolle %s wirkt ein gesetzter Schalter nicht: Sie käme nicht mehr an ihn heran', (role) => {
+    const { result } = starte({ currentUser: { ...TESTER, role, einfuehrungenGesehen: [] } });
+    expect(result.current.folge).toBe('kochbuch');
+    act(() => result.current.beende('fertig'));
+    expect(merkeEinfuehrungGesehen).toHaveBeenCalledWith('u1', ['kochbuch']);
+    expect(starte({ currentUser: { ...TESTER, role } }).result.current.seite).toBeNull();
+  });
+
+  test.each([
+    ['der Onboarding-Testmodus ist aus', { testmodus: false }],
+    ['der Rolle fehlt die Berechtigung „Onboarding-Testmodus“', { currentUser: { ...TESTER, onboardingTestmode: false } }],
+  ])('der Schalter ersetzt nichts: keine Einführung, wenn %s', (_warum, args) => {
+    expect(starte({ currentUser: TESTER, ...args }).result.current.seite).toBeNull();
+  });
+
+  test('am Rechner bleibt es auch mit dem Schalter dabei: keine Einführung', () => {
+    amGeraet({ breit: 1280, finger: false });
+    expect(starte({ currentUser: TESTER }).result.current.seite).toBeNull();
+  });
+
+  test('ist der Schalter wieder aus, gilt, was vorher gemerkt war; was währenddessen lief, zählt nicht', () => {
+    const vorher = { ...TESTER, einfuehrungenGesehen: ['kueche'] };
+    const { result, rerender } = starte({ currentUser: vorher });
+    act(() => result.current.beende('fertig'));
+    rerender(lage({ currentUser: { ...vorher, einfuehrungenImmerZeigen: false } }));
+    // Das Kochbuch lief nur mit dem Schalter: Es steht nicht am Profil und ist deshalb noch einmal dran
+    expect(result.current.folge).toBe('kochbuch');
+    rerender(lage({ currentUser: { ...vorher, einfuehrungenImmerZeigen: false }, seite: 'kueche' }));
+    expect(result.current.seite).toBeNull();
   });
 });

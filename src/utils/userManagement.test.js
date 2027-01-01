@@ -118,7 +118,9 @@ import {
   updateRolePermission,
   setUserSprache,
   merkeEinfuehrungGesehen,
-  vergissEinfuehrungen
+  vergissEinfuehrungen,
+  darfEinfuehrungenTesten,
+  setEinfuehrungenImmerZeigen
 } from "./userManagement";
 import anmeldungTexte from "../i18n/texte/anmeldung";
 
@@ -1147,7 +1149,25 @@ describe("User Management Utilities", () => {
       await expect(merkeEinfuehrungGesehen("", ["kochbuch"])).resolves.toBeUndefined();
       await expect(merkeEinfuehrungGesehen("u1", [])).resolves.toBeUndefined();
       await expect(vergissEinfuehrungen("")).resolves.toBeUndefined();
+      await expect(setEinfuehrungenImmerZeigen("", true)).resolves.toBeUndefined();
       expect(updateDoc).not.toHaveBeenCalled();
+    });
+
+    test("„Einführungen immer zeigen“ (zum Testen, regeln.md R9) haben nur Admins und Moderatoren", () => {
+      expect(darfEinfuehrungenTesten({ role: ROLES.ADMIN })).toBe(true);
+      expect(darfEinfuehrungenTesten({ role: ROLES.MODERATOR })).toBe(true);
+      for (const role of [ROLES.EDIT, ROLES.COMMENT, ROLES.READ, ROLES.GUEST, undefined]) {
+        expect(darfEinfuehrungenTesten({ role })).toBe(false);
+      }
+      expect(darfEinfuehrungenTesten(null)).toBe(false);
+    });
+
+    test("der Schalter steht als Ja oder Nein am Profil und lässt alles andere dort stehen", async () => {
+      _firestoreStore["users/u1"] = { role: "moderator", einfuehrungenGesehen: ["kochbuch"] };
+      await setEinfuehrungenImmerZeigen("u1", true);
+      expect(_firestoreStore["users/u1"]).toEqual({ role: "moderator", einfuehrungenGesehen: ["kochbuch"], einfuehrungenImmerZeigen: true });
+      await setEinfuehrungenImmerZeigen("u1", undefined);
+      expect(_firestoreStore["users/u1"].einfuehrungenImmerZeigen).toBe(false);
     });
   });
 });

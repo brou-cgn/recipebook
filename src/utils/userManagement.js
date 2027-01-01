@@ -1161,6 +1161,32 @@ export const vergissEinfuehrungen = async (userId) => {
 };
 
 /**
+ * Wer die Einführungen für sich auf „immer zeigen“ stellen darf, und bei wem der Schalter wirkt: Admins und Moderatoren
+ * (.claude/skills/onboarding-videos/regeln.md, R9). Beides hängt an derselben Frage: Wer die Rolle wechselt, sieht den Schalter nicht
+ * mehr und könnte ihn nicht mehr ausschalten.
+ *
+ * @param {object} user
+ * @returns {boolean}
+ */
+export const darfEinfuehrungenTesten = (user) => hasPermission(user, ROLES.MODERATOR);
+
+/**
+ * Schalter „Einführungen immer zeigen“ aus den persönlichen Daten (`users/{uid}.einfuehrungenImmerZeigen`): zum Testen. Solange er an
+ * ist, gilt für das Konto keine Einführung als gesehen (app/useSeitenEinfuehrung.js).
+ *
+ * @param {string} userId
+ * @param {boolean} an
+ * @returns {Promise<void>}
+ */
+export const setEinfuehrungenImmerZeigen = async (userId, an) => {
+  if (!userId) return;
+  await updateDoc(doc(db, 'users', userId), { einfuehrungenImmerZeigen: !!an });
+  if (currentUserCache && currentUserCache.id === userId) {
+    currentUserCache = { ...currentUserCache, einfuehrungenImmerZeigen: !!an };
+  }
+};
+
+/**
  * Default role permissions for settingsAccess, fotoscan, webimport, appCalls, appCallsMenu, recipeImport, deleteRating, sortCarousel, editLists, tagesmenuTestmode, themeToggle, printRecipe, recipeIndex, startseite, kuecheFab, onboardingTestmode, addTutorial, editTutorial, fuerDichEntdeckt, eventplanung, versionDictation, parallelKochen, weinprofilEinblick and sprachwahl features.
  * Admins get all features enabled by default; printRecipe is enabled for all roles by default; recipeIndex defaults to true for admin/moderator; all other features start with all disabled for non-admin roles.
  *
