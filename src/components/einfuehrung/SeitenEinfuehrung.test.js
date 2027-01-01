@@ -1098,6 +1098,21 @@ describe('ein Fenster der App als Stelle: hell und scharf im Rahmen, der Ring an
       vor(50);
       return ansicht;
     };
+    // Wie in der App: Mit ihrem Ende verschwindet die Einführung, das Fenster bleibt offen
+    function Ansicht() {
+      const [laeuft, setLaeuft] = useState(true);
+      return (
+        <>
+          <Fenster mitGrund />
+          {laeuft && <SeitenEinfuehrung schritte={[FENSTER]} onEnde={(wie) => { onEnde(wie); setLaeuft(false); }} />}
+        </>
+      );
+    }
+    const oeffneWieInDerApp = () => {
+      renderWithProviders(<Ansicht />);
+      vor(50);
+      vor(50);
+    };
 
     test('am Grund stehen Attribut und Maß: so viel, dass die Karte (120) mit Abstand unter dem Rahmen steht', () => {
       oeffneMitGrund([FENSTER]);
@@ -1180,19 +1195,7 @@ describe('ein Fenster der App als Stelle: hell und scharf im Rahmen, der Ring an
     });
 
     test('wer „Überspringen“ tippt, solange das Fenster offen ist, bekommt es zurück, wie es war', () => {
-      // Wie in der App: Mit ihrem Ende verschwindet die Einführung, das Fenster bleibt offen
-      function Ansicht() {
-        const [laeuft, setLaeuft] = useState(true);
-        return (
-          <>
-            <Fenster mitGrund />
-            {laeuft && <SeitenEinfuehrung schritte={[FENSTER]} onEnde={(wie) => { onEnde(wie); setLaeuft(false); }} />}
-          </>
-        );
-      }
-      renderWithProviders(<Ansicht />);
-      vor(50);
-      vor(50);
+      oeffneWieInDerApp();
       expect(platz()).toBe('160px');
 
       fireEvent.click(screen.getByRole('button', { name: 'Überspringen' }));
@@ -1208,12 +1211,53 @@ describe('ein Fenster der App als Stelle: hell und scharf im Rahmen, der Ring an
       expect(grund()).not.toHaveAttribute('data-einfuehrung-platz');
     });
 
-    test('auf einem niedrigen Bildschirm (ein Handy quer) bleibt das Fenster, wie es ist: Ihm bliebe zu wenig Höhe', () => {
-      const vorher = window.innerHeight;
-      window.innerHeight = 400;
+    test('am Grund steht das Attribut leer: Daran hängt der Platz unter dem Fenster (SeitenEinfuehrung.css)', () => {
       oeffneMitGrund([FENSTER]);
-      expect(wurzel()).toHaveAttribute('data-stelle', 'ja');
-      expect(grund()).not.toHaveAttribute('data-einfuehrung-platz');
+      expect(grund().getAttribute('data-einfuehrung-platz')).toBe('');
+    });
+
+    describe('auf einem niedrigen Bildschirm (ein Handy quer)', () => {
+      let vorher;
+      beforeEach(() => {
+        vorher = window.innerHeight;
+        window.innerHeight = 400;
+      });
+      afterEach(() => {
+        window.innerHeight = vorher;
+      });
+
+      test('macht das Fenster keinen Platz, ihm bliebe zu wenig Höhe; im Bild bleibt es trotzdem (`ohne`)', () => {
+        oeffneMitGrund([FENSTER]);
+        expect(wurzel()).toHaveAttribute('data-stelle', 'ja');
+        expect(grund()).toHaveAttribute('data-einfuehrung-platz', 'ohne');
+        expect(platz()).toBe('0px');
+      });
+
+      test('wird der Bildschirm wieder hoch (das Handy steht wieder aufrecht), macht das Fenster Platz', () => {
+        oeffneMitGrund([FENSTER]);
+        window.innerHeight = vorher;
+        vor(50);
+        expect(grund().getAttribute('data-einfuehrung-platz')).toBe('');
+        expect(platz()).toBe('160px');
+      });
+
+      test('nach „Überspringen“ ist das Fenster wieder, wie die App es zeigt', () => {
+        oeffneWieInDerApp();
+        expect(grund()).toHaveAttribute('data-einfuehrung-platz', 'ohne');
+        fireEvent.click(screen.getByRole('button', { name: 'Überspringen' }));
+        expect(wurzel()).toBeNull();
+        expect(grund()).not.toHaveAttribute('data-einfuehrung-platz');
+        expect(platz()).toBe('');
+      });
+    });
+
+    test('wird der Bildschirm niedrig, während das Fenster dasteht (das Handy wird gedreht), bleibt es im Bild, ohne Platz', () => {
+      const vorher = window.innerHeight;
+      oeffneMitGrund([FENSTER]);
+      expect(platz()).toBe('160px');
+      window.innerHeight = 400;
+      vor(50);
+      expect(grund()).toHaveAttribute('data-einfuehrung-platz', 'ohne');
       window.innerHeight = vorher;
     });
   });

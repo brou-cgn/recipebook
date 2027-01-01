@@ -355,13 +355,12 @@ export default function SeitenEinfuehrung({ schritte: anfangs, eigeneTexte, onEn
       if (platz && platz.grund !== grund) gibPlatzFrei();
       const karteHoehe = karteRef.current?.offsetHeight;
       if (!grund || !karteHoehe || (platz && !satzSteht)) return;
-      const mass = karteHoehe + 2 * KARTE_ABSTAND + randVon(schritt);
+      const bedarf = karteHoehe + 2 * KARTE_ABSTAND + randVon(schritt);
+      // Bliebe dem Fenster zu wenig Höhe (ein Handy quer), macht es der Karte keinen Platz. Im Bild bleibt es trotzdem (`ohne`):
+      // Ohne Einführung darf es über den Bildschirm hinauswachsen, hier muss sein Kreuz zu erreichen sein
+      const mass = window.innerHeight - bedarf < FENSTER_MINDESTENS ? 0 : bedarf;
       if (platz?.mass === mass) return;
-      if (window.innerHeight - mass < FENSTER_MINDESTENS) {
-        gibPlatzFrei();
-        return;
-      }
-      grund.setAttribute('data-einfuehrung-platz', '');
+      grund.setAttribute('data-einfuehrung-platz', mass ? '' : 'ohne');
       grund.style.setProperty('--einfuehrung-platz', `${mass}px`);
       platz = { grund, mass };
     };

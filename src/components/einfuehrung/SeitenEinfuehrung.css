@@ -99,8 +99,9 @@
 
 /* Ein Fenster der App macht der Karte Platz (regeln.md R12): Solange ein Schritt es zeigt, endet es so weit über dem unteren Rand,
    dass die Karte mit dem Satz darunter steht, und es wird nicht höher als der Platz darüber. Attribut und Maß setzt die Einführung
-   am Grund des Fensters (DialogHuelle.js); beide verschwinden mit dem Fenster. */
-[data-dialog-grund][data-einfuehrung-platz] {
+   am Grund des Fensters (DialogHuelle.js); beide verschwinden mit dem Schritt. Mit `ohne` (ein Bildschirm, der dafür zu niedrig
+   ist) macht es keinen Platz und bleibt nur im Bild. Das gilt allein in der Einführung: Sonst bleibt jedes Fenster, wie es ist. */
+[data-dialog-grund][data-einfuehrung-platz=''] {
   padding-bottom: var(--einfuehrung-platz);
 }
 
