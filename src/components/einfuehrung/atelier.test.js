@@ -13,6 +13,7 @@ const stapel = ({ karte = true } = {}) => `
   </div>`;
 const knopf = (stelle, name) => `<button data-einfuehrung="${stelle}" aria-label="${name}"><img alt="${name}"></button>`;
 const AUSWAHL = knopf('atelier-auswahl', 'Meine Auswahl');
+const TAGESMENUE = knopf('atelier-tagesmenue', 'Zum Tagesmenü');
 const FILTER = knopf('atelier-filter', 'Filter öffnen');
 const OFFEN = '<div data-einfuehrung="atelier-auswahl-offen"></div>';
 
@@ -33,12 +34,12 @@ describe('welche Schritte es für jemanden gibt', () => {
 
   const WISCHE = ['atelierParken', 'atelierArchivieren', 'atelierKochen'];
 
-  test('drei Wische, je Richtung einer, „Meine Auswahl“ öffnen und schließen, Filter', () => {
-    expect(texte(MIT_AUSWAHL)).toEqual([...WISCHE, 'atelierAuswahl', 'atelierZurueck', 'atelierFilter']);
+  test('drei Wische, je Richtung einer, „Zum Tagesmenü“, „Meine Auswahl“ öffnen und schließen, Filter', () => {
+    expect(texte(MIT_AUSWAHL)).toEqual([...WISCHE, 'atelierTagesmenue', 'atelierAuswahl', 'atelierZurueck', 'atelierFilter']);
   });
 
   test('ohne die Funktion „Testmodus Tagesmenü“ gibt es „Meine Auswahl“ nicht', () => {
-    expect(texte({ ...MIT_AUSWAHL, currentUser: { tagesmenuTestmode: false } })).toEqual([...WISCHE, 'atelierFilter']);
+    expect(texte({ ...MIT_AUSWAHL, currentUser: { tagesmenuTestmode: false } })).toEqual([...WISCHE, 'atelierTagesmenue', 'atelierFilter']);
   });
 });
 
@@ -78,6 +79,28 @@ describe('Karte wischen: drei Übungen (Ablaufplan 9)', () => {
     expect(schritt('atelierParken').geduld).toBeUndefined();
     expect(schritt('atelierArchivieren').geduld).toBeLessThan(1000);
     expect(schritt('atelierKochen').geduld).toBeLessThan(1000);
+  });
+});
+
+describe('„Zum Tagesmenü“: Die Seite zeigt den Knopf für den Schritt, auch ohne Kandidaten (Ablaufplan 11, regeln.md R14)', () => {
+  const s = () => schritt('atelierTagesmenue');
+
+  test('der Schritt fragt die Seite nach dem Knopf und findet ihn dann wie jeden anderen', () => {
+    expect(s().nachbau).toBe('atelier-tagesmenue');
+    seite(stapel());
+    expect(s().ziel()).toBeNull();
+    seite(stapel() + TAGESMENUE);
+    expect(s().ziel()).toBe(document.querySelector('[data-einfuehrung="atelier-tagesmenue"]'));
+  });
+
+  test('der Tipp zählt nur: Das Tagesmenü öffnet sich nicht, auch nicht am echten Knopf', () => {
+    expect(s()).toMatchObject({ ereignis: 'click', ohneWirkung: true });
+    expect(s().erledigt).toBeUndefined();
+    expect(s().verlaesst).toBeUndefined();
+  });
+
+  test('steht kein Stapel da, zeigt die Seite den Knopf nicht: Der Schritt wartet nicht lange', () => {
+    expect(s().geduld).toBeLessThan(1000);
   });
 });
 

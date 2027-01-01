@@ -587,14 +587,16 @@ const SEITEN_EINFUEHRUNGEN = {
   },
   // Über den Reiter der unteren Leiste: Er öffnet das Atelier sofort, eine Einführung davor gibt es nicht mehr (regeln.md R7). Die
   // drei Wische sind eine Übung (regeln.md R12): Es wird nicht abgestimmt, dieselbe Karte liegt danach wieder oben, und „Meine
-  // Auswahl“ ist leer.
+  // Auswahl“ ist leer. „Zum Tagesmenü“ hat das Testkonto nicht (kein gemeinsamer Kandidat): Die Seite zeigt den Knopf nur für
+  // seinen Schritt, und der Tipp öffnet nichts (regeln.md R14).
   atelier: {
     oeffne: (page) => page.locator('.bottom-navigation__tab[data-nav-key="atelier"]').click(),
-    schritte: ['parken', 'archivieren', 'kochen', 'auswahl', 'zurueck', 'filter'],
+    schritte: ['parken', 'archivieren', 'kochen', 'tagesmenue', 'auswahl', 'zurueck', 'filter'],
     weiter: [
       (page) => wischeStelle(page, 160, 0, 0.25),
       (page) => wischeStelle(page, -160, 0, 0.25),
       (page) => wischeStelle(page, 0, -160, 0.25),
+      (page) => page.locator('[data-einfuehrung="atelier-tagesmenue"]').click(),
       (page) => page.locator('[data-einfuehrung="atelier-auswahl"]').click(),
       (page) => page.locator('[data-einfuehrung="atelier-auswahl"]').click(),
     ],

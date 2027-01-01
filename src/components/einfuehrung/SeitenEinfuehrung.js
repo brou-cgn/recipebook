@@ -7,6 +7,7 @@ import { useSprache, useTexte } from '../../contexts/SpracheContext';
 import { formatiereZahl } from '../../i18n/format';
 import { fuelleText } from '../../i18n/texte';
 import einfuehrungTexte from '../../i18n/texte/einfuehrung';
+import { verbergeNachbau, zeigeNachbau } from './nachbau';
 import sperreSeite, { NUR_GEHALTEN, STUMM } from './sperre';
 import { beendeUebung, beginneUebung } from './uebung';
 
@@ -225,8 +226,8 @@ function lageImBild({ breite, hoehe, stelle }) {
  *
  * Die Handgriffe sind echt: Die Seite sortiert, filtert und speichert wie sonst auch. Die Einführung sieht ihr nur zu und erkennt an der
  * Seite selbst, dass ein Schritt erledigt ist. Deshalb braucht sie keine eigenen Knöpfe und kein eigenes Wissen über die Daten.
- * Zwei Ausnahmen, beide am Schritt angegeben: ein Tipp, der nur zählt (`ohneWirkung`), und eine Übung, bei der die Seite nichts
- * speichert (`uebung`).
+ * Drei Ausnahmen, alle am Schritt angegeben: ein Tipp, der nur zählt (`ohneWirkung`), eine Übung, bei der die Seite nichts
+ * speichert (`uebung`), und eine Stelle, die die Seite nur für ihren Schritt zeigt, weil sie sie noch nicht hat (`nachbau`).
  *
  * Von einem Schritt zum nächsten blendet sie über (`data-blende`): Die erledigte Stelle schließt sich, Rahmen und Karte blenden aus,
  * und an der nächsten Stelle blendet alles wieder ein. Der abgedunkelte Grund bleibt dabei stehen. Wer am Gerät weniger Bewegung
@@ -266,6 +267,9 @@ function lageImBild({ breite, hoehe, stelle }) {
  * - `uebung`: Der Handgriff ist eine Übung: Die Seite führt ihn aus wie immer, speichert aber nichts (regeln.md R12, die Wische im
  *   Kochatelier). Solange der Schritt seine Stelle zeigt, trägt das Element, das die Berührung bekommt, dafür ein Attribut; die
  *   Seite liest es und meldet, was geübt wurde (uebung.js). Der Schritt wartet auf diese Meldung: `ereignis: GEUEBT`.
+ * - `nachbau`: Name einer Stelle, die die Seite erst mit passenden Daten hat (der Knopf „Zum Tagesmenü“ im Kochatelier, regeln.md
+ *   R14). Solange der Schritt dran ist, zeigt die Seite sie trotzdem, so wie sie später dasteht (nachbau.js); `ziel()` findet sie
+ *   dann wie jede andere. Nur mit `ohneWirkung`: Ein Nachbau öffnet nichts.
  * - `bild`: Statt einer Stelle der Seite zeigt der Schritt ein Bildschirmfoto dessen, was außerhalb der App folgt (regeln.md R11):
  *   `{ src, breite, hoehe, alt, stelle: { x, y, w, h } }`, die Maße in Pixeln des Fotos, `alt` ein Schlüssel der Texte. Das Foto
  *   steht scharf über der abgedunkelten Seite, der Rahmen liegt um `stelle`, und ein Tipp darauf führt weiter. Kein `ziel` nötig.
@@ -320,6 +324,15 @@ export default function SeitenEinfuehrung({ schritte: anfangs, eigeneTexte, onEn
 
   const zeigt = sichtbar && !zurueckgetreten;
   const karteRef = useDialog({ beiEscape: () => beende('uebersprungen'), aktiv: zeigt });
+
+  // Eine Stelle, die die Seite noch nicht hat, zeigt sie, solange ihr Schritt dran ist, und danach nicht mehr: auch nicht nach
+  // „Überspringen“ (nachbau.js, regeln.md R14)
+  const nachbau = schritte[index]?.nachbau;
+  useEffect(() => {
+    if (!nachbau) return undefined;
+    zeigeNachbau(nachbau);
+    return () => verbergeNachbau(nachbau);
+  }, [nachbau]);
 
   // Der Takt: In jedem Bild steht der Rahmen dort, wo die Stelle gerade ist (die Seite scrollt, eine Kachel rutscht, die Tastatur
   // schiebt die Suche hoch), und die Einführung liest an der Seite ab, ob der Schritt erledigt ist.

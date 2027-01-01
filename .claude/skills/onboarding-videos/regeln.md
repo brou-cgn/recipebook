@@ -767,7 +767,11 @@ ihn übermittelt hat; nachprüfen lässt er sich von hier aus nicht.
     ersten Besuch noch nicht hat und die sich nachbauen lässt, ohne Daten zu erfinden (ein Knopf, kein Inhalt).
     Bis dahin lief jede Einführung nur über Stellen, die wirklich dastehen (R5); Bildschirmfotos gab es nur für
     das, was außerhalb der App folgt (R11). Ob eine weitere Stelle so gezeigt wird, steht in ihrem Ablaufplan.
-- **Umgesetzt**: siehe Tracker, „Ablaufplan 11“ („Gebaut“).
+- **Umgesetzt**: `src/components/einfuehrung/nachbau.js` (welche Stelle eine Einführung gerade zeigt; die Seite
+  fragt mit `useNachbau`), das Schritt-Feld `nachbau` in `SeitenEinfuehrung.js` (die Stelle steht, solange ihr
+  Schritt dran ist; mit dem nächsten Schritt, mit „Überspringen“ und am Ende ist sie weg), der Schritt
+  `atelierTagesmenue` in `atelier.js`, der Knopf in `src/components/Tagesmenu.js` (nur über dem Stapel; ohne
+  Kandidaten ohne Wirkung). Stand und Prüfung: Tracker, „Ablaufplan 11“ („Gebaut“).
 - **Prüfen**: In der laufenden App mit einem Konto ohne Kandidaten: Im Schritt steht der Knopf unten rechts, mit
   dem Symbol aus „Bilder & Icons“, so groß und an derselben Stelle wie der echte in einer Liste mit Kandidaten.
   Der Tipp öffnet das Tagesmenü nicht, der Stapel bleibt stehen. Vor dem Schritt und nach ihm gibt es den Knopf

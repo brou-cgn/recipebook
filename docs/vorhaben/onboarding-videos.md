@@ -61,14 +61,16 @@ selben Tag (Frage 37). Am iPhone abgenommen ist es nicht (Frage 36). Im selben D
 der Liste soll in der Einführung kein Rezept in eine Liste legen). Ablaufplan 10 dazu hat er am 01.01.2027
 freigegeben („Auswahl öffnet, nichts gespeichert“; am Favoriten der Rezeptansicht „Tipp zählt nur“, Frage 35), und
 er ist gebaut und geprüft: Abschnitt „Einführung in der App“, „Ablaufplan 10“ („Gebaut“, „Anders als im Plan“) und
-„Geprüft an Kochbuch und Favorit“. In `main` mit PR #4113 vom 01.01.2027, geöffnet auf sein „Ja, öffnen und
-mergen“ vom selben Tag (Frage 38). Am iPhone abgenommen ist es nicht (Frage 39).
+„Geprüft an Kochbuch und Favorit“. In `main` seit PR #4113 (01.01.2027, Merge 75410c62), geöffnet auf sein „Ja,
+öffnen und mergen“ vom selben Tag (Frage 38). Am iPhone abgenommen ist es nicht (Frage 39).
 Spät am selben Abend, mit einem Bildschirmfoto des Ateliers an seinem iPhone: „Es fehlt noch der FAB Button unten
 rechts. Dieser führt zu den eigenen Kandidaten, die für 7 Tage dort angezeigt werden bevor sie wieder im Stapel
 landen“ (`regeln.md`, R3). Gelesen als der runde Knopf „Zum Tagesmenü“. Zu Ablaufplan 11 dazu hat er am selben Abend
 im Auswahl-Dialog einen eigenen Weg genannt: „Baue für die Folge einen 100% identischen FAB Button nach, der aber
-nichts öffnen“ (`regeln.md`, R14; Abschnitt „Einführung in der App“, „Ablaufplan 11“; Frage 40). In PR #4113 ist
-davon nichts gebaut; der Schritt bekommt einen eigenen Pull Request.
+nichts öffnen“ (`regeln.md`, R14; Abschnitt „Einführung in der App“, „Ablaufplan 11“; Frage 40). Der Schritt ist
+gebaut und geprüft: dort „Gebaut“ und „Anders als im Plan“, dazu „Geprüft am Knopf „Zum Tagesmenü““. Stand: Branch
+`claude/youthful-babbage-2ubqjl`, noch kein Pull Request (Frage 41). Am iPhone abgenommen ist er nicht (Frage 42).
+Offen ist, ob der Schritt auch in einer Liste kommen soll, die ein Mitglied allein nutzt (Frage 43).
 Daneben stehen Technik und Skill für aufgenommene Filme, es gibt zwei, Kochbuch und Kochmodus, beide nicht
 abgenommen; ob sie weiterlaufen, ist offen, Frage 9).
 
@@ -154,8 +156,10 @@ zählen, ohne dass er bei der Seite ankommt (`ohneWirkung`), und die Liste nenne
 (`innerhalb`): unten, „Ablaufplan 2“, „Gebaut“. Das Menü oben rechts ist keine Seite der unteren Leiste, zählt in
 `seiten.js` aber wie eine: Ist es offen, ist seine Einführung dran. Seit den Wischen im Kochatelier (01.01.2027)
 kann ein Schritt eine Übung sein (`uebung`): Die Einführung kennzeichnet seine Stelle, die Seite speichert dann
-nicht und meldet, was geübt wurde (`uebung.js`; unten, „Ablaufplan 9“, „Gebaut“). Das ist die einzige Stelle, an
-der eine Seite von der Einführung weiß.
+nicht und meldet, was geübt wurde (`uebung.js`; unten, „Ablaufplan 9“, „Gebaut“). Seit dem Knopf „Zum Tagesmenü“
+(01.01.2027) kann ein Schritt eine Stelle zeigen, die die Seite noch nicht hat (`nachbau`, R14): Die Seite zeichnet
+sie selbst, solange der Schritt dran ist (`nachbau.js`; unten, „Ablaufplan 11“, „Gebaut“). Das sind die beiden
+Stellen, an denen eine Seite von der Einführung weiß.
 
 **Sätze einrichten (R6, gebaut am 31.12.2026):** Einstellungen › Allgemein › Onboarding, „Sätze der Einführungen“
 (`src/components/einstellungen/EinfuehrungTexte.js`), je Seite, Schritt und Sprache ein Feld; leer heißt Vorgabe.
@@ -265,7 +269,7 @@ Blende weich ein- und ausblendet oder springen lässt.
 |---|---|---|
 | Kochbuch | Vom Eigentümer genannt (R5): Sortier-Pille („Neue Rezepte“; kam zuletzt kein Rezept dazu, „Nach Bewertung“), eine Kachel nach rechts wischen, das freigelegte Symbol antippen und eine Liste wählen, Such-Knopf, Filter-Pille („Italienische Küche“, sonst die erste freie). Seit dem 01.01.2027 vor dem Such-Knopf, ebenfalls von ihm genannt: der runde Knopf für ein neues Rezept (Ablaufplan 5). Am Ende seit demselben Tag, auch von ihm: neben die Suche tippen (sie schließt sich) und den Such-Knopf halten (der Filter ist gelöst), Ablaufplan 7. Die Wahl der Liste ist seit dem 01.01.2027 eine Übung, in die Liste kommt nichts (Ablaufplan 10) | gebaut am 31.12.2026, zweimal ergänzt am 01.01.2027 (PR #4104, #4106), die Wahl der Liste als Übung am selben Tag; nicht abgenommen |
 | Küche (Startseite) | Vorschlag von Claude: im ersten Karussell, in dem mehr Kacheln stehen, als nebeneinander passen, nach links wischen; dann die untere Leiste, ein Tipp auf einen Bereich führt dorthin und beendet die Einführung. Seit dem 01.01.2027 davor, vom Eigentümer genannt: das Plus an „Meine Kochideen“, der Tipp zählt nur (Ablaufplan 6) | gebaut am 31.12.2026, das Plus am 01.01.2027; nicht abgenommen |
-| Kochatelier | Die drei Wische hat der Eigentümer am 01.01.2027 genannt (Ablaufplan 9): die oberste Karte nach rechts, nach links und nach oben wischen, als Übung, gespeichert wird nichts. Weiter Vorschlag von Claude: „Meine Auswahl“ öffnen und mit demselben Knopf wieder schließen (nur mit der Funktion „Testmodus Tagesmenü“); den Filter öffnen, das beendet die Einführung. „Zum Tagesmenü“ bleibt außen vor. Die frühere Einführung hinter demselben Testmodus (Willkommen, Kategorien, Wisch-Training) ist seit dem 01.01.2027 entfernt (R7) | gebaut am 31.12.2026, die Wische neu am 01.01.2027 (PR #4112); nicht abgenommen |
+| Kochatelier | Die drei Wische hat der Eigentümer am 01.01.2027 genannt (Ablaufplan 9): die oberste Karte nach rechts, nach links und nach oben wischen, als Übung, gespeichert wird nichts. Den Knopf „Zum Tagesmenü“ hat er am selben Tag genannt (Ablaufplan 11, R14): ein Schritt an dem Knopf, den die Seite für den Schritt auch ohne Kandidaten zeigt; der Tipp zählt nur. Weiter Vorschlag von Claude: „Meine Auswahl“ öffnen und mit demselben Knopf wieder schließen (nur mit der Funktion „Testmodus Tagesmenü“); den Filter öffnen, das beendet die Einführung. Die frühere Einführung hinter demselben Testmodus (Willkommen, Kategorien, Wisch-Training) ist seit dem 01.01.2027 entfernt (R7) | gebaut am 31.12.2026, die Wische neu am 01.01.2027 (PR #4112), „Zum Tagesmenü“ am 01.01.2027 (Branch, noch kein PR); nicht abgenommen |
 | Festtafel | Vorschlag von Claude: der Favoriten-Knopf (nur die Favoriten zeigen), derselbe Knopf noch einmal (wieder alle), dann ein Menü antippen; das öffnet es und beendet die Einführung. Seit dem 01.01.2027 vor dem Menü, vom Eigentümer genannt: der runde Knopf für ein neues Menü (Ablaufplan 5). Auf der leeren Festtafel ein einziger Schritt: derselbe Knopf, der Tipp öffnet dort das Formular | gebaut am 31.12.2026, ergänzt am 01.01.2027 (PR #4104), nicht abgenommen |
 | Chefkoch & mehr | Vorschlag von Claude: „Mein Kochbuch“ antippen (die Zeitleiste öffnet sich, der Rahmen reicht dann bis zu ihrem ersten Eintrag), noch einmal antippen (sie schließt sich), dann das eigene Profil antippen; das öffnet die persönlichen Daten und beendet die Einführung. Seit dem 01.01.2027 vor dem Profil, vom Eigentümer genannt: die Kacheln „Meine Küchenstars“ und „Meine Mise en Place“, der Tipp zählt nur; die Kachel „Mein Netzwerk“ als eigene Folge mit einem Schritt, nur mit der Funktion (Ablaufplan 8) | gebaut am 31.12.2026, erweitert am 01.01.2027 nach dem freigegebenen Ablaufplan 8, nicht abgenommen |
 | Menü oben rechts (drei Striche) | Vom Eigentümer genannt (01.01.2027): nur „Kurzbefehl installieren“, mit seinen Bildschirmfotos. Fünf Schritte: der Eintrag, drei Bilder mit markiertem Knopf, der echte Tipp auf den Eintrag; siehe „Ablaufplan 2“ | gebaut am 01.01.2027 nach dem freigegebenen Ablaufplan 2, mit seinen Fotos vom selben Tag (PR #4102); nicht abgenommen |
@@ -839,11 +843,12 @@ Liste in der Einführung nichts speichern soll: „Auch nicht speichern“ (`reg
   - Auch am Favoriten gilt, was der Plan zum Kochbuch sagt: Ein eigener Satz, den er in den Einstellungen für
     diesen Schritt eingetragen hat, gilt weiter und passt dann nicht mehr zum Handgriff.
 
-**Ablaufplan 11: der Knopf „Zum Tagesmenü“ im Kochatelier (vorgelegt am 01.01.2027, von ihm am selben Tag geändert).**
+**Ablaufplan 11: der Knopf „Zum Tagesmenü“ im Kochatelier (vorgelegt am 01.01.2027, von ihm am selben Tag geändert, danach gebaut).**
 Sein Wunsch vom 01.01.2027, mit einem Bildschirmfoto des Ateliers an seinem iPhone: „Es fehlt noch der FAB Button
 unten rechts. Dieser führt zu den eigenen Kandidaten, die für 7 Tage dort angezeigt werden bevor sie wieder im Stapel
 landen“ (`regeln.md`, R3). Gelesen am Code (`src/components/Tagesmenu.js`, `src/utils/listenRezepte.js`,
-`src/utils/recipeSwipeFlags.js`) und an den echten Symbolen der App. Gebaut ist nichts.
+`src/utils/recipeSwipeFlags.js`) und an den echten Symbolen der App. Gebaut ist der Plan nach seiner Antwort (unten,
+„Der Plan nach seiner Antwort“ und „Gebaut“), keiner der beiden Wege A und B.
 
 - **Welcher Knopf:** Unten rechts auf seinem Foto stehen die vier Kacheln: Das ist „Zum Tagesmenü“. Für ihn hat die
   Einführung bisher keinen Schritt. Die zwei Schritte, die es für einen Knopf unten rechts schon gibt, gelten „Meine
@@ -915,6 +920,40 @@ landen“ (`regeln.md`, R3). Gelesen am Code (`src/components/Tagesmenu.js`, `sr
     ohne „Meine Auswahl“ fünf.
   - Dieselbe Folge, kein neuer Name am Profil: Wer die Einführung des Ateliers kennt, sieht den Schritt erst nach
     „Intro erneut anzeigen“.
+- **Gebaut** (01.01.2027):
+  - Kochatelier, Schritt 4 von 7 (ohne „Meine Auswahl“ 4 von 5), gleich nach dem Wisch nach oben: Unten rechts steht
+    der runde Knopf „Zum Tagesmenü“, auch wenn die Liste keinen Kandidaten hat. Es ist der Knopf der Seite selbst,
+    mit dem Symbol aus „Bilder & Icons“, 56 × 56 an seinem Platz; die Einführung zeichnet nichts. Der Tipp zählt nur:
+    Das Tagesmenü öffnet sich nicht, der Stapel bleibt stehen, es geht zum nächsten Schritt. Danach ist der Knopf
+    wieder weg, ebenso nach „Überspringen“.
+  - Wer schon Kandidaten hat, sieht im Schritt den echten Knopf. Auch er öffnet in der Einführung nichts, danach wie
+    immer.
+  - Satz wie im Plan nach seiner Antwort. Englisch: „This button appears once you have candidates and takes you to
+    them. After 7 days they go back into the stack. Tap it and we move on.“ Französisch: „Ce bouton apparaît dès que
+    tu as des recettes candidates : il t’y emmène. Après 7 jours, elles retournent dans la pile. Touche-le, et on
+    continue.“
+  - Außerhalb der Einführung ist nichts geändert: Ohne Kandidaten gibt es den Knopf nicht, mit Kandidaten öffnet er
+    das Tagesmenü.
+  - Wo: `nachbau.js` (neu: welche Stelle eine Einführung gerade zeigt), `SeitenEinfuehrung.js` (Feld `nachbau`: Die
+    Stelle steht, solange ihr Schritt dran ist), `atelier.js` (`atelierTagesmenue`), `src/components/Tagesmenu.js`
+    (der Knopf auch für die Einführung, nur über dem Stapel, ohne Kandidaten ohne Handgriff), Sätze in
+    `src/i18n/texte/einfuehrung.js`, Bildschirm `atelier-einfuehrung-tagesmenue` der Sichtprüfung. Die Mechanik ist
+    damit berührt.
+- **Anders als im Plan, von Claude beim Bauen entschieden** (von ihm nicht bestätigt):
+  - Der Schritt kommt in jeder Liste, auch in einer, die das Mitglied allein nutzt. Dort erscheint der echte Knopf
+    nie (gemeinsame Kandidaten gibt es erst mit einem zweiten Mitglied), und „… sobald du Kandidaten hast“ stimmt für
+    diese Liste nicht. So gebaut, weil er den Knopf für die Folge verlangt hat, ohne Einschränkung. Die anderen Wege:
+    den Schritt nur in Listen mit mehreren Mitgliedern zeigen, oder im Satz die gemeinsame Liste nennen (Frage 43).
+  - Der Nachbau steht nur über dem Stapel. Liegt keiner da (leere Liste, Stapel zu Ende), entfällt der Schritt wie
+    die drei Wische davor.
+  - Ohne Kandidaten hat der Knopf keinen Handgriff: Er öffnet auch über Tastatur oder Hilfsmittel nichts. Für
+    Hilfsmittel heißt er wie der echte.
+  - Solange er steht, rückt „Meine Auswahl“ über ihn, wie im Betrieb mit Kandidaten. Im Schritt liegt sie
+    abgedunkelt hinter der Karte mit dem Satz, danach steht sie wieder unten.
+  - Der Knopf trägt, was in „Bilder & Icons“ eingerichtet ist: in den Testdaten Messer und Gabel (die Vorgabe), im
+    echten Projekt die vier Kacheln.
+  - Die Zahl steht fest im Satz, wie gewählt. Ändert er die Gültigkeit eines Kandidaten, ändert er den Satz in
+    Einstellungen › Allgemein (ein Feld mehr je Sprache).
 
 **Ablaufplan 2: Einführung am Menü mit seinen Bildschirmfotos (freigegeben und gebaut am 01.01.2027).**
 Plan 1 vom selben Tag (ein Schritt auf dem Eintrag, die Bilder nur als Wissen für den Satz) hat er nicht freigegeben:
@@ -1211,6 +1250,34 @@ dem Startbudget (350,5 kB von 352 kB) sind grün. Nicht prüfbar: iPhone und Saf
 der Wahl sauber schließt und der nächste Schritt gleich dasteht); in Chromium ist die Wahl selbst über das Skript
 ausgelöst, nicht mit dem Finger. Nicht geprüft: die Rollen Lesen und Kommentieren.
 
+**Geprüft am Knopf „Zum Tagesmenü“** (Ablaufplan 11, 01.01.2027, ebenso, mit den Emulatoren): 312 Prüfungen, 309
+bestanden; die drei übrigen sind der Pixelvergleich (letzter Punkt). Als Admin (mit „Meine Auswahl“, sieben Schritte)
+und in der Rolle „Bearbeiten“ (ohne, fünf Schritte), bei 393 × 793 und 320 × 568, hell und dunkel; auf Englisch und
+Französisch (nur hell).
+- Ohne Kandidaten: In den Schritten 1 bis 3 gibt es den Knopf nicht. In Schritt 4 steht genau einer da, 56 × 56, je
+  20 px vom rechten und vom unteren Rand. Der Rahmen liegt um ihn; Rahmen und Karte mit dem Satz stehen ganz im Bild,
+  auch bei 320 px und mit dem französischen Satz (146 Zeichen), und die Karte verdeckt ihn nicht. „Meine Auswahl“
+  rückt 68 px nach oben. Ein Tipp neben die Stelle und ein Tipp auf den Filter-Knopf bewirken nichts.
+- Nach dem Finger-Tipp auf den Knopf steht der nächste Schritt da. Das Tagesmenü ist nicht offen, kein Fenster, es
+  liegt derselbe Stapel mit derselben Karte oben; der Knopf ist weg, „Meine Auswahl“ steht wieder unten. Nach
+  „Überspringen“ mitten im Schritt: Einführung weg, Knopf weg, der Stapel steht.
+- Mit einem gemeinsamen Kandidaten (ein zweites Mitglied, zwei Rezepte, für die beide gestimmt haben): Der echte
+  Knopf steht von Anfang an da, in Schritt 1 bewirkt ein Tipp darauf nichts. In Schritt 4 ist er hervorgehoben, sein
+  Tipp zählt nur. Nach der Einführung öffnet er das Tagesmenü mit den zwei Kandidaten.
+- Nachbau gegen echten Knopf, je Größe und Farbe: dasselbe Element (Klassen, Beschriftung für Hilfsmittel), dieselbe
+  Lage und Größe, dieselben berechneten Stile (Farbe, Rand, Schatten, Deckkraft 0,85), dasselbe Symbol an derselben
+  Stelle. Im Bild sind beide bei 393 px dunkel Pixel für Pixel gleich. In den drei anderen Fällen weichen 1 bis 13 %
+  der Pixel im Kreis um höchstens 2 von 255 Stufen ab. Der Knopf scheint zu 15 % durch, und hinter ihm liegt mit
+  Kandidaten ein anderer Stapel (drei Karten statt zwei); dass die Abweichung daher kommt, liegt nahe, ist aber nicht
+  getrennt nachgewiesen.
+
+Am Bild: alle 53 Bildschirme der Einführungen in der Sichtprüfung, hell und dunkel (106 Aufnahmen, alle angesehen),
+weil die Mechanik berührt ist; neu darunter `atelier-einfuehrung-tagesmenue`. `npm run test:ci` (495 Suites, 8944
+Tests), Lint, knip und der Build mit dem Startbudget (350,6 kB von 352 kB) sind grün. Nicht prüfbar: iPhone und
+Safari. Nicht geprüft: die Rollen Lesen und Kommentieren; eine Liste, deren Stapel zu Ende ist (der Schritt entfällt
+dort, belegt ist es nur im Test der Seite für die leere Liste); der Knopf mit dem Symbol des echten Projekts (in den
+Testdaten trägt er die Vorgabe, Messer und Gabel).
+
 **Korrektur nach dem ersten Durchgang am iPhone** (01.01.2027, Rezeptansicht; PR #4107). Seine vier Wünsche stehen im Wortlaut
 in `regeln.md` (R13 neu, R12 geändert). Sie ändern keinen Schritt und keinen Satz, nur wo und wie ein Schritt
 dasteht; einen neuen Ablaufplan gab es dafür deshalb nicht.
@@ -1503,8 +1570,8 @@ Auswahl der Stellen für diese vier Seiten nachholen, wie bei Rezeptansicht und 
 | | Rezept wieder aus einer Liste nehmen | Dieselbe Auswahl noch einmal | echt | nein, solange die App dort nichts meldet (Tech-Check P85) |
 | Festtafel (4 Schritte) | nichts Wesentliches | Marken „Privates Menü“ und Favorit sind Anzeige | | nein |
 | | zu prüfen | Schritt 1 filtert auf Favoriten. Wer noch keinen hat, sieht dann eine leere Liste mit Hinweis; wie ein Menü Favorit wird, zeigt keine Einführung | | an der App ansehen; wenn es stört, den Stern in der Menüansicht zeigen (unten) |
-| Kochatelier (6 Schritte) | Fenster des Filters | Der letzte Schritt öffnet den Filter und endet; das Mitglied steht allein im Fenster. Nach R12 (neuer als diese Einführung) zeigte ein weiterer Schritt das Fenster, der Satz darunter | Fenster | **ja**: an R12 angleichen; vorher ansehen, ob das Fenster ein Kreuz hat |
-| | Knopf „Zum Tagesmenü“ | Zeigt die gemeinsamen Kandidaten; steht erst da, wenn es einen gibt | echt | **ja**, als eigene Folge (unten, „Kochatelier: Tagesmenü“). Von ihm am 01.01.2027 genannt und anders entschieden: ein Schritt in der Folge der Seite an einem nachgebauten Knopf, der nichts öffnet (Ablaufplan 11, R14) |
+| Kochatelier (7 Schritte) | Fenster des Filters | Der letzte Schritt öffnet den Filter und endet; das Mitglied steht allein im Fenster. Nach R12 (neuer als diese Einführung) zeigte ein weiterer Schritt das Fenster, der Satz darunter | Fenster | **ja**: an R12 angleichen; vorher ansehen, ob das Fenster ein Kreuz hat |
+| | Knopf „Zum Tagesmenü“ | Zeigt die gemeinsamen Kandidaten; steht erst da, wenn es einen gibt | echt | **ja**, als eigene Folge (unten, „Kochatelier: Tagesmenü“). Von ihm am 01.01.2027 genannt und anders entschieden: ein Schritt in der Folge der Seite an einem nachgebauten Knopf, der nichts öffnet (Ablaufplan 11, R14); gebaut am 01.01.2027 |
 | | Tipp auf die Karte | Öffnet das Rezept, „Zurück“ führt in den Stapel | führt weg | eher nicht als Schritt (dieselbe Stelle wie das Wischen); gehört in den Satz des ersten Schritts |
 | | Im Filter: die aktive Liste noch einmal antippen | Zeigt die Kandidaten aller Listen | echt | nein: Sonderfall |
 | | die Zahlen der früheren Übungskarten | 30 Tage geparkt, ein Match gilt 7 Tage, höchstens 6 Rezepte im Tagesmenü: steht seit R7 nirgends mehr | | in die FAQ, nicht in die Einführung |
@@ -1832,7 +1899,7 @@ kämen dann aus dem Fahrplan.
 37. **Pull Request für die Übungs-Wische?** Beantwortet am 01.01.2027 im Auswahl-Dialog: „Ja, öffnen und mergen“.
     PR #4112 vom selben Tag, gemergt (Merge 98600d8f).
 38. **Pull Request für Kochbuch und Favorit (Ablaufplan 10)?** Beantwortet am 01.01.2027 im Auswahl-Dialog: „Ja,
-    öffnen und mergen“. PR #4113 vom selben Tag.
+    öffnen und mergen“. PR #4113 vom selben Tag, gemergt (Merge 75410c62).
 39. **Kochbuch und Favorit abnehmen** (Ablaufplan 10, gebaut am 01.01.2027): nach „Intro erneut anzeigen“ im
     Kochbuch die Kachel wischen, das Symbol antippen und eine Liste wählen; danach in der Liste nachsehen, dass das
     Rezept nicht darin liegt. An einem Rezept, das kein Favorit ist: den Stern antippen, er leuchtet nicht auf. Nur
@@ -1840,7 +1907,19 @@ kämen dann aus dem Fahrplan.
     am Handy zu sehen. Was beim Bauen dazukam, steht dort („Anders als im Plan“).
 40. **Ablaufplan 11 freigeben** (Kochatelier: der Knopf „Zum Tagesmenü“). Beantwortet am 01.01.2027 im
     Auswahl-Dialog: statt „Eigene kurze Folge“ oder „In der bestehenden Folge“ als eigene Antwort „Baue für die
-    Folge einen 100% identischen FAB Button nach, der aber nichts öffnen“; zur Zahl „„Nach 7 Tagen“ fest“.
+    Folge einen 100% identischen FAB Button nach, der aber nichts öffnen“; zur Zahl „„Nach 7 Tagen“ fest“. Gebaut
+    am selben Abend.
+41. **Pull Request für den Knopf „Zum Tagesmenü“ (Ablaufplan 11)?** Gestellt nach dem Bau als Auswahlfrage. Stand:
+    Branch `claude/youthful-babbage-2ubqjl`, noch kein Pull Request.
+42. **Knopf „Zum Tagesmenü“ abnehmen** (Ablaufplan 11, gebaut am 01.01.2027): nach „Intro erneut anzeigen“ das
+    Atelier öffnen und die drei Wische gehen. Im vierten Schritt steht unten rechts der Knopf, der Tipp führt zum
+    nächsten Schritt, das Tagesmenü öffnet sich nicht. In einer Liste mit Kandidaten sieht er dabei den echten Knopf;
+    den Nachbau nur in einer Liste ohne Kandidaten (danach ist der Knopf dort wieder weg). Erst nach Merge und Deploy
+    am Handy zu sehen. Was beim Bauen dazukam, steht dort („Anders als im Plan“).
+43. **Der Schritt in einer Liste, die ein Mitglied allein nutzt?** Dort erscheint „Zum Tagesmenü“ nie, der Satz
+    verspricht ihn aber („… sobald du Kandidaten hast“). Gebaut ist: Der Schritt kommt in jeder Liste. Die Wege: so
+    lassen; den Schritt nur in Listen mit mehreren Mitgliedern zeigen; im Satz die gemeinsame Liste nennen. Gestellt
+    nach dem Bau als Auswahlfrage.
 
 ## Nebenbefunde
 

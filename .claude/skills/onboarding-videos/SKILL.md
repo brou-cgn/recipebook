@@ -110,8 +110,10 @@ vermisst, einen zweiten Plan.
   ist öffentlich.
   Frag dich bei jeder Stelle auch, ob ein neues Mitglied sie beim ersten Besuch überhaupt hat. Der Knopf „Zum
   Tagesmenü“ im Atelier steht erst da, wenn es einen gemeinsamen Kandidaten gibt, und fehlte deshalb am 01.01.2027
-  in der Einführung. Für eine solche Stelle liegt eine eigene Folge nahe, die beginnt, wo es sie gibt (`regeln.md`,
-  R3); sag ihm im Plan, wer die Stelle sonst nie erklärt bekäme.
+  in der Einführung. Für eine solche Stelle gibt es zwei Wege: eine eigene Folge, die beginnt, wo es sie gibt
+  (`regeln.md`, R3), oder die Einführung baut die Stelle nach (R14; unten „Fehlt die Stelle beim ersten Besuch“).
+  Für diesen Knopf hat er den Nachbau gewählt, vorgeschlagen war die Folge. Stell im Plan beide zur Wahl und sag
+  ihm, wer die Stelle sonst nie erklärt bekäme.
 - Nennt er eine Stelle nur nach ihrer Lage („der Knopf unten rechts“), bestimme sie an seinem Foto und an den echten
   Symbolen der App (`node scripts/ladeIcons.js <Ordner>`), nicht an der Lage: Unten rechts im Atelier stehen je nach
   Rolle und Daten drei verschiedene Knöpfe.
@@ -228,6 +230,22 @@ Für jede Stelle steht im Plan, was ihr Tipp in der Einführung tut. Es gibt vie
   (`src/components/einfuehrung/uebung.js`; Vorbilder `src/components/kochatelier/Stapel.js` und die Wahl der Liste
   in `src/components/RecipeCard.js`). Der Schritt wartet auf diese Meldung (`ereignis: GEUEBT`), nie auf das
   Ereignis des Handgriffs selbst (`change`, `click`): Sonst ginge er auch weiter, wenn die Seite gespeichert hat.
+
+**Fehlt die Stelle beim ersten Besuch (R14).** Eine Stelle, die eine Seite erst mit Daten hat, kann die Einführung
+für ihren Schritt nachbauen. Der Eigentümer am 01.01.2027, zum Knopf „Zum Tagesmenü“ im Kochatelier: „Baue für die
+Folge einen 100% identischen FAB Button nach, der aber nichts öffnen“.
+
+- Die Einführung zeichnet nichts selbst. Der Schritt nennt die Stelle mit `nachbau: '<name>'`, die Seite fragt mit
+  `useNachbau('<name>')` danach (`src/components/einfuehrung/nachbau.js`) und zeigt dann ihr eigenes Element an
+  seinem Platz, ohne Wirkung. Nur so ist es dasselbe wie später, und was sich nach ihm richtet, rückt wie im Betrieb
+  („Meine Auswahl“ über dem Knopf). Vorbild: `src/components/Tagesmenu.js`.
+- Der Tipp zählt nur (`ohneWirkung`), auch für den, der die Stelle schon hat: Alle sehen denselben Schritt.
+- Nach dem Schritt ist der Nachbau wieder weg. Der Satz sagt deshalb, wann die Stelle erscheint.
+- Nachbauen lässt sich ein Knopf, kein Inhalt: Rezepte, Namen oder Zahlen erfindet eine Einführung nicht.
+- Sieh am Code nach, für wen die Stelle auch später nie erscheint (wer eine Liste allein hat, bekommt „Zum
+  Tagesmenü“ dort nie), und sag es ihm: Der Nachbau zeigt sie auch ihm.
+- Prüfen: Nachbau und echte Stelle mit denselben Maßen an derselben Stelle (an der laufenden App gemessen, einmal
+  ohne und einmal mit den Daten); vor und nach dem Schritt keine Stelle, auch nach „Überspringen“.
 
 Gewählt hat er Knopf für Knopf, und zweimal anders als vorgeschlagen: Am Schloss und an „Ablauf planen“ zählt der
 Tipp nur. Wo zwei Arten möglich sind, stellst du sie deshalb im Plan zur Wahl, statt eine zu setzen. Sieh vorher am
