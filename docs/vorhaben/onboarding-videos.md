@@ -22,8 +22,8 @@ Menü“. In `main` ist sie seit PR #4102 (01.01.2027, v2.231.0), geöffnet auf 
 Auswahl-Dialog vom selben Tag; abgenommen ist sie nicht. Als Nächstes kommen Rezeptansicht und Menüansicht (sein
 Auftrag vom 01.01.2027): Zuerst bestätigt er die Stellen, die Claude ihm als Auswahl vorlegt, dann folgt je
 Einführung ein Ablaufplan zur Freigabe; Abschnitt „Einführung in der App“, „Stellen zur Auswahl“, und Frage 20.
-Gewählt hat er am selben Tag: am Rezept neun Stellen, am Menü vier. Die Ablaufpläne 3 und 4 dazu liegen ihm seit dem
-01.01.2027 zur Freigabe vor (Frage 21).
+Gewählt hat er am selben Tag: am Rezept neun Stellen, am Menü vier. Die Ablaufpläne 3 und 4 dazu hat er am 01.01.2027
+freigegeben (Frage 21); gebaut wird zuerst die Rezeptansicht.
 Daneben stehen
 Technik und Skill für aufgenommene Filme, es gibt zwei, Kochbuch und Kochmodus, beide nicht abgenommen; ob sie
 weiterlaufen, ist offen, Frage 9).
@@ -206,8 +206,8 @@ Blende weich ein- und ausblendet oder springen lässt.
 | Festtafel | Vorschlag von Claude: der Favoriten-Knopf (nur die Favoriten zeigen), derselbe Knopf noch einmal (wieder alle), dann ein Menü antippen; das öffnet es und beendet die Einführung. Auf der leeren Festtafel ein einziger Schritt: der Knopf für ein neues Menü, der Tipp öffnet das Formular | gebaut am 31.12.2026, nicht abgenommen |
 | Chefkoch & mehr | Vorschlag von Claude: „Mein Kochbuch“ antippen (die Zeitleiste öffnet sich, der Rahmen reicht dann bis zu ihrem ersten Eintrag), noch einmal antippen (sie schließt sich), dann das eigene Profil antippen; das öffnet die persönlichen Daten und beendet die Einführung | gebaut am 31.12.2026, nicht abgenommen |
 | Menü oben rechts (drei Striche) | Vom Eigentümer genannt (01.01.2027): nur „Kurzbefehl installieren“, mit seinen Bildschirmfotos. Fünf Schritte: der Eintrag, drei Bilder mit markiertem Knopf, der echte Tipp auf den Eintrag; siehe „Ablaufplan 2“ | gebaut am 01.01.2027 nach dem freigegebenen Ablaufplan 2, mit seinen Fotos vom selben Tag (PR #4102); nicht abgenommen |
-| Rezeptansicht | Auftrag des Eigentümers vom 01.01.2027 („Rezeptdetailansicht“). Von ihm gewählt am 01.01.2027 (unten, „Stellen zur Auswahl“): Schloss (veröffentlichen), Favorit, Einkaufsliste, Kochtagebuch, Bewerten, Teilen, Portionen, runder Knopf (Bearbeiten oder eigene Version), Kochmodus. Ablaufplan 3 (unten): drei kurze Folgen, zur Freigabe vorgelegt am 01.01.2027 | nicht gebaut |
-| Menüansicht (ein geöffnetes Menü der Festtafel) | Auftrag des Eigentümers vom 01.01.2027 („Menüdetailansicht“). Von ihm gewählt am 01.01.2027 (unten, „Stellen zur Auswahl“): Einkaufsliste, „Uhrzeiten festlegen“, „Ablauf planen“, Teilen. Ablaufplan 4 (unten): eine Folge am eigenen Menü, zur Freigabe vorgelegt am 01.01.2027 | nicht gebaut |
+| Rezeptansicht | Auftrag des Eigentümers vom 01.01.2027 („Rezeptdetailansicht“). Von ihm gewählt am 01.01.2027 (unten, „Stellen zur Auswahl“): Schloss (veröffentlichen), Favorit, Einkaufsliste, Kochtagebuch, Bewerten, Teilen, Portionen, runder Knopf (Bearbeiten oder eigene Version), Kochmodus. Ablaufplan 3 (unten): drei kurze Folgen, von ihm freigegeben am 01.01.2027 | in Arbeit |
+| Menüansicht (ein geöffnetes Menü der Festtafel) | Auftrag des Eigentümers vom 01.01.2027 („Menüdetailansicht“). Von ihm gewählt am 01.01.2027 (unten, „Stellen zur Auswahl“): Einkaufsliste, „Uhrzeiten festlegen“, „Ablauf planen“, Teilen. Ablaufplan 4 (unten): eine Folge am eigenen Menü, von ihm freigegeben am 01.01.2027; folgt nach der Rezeptansicht | nicht gebaut |
 
 **Stellen zur Auswahl: Rezeptansicht und Menüansicht (vorgelegt und von ihm gewählt am 01.01.2027).**
 Sein Auftrag: erst die Stellen per Auswahl, er bestätigt, was zählt, dann der Ablaufplan („Entschieden“). Angesehen
@@ -284,10 +284,11 @@ kann eine Einführung ihre Seite nur mit dem letzten Handgriff (R3). Vier der ge
 veröffentlicht werden soll, und Teilen gibt einen Link aus der App heraus. Drei der vier Stellen am Menü gibt es nur
 am eigenen.
 
-**Ablaufplan 3: Einführungen der Rezeptansicht (zur Freigabe vorgelegt am 01.01.2027).**
+**Ablaufplan 3: Einführungen der Rezeptansicht (freigegeben am 01.01.2027).**
 Aus seinen neun Stellen. Vorschlag von Claude: keine einzelne Einführung, sondern drei kurze Folgen. Neun Stellen vor
 dem ersten Blick ins Rezept sind nicht „kurz“ (R3), und das Schloss gibt es nur am eigenen Rezept, das nicht
-veröffentlicht ist. Was er davon anders haben kann, steht unter „Zur Entscheidung“. Gebaut ist nichts.
+veröffentlicht ist. Er hat den Plan am 01.01.2027 im Auswahl-Dialog freigegeben: „Ja, so bauen“. Was er dazu gewählt
+hat, steht unter „Entschieden“; Folge 3 steht unten schon so, wie er sie gewählt hat.
 
 - **Wer sie sieht:** wie jede Einführung nur am Handy, nur mit Onboarding-Testmodus und Berechtigung, keine Gäste,
   nicht auf der Freigabe-Seite. Nicht, wenn das Rezept aus dem Ablauf eines Menüs heraus aufgeht: Dann wird gekocht.
@@ -325,34 +326,31 @@ veröffentlicht ist. Was er davon anders haben kann, steht unter „Zur Entschei
 - **Folge 3, Rezept veröffentlichen.** Beginn: Das Mitglied öffnet zum ersten Mal ein eigenes Rezept, das nicht
   veröffentlicht ist, und darf es veröffentlichen. Nur dort steht das Schloss. Steht an dem Rezept noch eine der
   beiden anderen Folgen an, kommt die zuerst.
-  1. Das Schloss. Satz: „Dieses Rezept sehen noch nicht alle. Tippe hier, um es zu veröffentlichen: Die App fragt
-     vorher nach.“ Echt: Die Rückfrage der App öffnet sich („Möchtest du „…“ in der Liste „Öffentlich“
-     veröffentlichen?“). Damit ist die Folge zu Ende; ob veröffentlicht wird, entscheidet das Mitglied dort selbst
-     mit „Veröffentlichen“ oder „Abbrechen“. Wer nicht veröffentlichen will, tippt auf „Überspringen“.
+  1. Das Schloss. Satz: „Dieses Rezept sehen noch nicht alle. Hier veröffentlichst du es, die App fragt vorher
+     nach. Tippe darauf, und die Einführung ist zu Ende.“ Der Tipp zählt nur (seine Wahl): Es öffnet sich keine
+     Rückfrage, veröffentlicht wird nichts. Vorgelegt war der echte Tipp mit dem Satz „… Tippe hier, um es zu
+     veröffentlichen: Die App fragt vorher nach.“; den Satz hat Claude an seine Wahl angepasst.
 - **„Überspringen“** steht in jedem Schritt und gilt wie bisher allem, was an der Rezeptansicht noch ansteht (R8):
   Wer in Folge 1 überspringt, sieht auch Folge 2 und 3 nicht.
 - **Die Sätze nennen kein Symbol** (Stern, Herz, Schloss), wie bei der Festtafel: Die Symbole der Knöpfe lassen sich
   einrichten.
-- **Zur Entscheidung** (jeweils sein Ja oder die andere Fassung, im Auswahl-Dialog):
-  1. Aufteilung. Vorschlag: zwei kurze Folgen an zwei geöffneten Rezepten (fünf und sechs Handgriffe), das Schloss
-     für sich. Anders: zwei kurze direkt nacheinander, die zweite beginnt, sobald man aus dem Kochmodus zurück ist;
-     das wirkt wie eine lange mit Ausflug. Oder eine lange mit allen Stellen in der Reihenfolge am Bildschirm, der
-     Kochmodus am Schluss: elf Handgriffe mit echten Fenstern, acht ohne, bevor jemand sein erstes Rezept liest.
+- **Entschieden** (seine Antworten im Auswahl-Dialog am 01.01.2027):
+  1. Aufteilung: „Zwei kurze, zwei Rezepte“. Zwei kurze Folgen an zwei geöffneten Rezepten (fünf und sechs
+     Handgriffe), das Schloss für sich. Zur Wahl standen auch: zwei kurze direkt nacheinander (die zweite, sobald man
+     aus dem Kochmodus zurück ist) und eine lange mit allen Stellen.
   2. Knöpfe, die ein Fenster öffnen (Einkaufsliste, Kochtagebuch, Bewerten; gilt auch für die Einkaufsliste am
-     Menü). Vorschlag: Das Fenster öffnet sich echt, ein zweiter Schritt hebt das Kreuz hervor und schließt es (wie
-     die Zeitleiste auf „Chefkoch & mehr“). Man sieht, was hinter dem Knopf steckt; je Fenster ein Handgriff mehr.
-     Anders: Der Tipp zählt nur, der Satz erklärt den Knopf, es öffnet sich nichts; Folge 1 hätte vier statt fünf
-     Schritte, Folge 2 vier statt sechs.
-  3. Das Schloss. Vorschlag: eigene Folge mit echter Rückfrage. Anders: eigene Folge, der Tipp zählt nur. Oder als
-     erster Schritt in Folge 1: Dann sieht ihn nur, wessen erstes geöffnetes Rezept ein eigenes, nicht
-     veröffentlichtes ist, also fast niemand.
+     Menü): „Fenster öffnet sich echt“. Ein zweiter Schritt hebt das Kreuz hervor und schließt es, wie die Zeitleiste
+     auf „Chefkoch & mehr“. Zur Wahl stand auch: Der Tipp zählt nur.
+  3. Das Schloss: „Eigene Folge, Tipp zählt nur“. Der Vorschlag war die eigene Folge mit echter Rückfrage; zur Wahl
+     stand auch ein Schritt in Folge 1.
 - **Was es nach sich zieht:**
   - Die Mechanik lernt dreierlei. Sie kennt das geöffnete Rezept: Welche Schritte es dort gibt, steht wie bisher
     fest, sobald die Folge beginnt. Findet eine Folge an einem Rezept nichts, versucht sie es am nächsten wieder,
     nicht erst nach dem nächsten Start der App. Und nach einer Folge, deren letzter Tipp die Seite verlässt, beginnt
     die nächste erst beim nächsten Öffnen; bisher beginnt sie, sobald die Seite wieder frei dasteht (R8).
-  - R11 bekommt einen zweiten Fall: Ein Tipp zählt nur, wo der echte mitten in der Einführung von der Seite
-    wegführte (runder Knopf) oder etwas aus der App herausgäbe (Teilen).
+  - Wann ein Tipp nur zählt, steht seither als eigene Regel da (`regeln.md`, R12): wo der echte mitten in der
+    Einführung von der Seite wegführte (runder Knopf), etwas aus der App herausgäbe (Teilen) oder etwas
+    veröffentlichte (Schloss).
   - Einführungen hängen aneinander: Der letzte Tipp von Folge 1 öffnet den Kochmodus, der später eine eigene
     Einführung bekommen soll.
   - Es bleibt etwas zurück: Der Favorit bleibt gesetzt, geänderte Portionen stehen in einem geöffneten Menü.
@@ -366,8 +364,10 @@ veröffentlicht ist. Was er davon anders haben kann, steht unter „Zur Entschei
 - **Hier nicht prüfbar:** iPhone und Safari; seine eingerichteten Symbole (die Testdaten tragen die Vorgaben); das
   Teilen-Menü des iPhones, das die Einführung aber auch nicht öffnet.
 
-**Ablaufplan 4: Einführung der Menüansicht (zur Freigabe vorgelegt am 01.01.2027).**
-Aus seinen vier Stellen, eine Folge. Gebaut ist nichts.
+**Ablaufplan 4: Einführung der Menüansicht (freigegeben am 01.01.2027).**
+Aus seinen vier Stellen, eine Folge. Er hat den Plan am 01.01.2027 im Auswahl-Dialog freigegeben: „Ja, so bauen“.
+Was er dazu gewählt hat, steht unter „Entschieden“; Schritt 5 steht unten schon so, wie er ihn gewählt hat. Gebaut
+wird nach der Rezeptansicht (seine Wahl: „Rezeptansicht zuerst“).
 
 - **Beginn:** Ein Mitglied öffnet zum ersten Mal ein Menü, das es bearbeiten darf, in aller Regel ein eigenes. Drei
   der vier Stellen gibt es nur dort. An einem fremden Menü erscheint nichts, und die Einführung gilt nicht als
@@ -381,27 +381,27 @@ Aus seinen vier Stellen, eine Folge. Gebaut ist nichts.
 - **Schritt 3, Teilen:** Satz: „Hier gibst du das Menü als Link weiter, auch an Gäste ohne Konto. Tippe darauf, und
   es geht weiter.“ Der Tipp zählt nur, wie am Rezept.
 - **Schritt 4, „Uhrzeiten festlegen“:** Satz: „Hier legst du fest, wann welcher Gang kommt. Tippe darauf, und es
-  geht weiter.“ Der Tipp zählt nur: Das Blatt dazu öffnet der nächste Schritt ohnehin, und am Handy schließt es nur
-  ein Wisch am Griff oder „Speichern“. Hat schon ein Gang eine Uhrzeit, gibt es den Knopf nicht mehr (die Uhrzeit
-  steht dann am Gang), und der Schritt entfällt.
-- **Schritt 5, „Ablauf planen“:** Satz: „Tippe hier, und die App rechnet aus, wann du womit anfangen musst. Dafür
-  braucht sie für jeden Gang eine Uhrzeit.“ Echt: Fehlen Uhrzeiten, öffnet sich das Blatt „Wann kommt welcher Gang?“, und
-  nach dem Speichern rechnet die App und zeigt den Ablauf. Sind sie da, rechnet sie sofort, speichert den Plan am Menü und
-  zeigt den Ablauf. Eine KI fragt sie dabei nicht: Das geschieht erst, wenn jemand im Ablauf schätzen lässt. Gibt es
-  schon einen Plan, heißt der Knopf „Ablauf ansehen“, und der Satz lautet: „Tippe hier, und du siehst den Ablauf
-  des Abends: wann du womit anfangen musst.“
-- **Ende:** Mit dem Tipp auf „Ablauf planen“ ist die Einführung zu Ende und gilt als gesehen. „Überspringen“ steht
-  in jedem Schritt.
-- **Zur Entscheidung:**
-  1. Fremdes Menü. Vorschlag: nichts zeigen, die Einführung wartet auf das erste eigene Menü. Anders: eine zweite,
-     kurze Folge an jedem Menü, nur mit der Einkaufsliste; die drei anderen Stellen folgen am ersten eigenen.
-  2. Letzter Schritt. Vorschlag: echter Tipp auf „Ablauf planen“, die Planung beginnt. Anders: Der Tipp zählt nur,
-     die Einführung endet auf dem Menü, und es öffnet sich nichts.
-  3. Das Fenster der Einkaufsliste: entscheidet sich mit Punkt 2 am Rezept, für beide gleich.
+  geht weiter.“ Der Tipp zählt nur: Das Blatt dazu schließt am Handy nur ein Wisch am Griff oder „Speichern“, durch
+  beides kann die Einführung nicht führen. Hat schon ein Gang eine Uhrzeit, gibt es den Knopf nicht mehr (die
+  Uhrzeit steht dann am Gang), und der Schritt entfällt.
+- **Schritt 5, „Ablauf planen“:** Satz: „Hier plant die App deinen Abend: wann du womit anfangen musst. Tippe
+  darauf, und die Einführung ist zu Ende.“ Der Tipp zählt nur (seine Wahl): Es öffnet sich nichts, geplant und
+  gespeichert wird nichts. Gibt es schon einen Plan, heißt der Knopf „Ablauf ansehen“, und der Satz lautet: „Hier
+  siehst du den Ablauf des Abends: wann du womit anfangen musst. Tippe darauf, und die Einführung ist zu Ende.“
+  Vorgelegt war der echte Tipp mit dem Satz „Tippe hier, und die App rechnet aus, wann du womit anfangen musst.
+  Dafür braucht sie für jeden Gang eine Uhrzeit.“; beide Sätze hat Claude an seine Wahl angepasst.
+- **Ende:** nach dem letzten Tipp, auf dem Menü; die Einführung gilt dann als gesehen. „Überspringen“ steht in
+  jedem Schritt.
+- **Entschieden** (seine Antworten im Auswahl-Dialog am 01.01.2027):
+  1. Fremdes Menü: „Nichts, aufs eigene warten“. Zur Wahl stand auch eine zweite, kurze Folge an jedem Menü, nur
+     mit der Einkaufsliste.
+  2. Letzter Schritt: „Tipp zählt nur“. Der Vorschlag war der echte Tipp auf „Ablauf planen“, mit dem die Planung
+     beginnt.
+  3. Das Fenster der Einkaufsliste öffnet sich echt, wie am Rezept (dort Punkt 2).
+  4. Reihenfolge: „Rezeptansicht zuerst“. Zur Wahl standen auch beide zusammen und die Menüansicht zuerst.
 - **Was es nach sich zieht:** Die Einführung der Festtafel endet mit „Tippe auf ein Menü, um es zu öffnen.“: Ist es
-  ein eigenes, beginnt danach sofort diese. Der letzte Tipp kann am Menü etwas hinterlassen: die Uhrzeiten, wenn das
-  Mitglied sie speichert, und den gerechneten Plan. Sechs neue Sätze in drei Sprachen. Die Mechanik kennt dafür das
-  geöffnete Menü, wie am Rezept.
+  ein eigenes, beginnt danach sofort diese. Am Menü bleibt nichts zurück. Sechs neue Sätze in drei Sprachen. Die
+  Mechanik kennt dafür das geöffnete Menü, wie am Rezept.
 - **Testen am eigenen Handy:** „Intro erneut anzeigen“, dann ein eigenes Menü öffnen, am besten eines ohne
   Uhrzeiten: Nur dort stehen alle vier Stellen.
 - **Hier nicht prüfbar:** iPhone und Safari; seine eingerichteten Symbole.
@@ -733,8 +733,9 @@ entdeckt. Hier nicht aufnehmbar: Kurzbefehl einrichten, App auf den Home-Bildsch
 20. **Stellen für Rezeptansicht und Menüansicht bestätigen.** Beantwortet am 01.01.2027 im Auswahl-Dialog, mit
     einem Nachtrag (Abschnitt „Einführung in der App“, „Stellen zur Auswahl“, „Seine Auswahl“). Daraus entsteht je
     Einführung ein Ablaufplan, den er freigibt; gebaut ist bis dahin nichts.
-21. **Ablaufpläne 3 (Rezeptansicht) und 4 (Menüansicht) freigeben.** Vorgelegt am 01.01.2027, mit je drei Punkten
-    zur Entscheidung (Abschnitt „Einführung in der App“). Gebaut wird nach seinem Ja.
+21. **Ablaufpläne 3 (Rezeptansicht) und 4 (Menüansicht) freigeben.** Beantwortet am 01.01.2027 im Auswahl-Dialog:
+    beide „Ja, so bauen“. Anders als vorgeschlagen zählt der Tipp am Schloss und an „Ablauf planen“ nur (Abschnitt
+    „Einführung in der App“, je „Entschieden“; `regeln.md`, R12).
 
 ## Nebenbefunde
 
