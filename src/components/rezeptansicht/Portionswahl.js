@@ -25,7 +25,7 @@ export default function Portionswahl({ portionen }) {
   });
 
   return (
-    <div className="serving-control">
+    <div className="serving-control" data-einfuehrung="rezept-portionen">
       <button {...knopf(-1)} disabled={portionen.anzahl <= 1}>-</button>
       <span className="serving-display">{portionen.text}</span>
       <button {...knopf(1)}>+</button>

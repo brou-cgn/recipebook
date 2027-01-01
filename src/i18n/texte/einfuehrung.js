@@ -1,6 +1,7 @@
 /**
  * Texte der Einführung einer Seite (src/components/einfuehrung/SeitenEinfuehrung.js): der Rahmen aller Einführungen und je Seite ein Satz
- * je Schritt (kueche.js, kochbuch.js, festtafel.js, atelier.js, chefkoch.js, menue.js). Aufbau und Regeln: src/i18n/texte.js.
+ * je Schritt (kueche.js, kochbuch.js, festtafel.js, atelier.js, chefkoch.js, menue.js, rezeptansicht.js). Aufbau und Regeln:
+ * src/i18n/texte.js.
  *
  * Ein Satz sagt, was zu tun ist und was dann geschieht, in höchstens zwei Zeilen. `{name}` ist die Beschriftung der hervorgehobenen Stelle,
  * wie die Seite sie gerade zeigt („Neue Rezepte“, „Italienische Küche“).
@@ -10,6 +11,9 @@
  *
  * Ein Schritt mit Bildschirmfoto hat dazu einen Text für das Foto selbst (`…Bild`, für Vorlesehilfen). Die Fotos am Menü zeigen ein
  * deutsches iPhone: Auf Englisch und Französisch nennen die Sätze deshalb keinen Knopf beim Namen, sondern seine Farbe.
+ *
+ * Wo der Tipp nur zählt und auf der Seite nichts auslöst (.claude/skills/onboarding-videos/regeln.md, R12), sagt der Satz, was der
+ * Knopf sonst tut, und endet mit dem, was jetzt geschieht: „Tippe darauf, und es geht weiter.“ oder „…, und die Einführung ist zu Ende.“
  */
 // Geschütztes Leerzeichen: im Französischen vor : ? ! ; und innerhalb von « ».
 const NBSP = '\u00a0';
@@ -53,6 +57,23 @@ export default {
     menueSchluessel: 'Der Kurzbefehl fragt nach deinem Schlüssel. Er ist dann schon kopiert: Füge ihn ein und tippe auf „Kurzbefehl hinzufügen“.',
     menueSchluesselBild: 'Bildschirmfoto: Der Kurzbefehl fragt nach dem Schlüssel, darunter der Knopf „Kurzbefehl hinzufügen“',
     menueInstallieren: 'Jetzt in echt: Tippe auf „{name}“. Dein Schlüssel wird kopiert, und die Seite von eben öffnet sich.',
+    // Rezeptansicht (rezeptansicht.js), vor dem Kochen; die Knöpfe tragen Symbole, die sich einrichten lassen: Die Sätze nennen sie nicht
+    rezeptFavorit: 'Tippe hier, und das Rezept gehört zu deinen Favoriten.',
+    rezeptPortionen: 'Tippe auf + oder −, und alle Mengen rechnen sich um.',
+    rezeptEinkauf: 'Tippe hier, und aus den Zutaten wird deine Einkaufsliste.',
+    rezeptEinkaufZu: 'Hier entsteht die Einkaufsliste für dieses Rezept. Tippe auf das Kreuz, und das Fenster schließt sich wieder.',
+    rezeptKochmodus: 'Tippe hier, und der Kochmodus führt dich Schritt für Schritt durch das Rezept.',
+    // Rezeptansicht, nach dem Kochen (Folge `rezeptansicht-danach`)
+    rezeptKochtagebuch: 'Tippe hier, und du hältst fest, wann du das Rezept gekocht hast.',
+    rezeptKochtagebuchZu: 'Das Kochtagebuch zeigt, wann das Rezept gekocht wurde. Tippe auf das Kreuz, und es schließt sich wieder.',
+    rezeptBewerten: 'Tippe hier, und du bewertest das Rezept.',
+    rezeptBewertenZu: 'Hier vergibst du deine Bewertung. Tippe auf das Kreuz, und das Fenster schließt sich wieder.',
+    rezeptTeilen: 'Hier gibst du das Rezept als Link weiter, auch an Leute ohne Konto. Tippe darauf, und es geht weiter.',
+    rezeptTeilenEnde: 'Hier gibst du das Rezept als Link weiter, auch an Leute ohne Konto. Tippe darauf, und die Einführung ist zu Ende.',
+    rezeptBearbeiten: 'Hier änderst du das Rezept. Tippe darauf, und die Einführung ist zu Ende.',
+    rezeptEigeneVersion: 'Hier machst du aus dem Rezept deine eigene Version, das Original bleibt, wie es ist. Tippe darauf, und die Einführung ist zu Ende.',
+    // Rezeptansicht, am eigenen Rezept, das noch nicht alle sehen (Folge `rezeptansicht-veroeffentlichen`)
+    rezeptVeroeffentlichen: 'Dieses Rezept sehen noch nicht alle. Hier veröffentlichst du es, die App fragt vorher nach. Tippe darauf, und die Einführung ist zu Ende.',
   },
   en: {
     name: 'Introduction',
@@ -85,6 +106,20 @@ export default {
     menueSchluessel: 'The shortcut asks for your key. It is already copied by then: paste it and tap the blue button.',
     menueSchluesselBild: 'Screenshot: the shortcut asks for the key, with a blue button below to add the shortcut',
     menueInstallieren: 'Now for real: tap “{name}”. Your key is copied and the page from before opens.',
+    rezeptFavorit: 'Tap here and the recipe is one of your favourites.',
+    rezeptPortionen: 'Tap + or − and all quantities are converted.',
+    rezeptEinkauf: 'Tap here and the ingredients become your shopping list.',
+    rezeptEinkaufZu: 'This is where the shopping list for this recipe is made. Tap the cross and the window closes again.',
+    rezeptKochmodus: 'Tap here and cooking mode takes you through the recipe step by step.',
+    rezeptKochtagebuch: 'Tap here and you record when you cooked the recipe.',
+    rezeptKochtagebuchZu: 'The cooking diary shows when the recipe was cooked. Tap the cross and it closes again.',
+    rezeptBewerten: 'Tap here and you rate the recipe.',
+    rezeptBewertenZu: 'This is where you give your rating. Tap the cross and the window closes again.',
+    rezeptTeilen: 'Here you pass the recipe on as a link, even to people without an account. Tap it and we move on.',
+    rezeptTeilenEnde: 'Here you pass the recipe on as a link, even to people without an account. Tap it and the introduction is over.',
+    rezeptBearbeiten: 'Here you change the recipe. Tap it and the introduction is over.',
+    rezeptEigeneVersion: 'Here you turn the recipe into your own version; the original stays as it is. Tap it and the introduction is over.',
+    rezeptVeroeffentlichen: 'Not everyone can see this recipe yet. Here you publish it; the app asks first. Tap it and the introduction is over.',
   },
   fr: {
     name: 'Introduction',
@@ -117,5 +152,19 @@ export default {
     menueSchluessel: `Le raccourci demande ta clé. Elle est alors déjà copiée${NBSP}: colle-la et touche le bouton bleu.`,
     menueSchluesselBild: `Capture d’écran${NBSP}: le raccourci demande la clé, avec en dessous un bouton bleu pour l’ajouter`,
     menueInstallieren: `Et maintenant pour de vrai${NBSP}: touche «${NBSP}{name}${NBSP}». Ta clé est copiée et la page de tout à l’heure s’ouvre.`,
+    rezeptFavorit: 'Touche ici, et la recette rejoint tes favoris.',
+    rezeptPortionen: 'Touche + ou −, et toutes les quantités se recalculent.',
+    rezeptEinkauf: 'Touche ici, et les ingrédients deviennent ta liste de courses.',
+    rezeptEinkaufZu: 'C’est ici que naît la liste de courses de cette recette. Touche la croix, et la fenêtre se referme.',
+    rezeptKochmodus: 'Touche ici, et le mode cuisine te guide pas à pas à travers la recette.',
+    rezeptKochtagebuch: 'Touche ici, et tu enregistres quand tu as cuisiné la recette.',
+    rezeptKochtagebuchZu: 'Le journal de cuisine montre quand la recette a été cuisinée. Touche la croix, et il se referme.',
+    rezeptBewerten: 'Touche ici, et tu donnes une note à la recette.',
+    rezeptBewertenZu: 'C’est ici que tu donnes ta note. Touche la croix, et la fenêtre se referme.',
+    rezeptTeilen: 'Ici, tu transmets la recette par un lien, même à des personnes sans compte. Touche-le, et on continue.',
+    rezeptTeilenEnde: 'Ici, tu transmets la recette par un lien, même à des personnes sans compte. Touche-le, et l’introduction est terminée.',
+    rezeptBearbeiten: 'Ici, tu modifies la recette. Touche-le, et l’introduction est terminée.',
+    rezeptEigeneVersion: `Ici, tu fais de la recette ta propre version${NBSP}; l’original reste tel quel. Touche-le, et l’introduction est terminée.`,
+    rezeptVeroeffentlichen: `Tout le monde ne voit pas encore cette recette. Ici, tu la publies${NBSP}; l’app te demande d’abord confirmation. Touche-le, et l’introduction est terminée.`,
   },
 };

@@ -104,6 +104,14 @@ ihn übermittelt hat; nachprüfen lässt er sich von hier aus nicht.
   lautet dein Kurzbefehl-Schlüssel aus deinem Chefkochprofil?“ und dieselbe Frage mit eingefügtem Schlüssel.
   Gefragt, was mit den Bildern geschehen soll, am selben Tag: „Baue die Screenshots in das Onboarding Video für
   Kurzbefehl installieren ein“ (daraus wurde R11).
+  Erweitert am 01.01.2027 um zwei weitere Seiten: „Jetzt erstelle Onboarding-Videos für die Rezeptdetailansicht und
+  die Menüdetailansicht. Bevor du das machst, bitte erst einmal per Select-Antwort die Bereiche, Buttons etc., die du
+  erklären würdest, und ich bestätige dir dann, was davon relevant ist.“
+  Gleich nach seiner Auswahl, mit einem Bildschirmfoto der Rezeptansicht an seinem iPhone (ein eigenes, nicht
+  veröffentlichtes Rezept): „Bitte auch Rezept veröffentlichen und Kochtagebuch am Rezept“
+  Die Ablaufpläne 3 (Rezeptansicht) und 4 (Menüansicht) hat er am 01.01.2027 im Auswahl-Dialog freigegeben, beide
+  mit „Ja, so bauen“. Zur Länge der Rezeptansicht gewählt: „Zwei kurze, zwei Rezepte“; zum fremden Menü: „Nichts,
+  aufs eigene warten“; zur Reihenfolge: „Rezeptansicht zuerst“.
 - **Heißt**: Ein Video erklärt genau eine Seite der App und nur das, was dort zu sehen und zu tun ist. Es führt
   nicht über mehrere Seiten (kein Weg „vom Rezept in den Kochmodus“), und es ist kurz. Für das Kochbuch hat er die
   vier Punkte selbst genannt; sie sind der Inhalt von `kochbuch`. Nennt er für eine Seite nur einen Punkt (im Menü
@@ -119,16 +127,28 @@ ihn übermittelt hat; nachprüfen lässt er sich von hier aus nicht.
     genau, steht im Ablaufplan 2 (Tracker), den er am 01.01.2027 freigegeben hat („Ja, so bauen“). Das vierte Foto
     zeigt einen echten Schlüssel: Es wird nicht verwendet und kommt nicht ins Repo.
   - „Seite“ ist ein Bildschirm der App, wie er nach einem Tipp in der unteren Leiste, auf eine Kachel oder auf einen
-    Knopf dasteht: Küche, Kochbuch, Rezeptansicht, Kochmodus, Rezeptformular. Was sich auf der Seite über sie legt
-    (die Suche mit ihren Filtern), gehört zu ihr.
+    Knopf dasteht: Küche, Kochbuch, Rezeptansicht, Menüansicht, Kochmodus, Rezeptformular. Was sich auf der Seite
+    über sie legt (die Suche mit ihren Filtern), gehört zu ihr. Seine „Rezeptdetailansicht“ ist die Rezeptansicht,
+    seine „Menüdetailansicht“ das geöffnete Menü der Festtafel.
   - Das Video beginnt auf der Seite; der Weg dorthin liegt vor der Aufnahme (`vorher` im Drehbuch). Führt ein Knopf
     der Seite woandershin („neues Rezept“, „Kochmodus beenden“), ist er der letzte Handgriff, und die neue Seite
     steht nur als Schlussbild da. Erklärt wird sie in ihrem eigenen Video.
   - „Kurz“ hat er nicht beziffert. Angenommen: eine Szene je Punkt und höchstens rund 30 Sekunden; `kochbuch` hat
     mit vier Punkten 24.
   - Welche Punkte eine Seite bekommt, hat er für das Kochbuch und für das Menü vorgegeben. Für jede weitere Seite
-    schlägt Claude die Punkte vor, seit dem 01.01.2027 im Ablaufplan, den er vor dem Bauen freigibt (Skill, „Erst
-    der Ablaufplan, dann bauen“).
+    schlägt Claude die Punkte vor, seit dem 01.01.2027 in zwei Stufen: zuerst die Stellen als Auswahl zum Antippen,
+    und er bestätigt, was davon zählt; dann der Ablaufplan aus dem Bestätigten, den er vor dem Bauen freigibt (Skill,
+    „Erst der Ablaufplan, dann bauen“). Die erste Stufe hat er für Rezeptansicht und Menüansicht verlangt. Gelesen
+    ist sie für jede Seite, deren Punkte er nicht selbst nennt; die andere Lesart wäre: nur für diese beiden.
+  - „Rezept veröffentlichen“ ist das Schloss am Anfang der Knopfzeile: Es steht nur am eigenen Rezept, das nicht
+    alle sehen, und ein Tipp fragt nach, bevor er veröffentlicht. „Kochtagebuch am Rezept“ ist der Kalender-Knopf
+    („Kochdatum erfassen“): Sein Fenster heißt „Kochtagebuch“. Sein Bildschirmfoto zeigt beide; es trägt seinen
+    Vornamen und kommt nicht ins Repo. Welche Stellen er für die beiden Ansichten gewählt hat, steht im Tracker
+    („Stellen zur Auswahl“).
+  - Hat eine Seite mehr Stellen, als eine kurze Einführung fasst, wird sie auf kurze Folgen verteilt (R8), die an
+    verschiedenen Besuchen laufen. Gewählt hat er das für die Rezeptansicht; gelesen ist es für jede Seite mit so
+    vielen Stellen. Eine Stelle, die es nur an manchen Rezepten oder Menüs gibt (das Schloss, die Knöpfe des eigenen
+    Menüs), erklärt eine Folge, die dort beginnt, wo es sie gibt.
   - Reihenfolge in `kochbuch`: von oben nach unten auf der Seite (Karussell, Kachel, Lupe, neues Rezept), nicht die
     seiner Aufzählung. So bleibt nach dem Filtern nichts aufzuräumen.
   - „Links-Swipe“: In der App wischt man die Kachel nach rechts, das Symbol erscheint dann links (`RecipeCard.js`).
@@ -141,6 +161,9 @@ ihn übermittelt hat; nachprüfen lässt er sich von hier aus nicht.
   Einführung am Menü: `src/components/einfuehrung/menue.js`, gebaut am 01.01.2027 nach dem Ablaufplan 2, den der
   Eigentümer am selben Tag freigegeben hat (Tracker, „Ablaufplan 2“; Plan 1 ohne die Bilder nicht), mit den Fotos
   des geänderten Kurzbefehls (R11).
+  Rezeptansicht und Menüansicht: Stellen am 01.01.2027 zur Auswahl vorgelegt und von ihm gewählt, die Ablaufpläne 3
+  und 4 am selben Tag freigegeben (Tracker). Die Rezeptansicht ist am 01.01.2027 nach Ablaufplan 3 gebaut, drei
+  Folgen in `src/components/einfuehrung/rezeptansicht.js`. Wie weit die Menüansicht ist, steht im Tracker.
 - **Prüfen**: Jede Einblendung nennt etwas, das auf dieser einen Seite liegt. Die Seite wechselt höchstens mit dem
   letzten Handgriff. Der Lauf nennt die Länge und warnt über 30 Sekunden.
 
@@ -221,7 +244,7 @@ ihn übermittelt hat; nachprüfen lässt er sich von hier aus nicht.
     Einführung zurück.
 - **Umgesetzt**: `src/components/einfuehrung/` (`SeitenEinfuehrung.js` führt durch die Schritte, `sperre.js` sperrt
   den Rest der Seite, je Seite eine Datei mit ihren Schritten: `kueche.js`, `kochbuch.js`, `festtafel.js`,
-  `atelier.js`, `chefkoch.js`, `menue.js`), Sätze in
+  `atelier.js`, `chefkoch.js`, `menue.js`, `rezeptansicht.js`), Sätze in
   `src/i18n/texte/einfuehrung.js`. Wer sie bekommt, entscheidet `src/app/useSeitenEinfuehrung.js`; „gesehen“ steht
   am Profil (`einfuehrungenGesehen`). Einstellungen › Allgemein hat „Einführungen für mich wieder zeigen“. Stand
   je Seite: Tracker, Abschnitt „Einführung in der App“.
@@ -302,6 +325,20 @@ ihn übermittelt hat; nachprüfen lässt er sich von hier aus nicht.
     sobald die Seite wieder frei dasteht. Das ist gleich im Anschluss, wenn die Folge davor auf der Seite endet, und
     beim Zurückkommen, wenn ihr letzter Handgriff von der Seite wegführt oder ein Fenster öffnet (so enden heute
     Küche, Festtafel, Kochatelier und „Chefkoch & mehr“).
+  - Geändert am 01.01.2027 für die Rezeptansicht, seine Wahl im Auswahl-Dialog: „Zwei kurze, zwei Rezepte“ (zur Wahl
+    stand auch, dass die zweite Folge beginnt, sobald man aus dem Kochmodus zurück ist). Führt der letzte Handgriff
+    einer Folge weg, beginnt die nächste erst, wenn die Seite das nächste Mal geöffnet wird: am Rezept beim nächsten
+    geöffneten Rezept, nicht bei der Rückkehr aus dem Kochmodus.
+  - Gebaut ist das am 01.01.2027 so (Deutung von Claude, aus „zwei Rezepte“): An einem geöffneten Rezept oder Menü
+    läuft je Öffnen höchstens eine Folge der Seite, auch wenn sie auf der Seite endet. Die zweite Folge des Rezepts
+    endet auf dem Rezept; das Schloss kommt trotzdem erst am nächsten geöffneten eigenen Rezept, das nicht
+    veröffentlicht ist. Dasselbe Rezept noch einmal zu öffnen zählt als nächstes. Dass das Schloss erst dann kommt,
+    hat er am 01.01.2027 im Auswahl-Dialog bestätigt („Alle vier so lassen“).
+  - Findet eine Folge am geöffneten Rezept oder Menü keine ihrer Stellen (das Schloss am veröffentlichten Rezept),
+    gilt sie nicht als gesehen und versucht es am nächsten geöffneten wieder. Auf den übrigen Seiten versucht sie es
+    wie bisher erst nach dem nächsten Start der App.
+  - Seit dem 01.01.2027 teilen Folgen auch eine Seite auf, die für eine Einführung zu viele Stellen hat (R3), nicht
+    nur später dazugekommene Funktionen.
   - „Überspringen“ gilt allem, was auf der Seite gerade ansteht, nicht nur der laufenden Folge: Sonst begänne nach
     dem Tipp sofort die nächste. Eine Folge, die später dazukommt, erscheint trotzdem.
   - „Bereits gesehen“ heißt wie in R5: beendet oder übersprungen.
@@ -312,12 +349,17 @@ ihn übermittelt hat; nachprüfen lässt er sich von hier aus nicht.
 - **Umgesetzt**: `src/components/einfuehrung/folgen.js` nennt je Seite die Namen ihrer Folgen in der Reihenfolge, in
   der sie laufen; die Folge der Seite heißt wie die Seite. Ihre Schritte stehen bei der Seite (`folgen` in ihrer
   Datei, `seiten.js`). `src/app/useSeitenEinfuehrung.js` nimmt die erste Folge der offenen Seite, die das Mitglied
-  noch nicht gesehen hat; „gesehen“ steht je Folge am Profil (`einfuehrungenGesehen`). Wie eine Folge für eine neue
-  Funktion entsteht: `SKILL.md`, „Zwei Arten von „Video““.
+  noch nicht gesehen hat; „gesehen“ steht je Folge am Profil (`einfuehrungenGesehen`). Es kennt das geöffnete Rezept
+  oder Menü (`besuch`, aus `src/app/Hauptapp.js`) und merkt sich je Öffnen, welche Seite dort schon eine Folge hatte
+  und welche Folge dort nichts fand. Die Rezeptansicht ist die erste Seite mit mehreren Folgen (`rezeptansicht`,
+  `rezeptansicht-danach`, `rezeptansicht-veroeffentlichen`). Wie eine Folge für eine neue Funktion entsteht:
+  `SKILL.md`, „Zwei Arten von „Video““.
 - **Prüfen**: In der laufenden App mit eingeschaltetem Testmodus, am Handy. Mit einem Konto, das die Seite kennt:
   Beim Öffnen der Seite erscheint nur die neue Folge. Nach „Intro erneut anzeigen“ (R9; so sieht es ein neues
   Mitglied): erst die Folge der Seite, danach die neue. Nach dem Ende oder nach „Überspringen“ kommt keine
-  von beiden wieder, auch nicht nach dem Neuladen.
+  von beiden wieder, auch nicht nach dem Neuladen. An der Rezeptansicht: Nach dem Ende einer Folge beginnt am selben
+  Rezept keine weitere, auch nicht bei der Rückkehr aus dem Kochmodus; die nächste beginnt am nächsten geöffneten
+  Rezept.
 
 ### R9 · Zum Testen: Der Knopf „Intro erneut anzeigen“ setzt zurück, was als gesehen gilt
 
@@ -400,8 +442,8 @@ ihn übermittelt hat; nachprüfen lässt er sich von hier aus nicht.
     und „Überspringen“ (R5); der Tipp auf den Knopf bringt den nächsten Schritt.
   - Damit die Fotos vor dem echten Tipp kommen, zählt der erste Tipp auf die Stelle der App nur: Er beginnt die
     Vorschau und löst nichts aus. Der Satz sagt das („sieh dir erst an, was dann kommt“). Erst der letzte Schritt
-    lässt den Tipp durch. Das ist die einzige Ausnahme von „Die Handgriffe wirken wirklich“ (R5), und sie steht
-    nur dort, wo der echte Tipp die App verließe.
+    lässt den Tipp durch. Das war die einzige Ausnahme von „Die Handgriffe wirken wirklich“ (R5), und sie stand
+    nur dort, wo der echte Tipp die App verließe. Seit dem 01.01.2027 regelt R12, wann ein Tipp nur zählt.
   - Welche Fotos: je Bildschirm außerhalb der App eins, auf dem es etwas zu tippen gibt. Von seinen sechs Fotos
     sind das drei (iCloud-Seite, Kurzbefehle-App, Abfrage des Schlüssels mit leerem Feld), so steht es im
     freigegebenen Plan. Die Meldung in der App sieht man nach dem echten Tipp selbst, auf der ladenden Seite gibt
@@ -424,6 +466,44 @@ ihn übermittelt hat; nachprüfen lässt er sich von hier aus nicht.
   neben den Knopf bewirkt nichts. Nach dem ersten Tipp auf die Stelle der App ist nichts ausgelöst (am Menü: kein
   Schlüssel erzeugt, iCloud nicht geöffnet). Jedes Foto vor dem Einbau ansehen: kein Schlüssel, kein Name, keine
   Adresse. Die Knopfnamen in den deutschen Sätzen stimmen mit den Fotos überein.
+
+### R12 · Ein Fenster öffnet sich echt; was wegführt, veröffentlicht oder plant, zählt nur
+
+- **Wunsch** (01.01.2027, im Auswahl-Dialog zu den Ablaufplänen 3 und 4): zu den Knöpfen, die ein Fenster öffnen
+  (am Rezept Einkaufsliste, Kochtagebuch, Bewerten, am Menü die Einkaufsliste): „Fenster öffnet sich echt“. Zum
+  Schloss („Rezept veröffentlichen“): „Eigene Folge, Tipp zählt nur“. Zum letzten Schritt am Menü („Ablauf planen“):
+  „Tipp zählt nur“. In den beiden anderen Fällen war der echte Tipp vorgeschlagen (die Rückfrage der App, der Beginn
+  der Planung). Mit den Plänen freigegeben („Ja, so bauen“): Auch an Teilen, am runden Knopf (Bearbeiten oder eigene
+  Version) und an „Uhrzeiten festlegen“ zählt der Tipp nur.
+- **Heißt**:
+  - Öffnet ein Knopf ein Fenster der App, öffnet es sich in der Einführung wirklich. Der nächste Schritt hebt das
+    Kreuz des Fensters hervor und schließt es; sonst lässt sich im Fenster nichts antippen, und gespeichert wird
+    dort nichts.
+  - Am Schloss, an „Ablauf planen“, an „Uhrzeiten festlegen“, an Teilen und am runden Knopf zählt der Tipp nur: Er
+    kommt bei der Seite nicht an, es öffnet sich nichts, und der Satz erklärt den Knopf.
+- **Deutung**:
+  - Gewählt hat er Knopf für Knopf. Gelesen ist es als Regel für jeden weiteren: Der Tipp zählt nur, wo der echte
+    etwas veröffentlichte, einen Vorgang begänne (planen, ein Formular), etwas aus der App herausgäbe (Teilen) oder
+    mitten in der Einführung von der Seite wegführte. Ob er es so allgemein meint, hat er nicht gesagt.
+  - Echt bleibt, was auf der Seite bleibt und sich mit einem Tipp zurücknehmen lässt (Favorit, Portionen), und der
+    letzte Handgriff einer Folge, der woandershin führt (der Kochmodus am Ende der ersten Folge des Rezepts). Das
+    stand so in den freigegebenen Plänen.
+  - Der Satz eines Schritts, dessen Tipp nur zählt, sagt das: Er endet mit „Tippe darauf, und es geht weiter.“, im
+    letzten Schritt mit „Tippe darauf, und die Einführung ist zu Ende.“
+  - Ist ein solcher Schritt je nach Rolle oder Rezept einmal der letzte und einmal nicht, hat er für beide Fälle
+    einen Satz. So an der Rezeptansicht „Teilen“: Wer keinen runden Knopf hat, liest dort „… und die Einführung ist
+    zu Ende.“ Diesen vierzehnten Satz hat Claude beim Bauen ergänzt (01.01.2027); er hat ihn am selben Tag im
+    Auswahl-Dialog bestätigt („Alle vier so lassen“, Tracker, „Ablaufplan 3“, „Anders als im Plan“).
+  - Wo er vom Vorschlag abwich, musste der Satz mit: Die Sätze am Schloss und an „Ablauf planen“ hat Claude an
+    seine Wahl angepasst (Tracker, Ablaufpläne 3 und 4); abgenommen hat er sie in dieser Fassung nicht.
+- **Umgesetzt**: Schritt mit `ohneWirkung` und Schritt mit `fenster` in `src/components/einfuehrung/SeitenEinfuehrung.js`.
+  Die Rezeptansicht nutzt beides seit dem 01.01.2027 (`src/components/einfuehrung/rezeptansicht.js`: `oeffnet`,
+  `schliesst`, `zaehltNur`). Welche Folge was nutzt, steht im Tracker bei den Ablaufplänen 3 und 4.
+- **Prüfen**: In der laufenden App am Handy. Nach einem Tipp, der nur zählt, ist nichts geschehen: kein Fenster,
+  kein Formular, kein Link, nichts veröffentlicht, kein Plan am Menü. Ein Fenster öffnet sich, im Fenster lässt sich
+  nur das Kreuz antippen, und nach dem Schließen ist nichts gespeichert (kein Kochdatum, keine Bewertung, keine
+  Liste). Was ein Knopf schon beim Öffnen tut, tut er auch in der Einführung: Die Einkaufsliste trägt Umrechnungen,
+  die ihr fehlen, in die Tabelle der Einstellungen ein.
 
 ## Ausgangswerte
 

@@ -5,6 +5,7 @@ import folgenVon from './folgen';
 import kochbuch from './kochbuch';
 import kueche from './kueche';
 import menue from './menue';
+import rezeptansicht from './rezeptansicht';
 
 /**
  * Die Seiten mit einer Einführung, in der Reihenfolge der unteren Leiste, danach das Menü oben rechts; je Seite `bereich` (ihr Name
@@ -14,10 +15,14 @@ import menue from './menue';
  * (`{ 'kochbuch-vorrat': [...] }`, regeln.md R8). Dieselben Namen stehen in folgen.js, dort entscheidet sich die Reihenfolge. Der Name
  * einer Folge ist auch ihr Eintrag in `einfuehrungenGesehen` am Profil (app/useSeitenEinfuehrung.js).
  *
+ * Baut sich eine Seite erst auf, nachdem sie geöffnet ist, hat sie außerdem `bereit()`: ob sie so dasteht, dass die Einführung
+ * beginnen kann. Bis dahin wartet jede ihrer Folgen (Einfuehrung.js), und `wenn` ihrer Schritte darf an der Seite ablesen, was es
+ * dort gibt.
+ *
  * Eine neue Seite braucht hier ihren Eintrag, ihre Sätze in i18n/texte/einfuehrung.js und in app/Hauptapp.js die Angabe, wann sie offen
  * dasteht. Die Felder in Einstellungen › Allgemein entstehen daraus von selbst, auch die einer weiteren Folge.
  */
-const SEITEN = { kueche, kochbuch, festtafel, atelier, chefkoch, menue };
+const SEITEN = { kueche, kochbuch, festtafel, atelier, chefkoch, menue, rezeptansicht };
 
 export default SEITEN;
 
@@ -25,6 +30,17 @@ export default SEITEN;
 const SCHRITTE = Object.fromEntries(
   Object.entries(SEITEN).flatMap(([seite, { schritte, folgen }]) => [[seite, schritte], ...Object.entries(folgen || {})])
 );
+
+/** `bereit` der Seite, zu der eine Folge gehört, unter dem Namen der Folge */
+const BEREIT = Object.fromEntries(
+  Object.entries(SEITEN).flatMap(([seite, { bereit, folgen }]) => [seite, ...Object.keys(folgen || {})].map((folge) => [folge, bereit]))
+);
+
+/**
+ * @param {string} folge - Name einer Folge (folgen.js)
+ * @returns {boolean} ob ihre Seite so dasteht, dass die Folge beginnen kann; Seiten ohne `bereit` immer
+ */
+export const istBereit = (folge) => BEREIT[folge]?.() ?? true;
 
 /**
  * @param {string} seite - Schlüssel aus SEITEN

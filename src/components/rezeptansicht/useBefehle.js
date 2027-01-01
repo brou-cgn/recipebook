@@ -22,7 +22,7 @@ import { resetRecipeThumbnail, updateRecipe } from '../../utils/recipeFirestore'
 export default function useBefehle({ stand: { recipe, aendere }, titel, currentUser, onDelete, onPublish, onToggleFavorite }) {
   const tAnsicht = useTexte(rezeptansichtTexte);
   const { frageNach, rueckfrage } = useRueckfrage();
-  const { ids: gemerkteFavoriten } = useFavoritenIds(currentUser?.id);
+  const { ids: gemerkteFavoriten, geladen: favoritenGelesen } = useFavoritenIds(currentUser?.id);
   // Rezept-ID → Favorit oder nicht, für alles, was hier umgeschaltet wurde: Der Hook liest nur beim Öffnen
   const [umgeschaltet, setUmgeschaltet] = useState({});
   const [veroeffentlicht, setVeroeffentlicht] = useState(false);
@@ -34,6 +34,8 @@ export default function useBefehle({ stand: { recipe, aendere }, titel, currentU
     /** Der Dialog der offenen Rückfrage, gehört ins JSX der Ansicht */
     rueckfrage,
     istFavorit,
+    /** Sind die Favoriten gelesen? Vorher steht jedes Rezept als keiner da */
+    favoritenGelesen,
     /** Läuft das Veröffentlichen bzw. Zurücksetzen gerade? */
     veroeffentlicht,
     setztZurueck,

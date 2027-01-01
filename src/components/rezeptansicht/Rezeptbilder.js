@@ -43,6 +43,7 @@ function Knoepfe({ bild, onKochmodus, onSchliessen }) {
         onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && onKochmodus()}
         onContextMenu={(e) => e.preventDefault()}
         aria-label={tKoch('kochmodusAktivieren')}
+        data-einfuehrung="rezept-kochmodus"
       >
         {isBase64Image(symbole.kochmodus)
           ? <img src={symbole.kochmodus} alt={tKoch('kochmodus')} className="overlay-cooking-mode-icon-img" />

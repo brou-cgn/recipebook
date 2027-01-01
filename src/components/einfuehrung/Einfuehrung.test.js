@@ -23,6 +23,19 @@ jest.mock('./kueche', () => {
   };
 });
 
+// „Chefkoch & mehr“ baut sich hier erst auf, nachdem es geöffnet ist (`bereit`), und was seine Folge zeigt, liest sie an der Seite ab
+jest.mock('./chefkoch', () => {
+  const knopf = (name) => () => global.document.querySelector(`[data-probe="${name}"]`);
+  return {
+    __esModule: true,
+    default: {
+      bereich: 'chefkochUndMehr',
+      bereit: () => Boolean(knopf('aufgebaut')()),
+      schritte: [{ text: 'chefkochProfil', wenn: () => Boolean(knopf('profil')()), ziel: knopf('profil'), ereignis: 'click' }],
+    },
+  };
+});
+
 beforeEach(() => {
   jest.useFakeTimers();
   // jsdom kennt keine Maße: Ohne sie stünde für die Einführung nichts auf der Seite
@@ -131,6 +144,8 @@ describe('eine Seite mit mehreren Folgen (regeln.md R8)', () => {
     expect(screen.queryByRole('dialog', { name: 'Einführung' })).not.toBeInTheDocument();
     expect(onEnde).toHaveBeenCalledTimes(1);
     expect(onEnde).toHaveBeenCalledWith('leer');
+    // Die eigenen Sätze braucht dann niemand: kein Lesezugriff
+    expect(getEinfuehrungTexte).not.toHaveBeenCalled();
   });
 
   test('hat die Rolle die Funktion, läuft dieselbe Folge', async () => {
@@ -191,5 +206,58 @@ describe('eine Folge mit Bildschirmfotos (regeln.md R11)', () => {
     act(() => { jest.advanceTimersByTime(50); });
     expect(fotos).toEqual([]);
     expect(screen.getByRole('dialog', { name: 'Einführung' })).toHaveTextContent('Schritt 1 von 1');
+  });
+});
+
+describe('eine Seite, die sich erst aufbaut, nachdem sie geöffnet ist (`bereit`, seiten.js)', () => {
+  const seite = (onEnde, { aufgebaut = false, profil = false } = {}) => (
+    <>
+      {aufgebaut && <span data-probe="aufgebaut" />}
+      {profil && <button data-probe="profil" aria-label="Profil" />}
+      <Einfuehrung folge="chefkoch" currentUser={{}} listen={[]} onEnde={onEnde} />
+    </>
+  );
+  const karte = () => screen.queryByRole('dialog', { name: 'Einführung' });
+
+  test('die Folge wartet, bis die Seite dasteht: Erst dann liest sie ab, welche Schritte es gibt, und lädt die eigenen Sätze', async () => {
+    const onEnde = jest.fn();
+    const { rerender } = renderWithProviders(seite(onEnde, { profil: true }));
+    await act(async () => {});
+    act(() => { jest.advanceTimersByTime(2000); });
+    expect(karte()).not.toBeInTheDocument();
+    expect(getEinfuehrungTexte).not.toHaveBeenCalled();
+    expect(onEnde).not.toHaveBeenCalled();
+
+    rerender(seite(onEnde, { aufgebaut: true, profil: true }));
+    await act(async () => { jest.advanceTimersByTime(200); });
+    act(() => { jest.advanceTimersByTime(50); });
+    expect(karte()).toHaveTextContent('Schritt 1 von 1');
+    expect(getEinfuehrungTexte).toHaveBeenCalledTimes(1);
+  });
+
+  test('steht die Seite da und hat nichts, was die Folge zeigt, meldet sie „leer“, ohne die eigenen Sätze zu laden', async () => {
+    const onEnde = jest.fn();
+    renderWithProviders(seite(onEnde, { aufgebaut: true }));
+    await act(async () => {});
+    act(() => { jest.advanceTimersByTime(3000); });
+
+    expect(karte()).not.toBeInTheDocument();
+    expect(onEnde).toHaveBeenCalledTimes(1);
+    expect(onEnde).toHaveBeenCalledWith('leer');
+    expect(getEinfuehrungTexte).not.toHaveBeenCalled();
+  });
+
+  test('steht die Seite nach zehn Sekunden nicht da, gibt die Folge auf: „leer“, gesehen ist sie damit nicht', async () => {
+    const onEnde = jest.fn();
+    renderWithProviders(seite(onEnde, { profil: true }));
+    await act(async () => {});
+    act(() => { jest.advanceTimersByTime(9000); });
+    expect(onEnde).not.toHaveBeenCalled();
+
+    act(() => { jest.advanceTimersByTime(2000); });
+    expect(onEnde).toHaveBeenCalledTimes(1);
+    expect(onEnde).toHaveBeenCalledWith('leer');
+    expect(karte()).not.toBeInTheDocument();
+    expect(getEinfuehrungTexte).not.toHaveBeenCalled();
   });
 });

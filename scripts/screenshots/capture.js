@@ -490,8 +490,12 @@ const EINFUEHRUNG_ITALIENISCH = 'rezept-aglio-olio';
 // die Einführung der Küche, käme kein Bildschirm an ihr vorbei zu seiner eigenen Seite. Bekommt eine Seite eine weitere
 // Folge (folgen.js, regeln.md R8), gehört ihr Name dazu: Sonst begänne sie in jedem Bildschirm, der über die Seite führt.
 // Ebenso das Menü oben rechts: Seine Einführung läge sonst über dem Eintrag, den ein Bildschirm darin antippen will.
-const EINFUEHRUNG_SEITEN = ['kueche', 'kochbuch', 'festtafel', 'atelier', 'chefkoch', 'menue'];
-/** Testmodus an, und nur die Einführung dieser einen Seite steht noch aus */
+// Die Rezeptansicht hat drei Folgen, je geöffnetem Rezept läuft eine.
+const EINFUEHRUNG_SEITEN = [
+  'kueche', 'kochbuch', 'festtafel', 'atelier', 'chefkoch', 'menue',
+  'rezeptansicht', 'rezeptansicht-danach', 'rezeptansicht-veroeffentlichen',
+];
+/** Testmodus an, und nur diese eine Folge steht noch aus: die Einführung einer Seite oder eine ihrer weiteren Folgen */
 async function nurEinfuehrungVon(seite) {
   await setDoc('appSettings/onboarding', { testmodeActive: true });
   await patchDoc(`users/${await accountUid()}`, { einfuehrungenGesehen: EINFUEHRUNG_SEITEN.filter((andere) => andere !== seite) });
@@ -529,8 +533,21 @@ async function wischeStelle(page, dx, dy = 0) {
   for (let i = 1; i <= 10; i += 1) await touch('touchMove', [{ x: x + (dx * i) / 10, y: y + (dy * i) / 10 }]);
   await touch('touchEnd', []);
 }
+// Die Rezeptansicht in ihren Einführungen: die Linsensuppe des Testkontos
+const EINFUEHRUNG_REZEPT = { id: 'rezept-linsensuppe', titel: 'Linsensuppe mit Kreuzkümmel' };
+const tippeStelle = (name) => (page) => page.locator(`[data-einfuehrung="${name}"]`).click();
+const tippeKreuz = (kopf) => (page) => page.locator(`${kopf} .row-icon-button`).click();
+// Nach dem Kochen: zwei Fenster öffnen sich echt und schließen über ihr Kreuz, der Tipp auf „Teilen“ zählt nur
+const NACH_DEM_KOCHEN = [
+  tippeStelle('rezept-kochtagebuch'),
+  tippeKreuz('.cook-date-modal-header'),
+  tippeStelle('rezept-bewerten'),
+  tippeKreuz('.rating-modal-header'),
+  tippeStelle('rezept-teilen'),
+];
 // Einführungen der übrigen Seiten: wie man hinkommt, die Schritte, was das Mitglied in jedem tut, damit der nächste kommt, und
-// was danach wieder wie in seed.js sein muss
+// was danach wieder wie in seed.js sein muss. `davor` richtet her, was die Testdaten nicht haben. `folge`: Der Eintrag zeigt eine
+// Folge, die anders heißt als er; `nur`: Bildschirme gibt es nur für diese Schritte, die übrigen zeigt schon ein anderer Eintrag.
 const SEITEN_EINFUEHRUNGEN = {
   // Die App beginnt in der Küche
   kueche: {
@@ -583,11 +600,77 @@ const SEITEN_EINFUEHRUNGEN = {
       (page) => page.locator('.seiten-einfuehrung__bildstelle').click(),
     ],
   },
+  // Rezeptansicht, vor dem Kochen (regeln.md R12): Favorit und Portionen sind echte Tipps, die Einkaufsliste öffnet sich echt
+  // und schließt über ihr Kreuz. Den letzten Tipp macht kein Bildschirm: Er öffnete den Kochmodus.
+  rezeptansicht: {
+    oeffne: (page) => openRecipe(page, EINFUEHRUNG_REZEPT.titel),
+    schritte: ['favorit', 'portionen', 'einkauf', 'einkauf-zu', 'kochmodus'],
+    weiter: [
+      tippeStelle('rezept-favorit'),
+      (page) => page.locator('[data-einfuehrung="rezept-portionen"] button').last().click(),
+      tippeStelle('rezept-einkaufsliste'),
+      tippeKreuz('.shopping-list-header'),
+    ],
+    danach: async () => patchDoc(`users/${await accountUid()}`, { favoriteRecipes: undefined }),
+  },
+  // Rezeptansicht, nach dem Kochen, am eigenen Rezept: Der letzte Tipp auf „Bearbeiten“ zählt nur, wie der auf „Teilen“
+  'rezeptansicht-danach': {
+    oeffne: (page) => openRecipe(page, EINFUEHRUNG_REZEPT.titel),
+    schritte: ['kochtagebuch', 'kochtagebuch-zu', 'bewerten', 'bewerten-zu', 'teilen', 'bearbeiten'],
+    weiter: NACH_DEM_KOCHEN,
+  },
+  // Dieselbe Folge am Rezept eines anderen, gelesen als Mitglied mit Rolle edit: Statt „Bearbeiten“ steht dort „Eigene Version
+  // erstellen“. Die Rolle hat die Einführungen nur mit der Berechtigung „Onboarding-Testmodus“.
+  'rezeptansicht-fremd': {
+    folge: 'rezeptansicht-danach',
+    nur: ['version'],
+    davor: async () => {
+      await patchDoc(`recipes/${EINFUEHRUNG_REZEPT.id}`, { authorId: 'jemand' });
+      await setDoc('rolePermissions/edit', { onboardingTestmode: true });
+      await patchAccount({ role: 'edit' });
+    },
+    oeffne: (page) => openRecipe(page, EINFUEHRUNG_REZEPT.titel),
+    schritte: ['kochtagebuch', 'kochtagebuch-zu', 'bewerten', 'bewerten-zu', 'teilen', 'version'],
+    weiter: NACH_DEM_KOCHEN,
+    danach: async () => {
+      await patchAccount({ role: 'admin' });
+      await deleteDoc('rolePermissions/edit');
+      await patchDoc(`recipes/${EINFUEHRUNG_REZEPT.id}`, { authorId: await accountUid() });
+    },
+  },
+  // Dieselbe Folge für ein Mitglied, das nur lesen darf, an einem Rezept mit Freigabe-Link: Es hat keinen runden Knopf, der Knopf
+  // zum Link ist sein letzter Schritt, und der Satz sagt das („… und die Einführung ist zu Ende.“)
+  'rezeptansicht-lesen': {
+    folge: 'rezeptansicht-danach',
+    nur: ['teilen'],
+    davor: async () => {
+      await patchDoc(`recipes/${EINFUEHRUNG_REZEPT.id}`, { authorId: 'jemand', shareId: '22222222-2222-4222-8222-222222222222' });
+      await setDoc('rolePermissions/read', { onboardingTestmode: true });
+      await patchAccount({ role: 'read' });
+    },
+    oeffne: (page) => openRecipe(page, EINFUEHRUNG_REZEPT.titel),
+    schritte: ['kochtagebuch', 'kochtagebuch-zu', 'bewerten', 'bewerten-zu', 'teilen'],
+    weiter: NACH_DEM_KOCHEN,
+    danach: async () => {
+      await patchAccount({ role: 'admin' });
+      await deleteDoc('rolePermissions/read');
+      await patchDoc(`recipes/${EINFUEHRUNG_REZEPT.id}`, { authorId: await accountUid(), shareId: undefined });
+    },
+  },
+  // Das Schloss gibt es nur am eigenen Rezept, das noch nicht alle sehen: Die Suppe liegt hier nur in „Familienrezepte“
+  'rezeptansicht-veroeffentlichen': {
+    davor: () => patchDoc(`recipes/${EINFUEHRUNG_REZEPT.id}`, { groupId: 'familie', publishedToPublic: false, isPrivate: true }),
+    oeffne: (page) => openRecipe(page, EINFUEHRUNG_REZEPT.titel),
+    schritte: ['schloss'],
+    weiter: [],
+    danach: () => patchDoc(`recipes/${EINFUEHRUNG_REZEPT.id}`, { groupId: 'oeffentlich', publishedToPublic: true, isPrivate: false }),
+  },
 };
 async function mitEinfuehrungDer(page, seite, schritt, run) {
-  const { oeffne, schritte, weiter, danach } = SEITEN_EINFUEHRUNGEN[seite];
+  const { folge = seite, davor, oeffne, schritte, weiter, danach } = SEITEN_EINFUEHRUNGEN[seite];
   try {
-    await nurEinfuehrungVon(seite);
+    await nurEinfuehrungVon(folge);
+    await davor?.();
     await oeffneAppNeu(page);
     await oeffne(page);
     const ziel = schritte.indexOf(schritt);
@@ -1017,7 +1100,7 @@ const SCREENS = [
     run: (page, shot) => mitEinfuehrung(page, schritt, shot),
   })),
   // Einführungen der übrigen Seiten, je Schritt ein Bildschirm (`kueche-einfuehrung-karussell`, …)
-  ...Object.entries(SEITEN_EINFUEHRUNGEN).flatMap(([seite, { schritte }]) => schritte.map((schritt) => ({
+  ...Object.entries(SEITEN_EINFUEHRUNGEN).flatMap(([seite, { schritte, nur = schritte }]) => nur.map((schritt) => ({
     name: `${seite}-einfuehrung-${schritt}`,
     variants: ['handy-hell', 'handy-dunkel'],
     run: (page, shot) => mitEinfuehrungDer(page, seite, schritt, shot),

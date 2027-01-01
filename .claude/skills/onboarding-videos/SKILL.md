@@ -60,7 +60,11 @@ nach `regeln.md`, die kleinste Änderung, dann zeigen. Anders ist:
   `scripts/screenshots/capture.js`). Ein Probe-Tipp gehört nicht knapp neben „Überspringen“: Der Browser zieht einen
   Finger-Tipp auf den nächsten Knopf. Geh die Schritte auch im Format eines kleinen Handys (iPhone SE): Steht die
   Stelle in einem Menü oder einer Liste, die über der Seite liegt, ragt der Rahmen sonst über deren Kanten, oder
-  die Liste schneidet die Stelle an (dafür nennt der Schritt sie mit `innerhalb`).
+  die Liste schneidet die Stelle an (dafür nennt der Schritt sie mit `innerhalb`). Geh sie auch in den Rollen, die
+  Mitglieder wirklich haben, und an einem fremden Rezept oder Menü, nicht nur als Admin am eigenen der Testdaten:
+  Dort fehlen Knöpfe, eine Folge endet an einem anderen Schritt (dessen Satz dann das Ende ansagen muss, R12), und
+  ein echter Handgriff kann an den Rechten scheitern. An der Rezeptansicht fiel so erst beim Prüfen auf, dass für
+  die Rolle „Lesen“ der Schritt „Teilen“ der letzte ist.
 - **Abgeben**: Bilder der Schritte. Dazu in wenigen Zeilen, welche Handgriffe wirklich etwas ändern (eine Stimme
   im Atelier, ein Rezept in einer Liste) und was nicht geprüft ist (iPhone, Safari).
 - **Der Eigentümer prüft am eigenen Handy.** Damit eine Einführung dabei wiederkommt, tippt er (oder ein
@@ -82,6 +86,29 @@ oder an einer bestehenden den Ablauf änderst (welche Schritte, in welcher Reihe
 du ihm den Ablaufplan vor und wartest auf sein Ja. Bis dahin entsteht kein Drehbuch, kein Code der App und keine
 Aufnahme. Vor dem Plan liegt nur, was ihn richtig macht: `regeln.md` und Tracker lesen, den Wunsch dort festhalten,
 an Code und FAQ nachsehen, was die Stellen wirklich tun.
+
+**Vor dem Plan: die Stellen zur Auswahl.** Nennt er die Punkte einer Seite nicht selbst, legst du ihm zuerst die
+Stellen vor, die du erklären würdest, und er bestätigt, was davon zählt. Der Eigentümer am 01.01.2027, zu
+Rezeptansicht und Menüansicht: „Bevor du das machst, bitte erst einmal per Select-Antwort die Bereiche, Buttons
+etc., die du erklären würdest, und ich bestätige dir dann, was davon relevant ist.“ Der Plan entsteht danach nur aus
+dem Bestätigten. Eine Stelle, die er im fertigen Plan streicht, hat dich einen Satz gekostet; eine, die er im Plan
+vermisst, einen zweiten Plan.
+
+- Sieh dir die Seite vorher an, im Code und an der laufenden App im Handyformat, in der Rolle Edit (`regeln.md`,
+  R1): was dort steht, was ein Tipp wirklich bewirkt (speichert er etwas, kostet er einen KI-Aufruf, verlässt er die
+  Seite; auch was er nebenbei schreibt: Jede geöffnete Einkaufsliste trägt fehlende Umrechnungen in die
+  Einstellungen ein) und was es nur mit bestimmten Daten gibt (zweites Foto, mehrere Versionen, eigenes oder fremdes
+  Rezept).
+  Sieh sie in den Zuständen an, die ein Mitglied wirklich hat, nicht nur in dem der Testdaten: am eigenen Rezept,
+  das nicht veröffentlicht ist, am veröffentlichten, am fremden, am schon gemerkten. Am 01.01.2027 fehlte so das
+  Schloss („Rezept veröffentlichen“) in der Auswahl, und er musste es nachtragen: Das eigene Rezept der Testdaten
+  ist öffentlich.
+- Frag als Mehrfachauswahl (AskUserQuestion mit `multiSelect`), je Seite zuerst die Stellen, die du empfiehlst, und
+  so markiert, dann die weiteren. Jede Antwort nennt die Stelle, wie sie in der App heißt, und was ihr Tipp bewirkt.
+  Ein Aufruf fasst vier Fragen mit je vier Antworten.
+- Sag dazu, was du nicht vorschlägst und warum. Eine Einführung bleibt kurz (R3): Wählt er viele Stellen, nennst du
+  ihm im Plan, wie lang sie damit wird.
+- Stellen und seine Auswahl stehen im Tracker, mit Datum.
 
 Der Plan steht in deiner Antwort und im Tracker, dort mit dem Stand „zur Freigabe vorgelegt am …“, später
 „freigegeben am …“ mit seinem Wortlaut. Er ist kurz und in der Sprache der App, ohne Dateinamen:

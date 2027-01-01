@@ -617,6 +617,72 @@ describe('ein Tipp ohne Wirkung: Die Vorschau beginnt an dem Knopf, um den es ge
     expect(geklickt).not.toHaveBeenCalled();
     expect(karte()).toHaveTextContent('Schritt 1 von 2');
   });
+
+  test('auch was dem Klick vorausgeht, kommt bei der Seite nicht an: Ein Knopf, der auf Halten hört, merkt nichts', () => {
+    oeffne([VORSCHAU, WISCHEN]);
+    const knopf = screen.getByRole('button', { name: 'Neue Rezepte' });
+    const gedrueckt = jest.fn();
+    ['touchstart', 'touchend', 'pointerdown', 'mousedown', 'keydown', 'contextmenu'].forEach((art) => knopf.addEventListener(art, gedrueckt));
+
+    // Nicht verworfen (dispatchEvent meldet true): Der Browser macht aus der Berührung noch den Klick, den die Einführung zählt
+    expect(fireEvent.touchStart(knopf, { touches: [{ clientX: 10, clientY: 10 }] })).toBe(true);
+    expect(fireEvent.touchEnd(knopf, { touches: [] })).toBe(true);
+    expect(fireEvent.pointerDown(knopf)).toBe(true);
+    expect(fireEvent.mouseDown(knopf)).toBe(true);
+    expect(fireEvent.keyDown(knopf, { key: 'Enter' })).toBe(true);
+    // Das Menü eines langen Drucks bleibt ganz aus
+    expect(fireEvent.contextMenu(knopf)).toBe(false);
+    expect(gedrueckt).not.toHaveBeenCalled();
+    expect(karte()).toHaveTextContent('Schritt 1 von 2');
+
+    fireEvent.click(knopf);
+    vor(300);
+    expect(geklickt).not.toHaveBeenCalled();
+    expect(karte()).toHaveTextContent('Schritt 2 von 2');
+  });
+});
+
+describe('ein Tipp, der die Stelle selbst wegnimmt: das Kreuz eines Fensters, das sofort schließt', () => {
+  function Fenster() {
+    const [offen, setOffen] = useState(true);
+    if (!offen) return null;
+    return <button id="kreuz" onClick={() => { geklickt('kreuz'); setOffen(false); }}>Fenster schließen</button>;
+  }
+  const KREUZ = { text: 'kochbuchSuche', ziel: () => document.getElementById('kreuz'), ereignis: 'click' };
+
+  function oeffneMitFenster(schritte) {
+    renderWithProviders(
+      <>
+        <Seite />
+        <Fenster />
+        <SeitenEinfuehrung schritte={schritte} onEnde={onEnde} />
+      </>
+    );
+    vor(50);
+  }
+
+  test('zählt, obwohl es die Stelle danach nicht mehr gibt; der Rahmen blendet gleich aus, und es geht ohne Wartezeit weiter', () => {
+    oeffneMitFenster([KREUZ, TIPPEN]);
+    expect(karte()).toHaveTextContent('Schritt 1 von 2');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Fenster schließen' }));
+    expect(geklickt).toHaveBeenCalledWith('kreuz');
+    expect(document.getElementById('kreuz')).toBeNull();
+    vor(50);
+    expect(wurzel()).toHaveAttribute('data-blende', 'zu');
+    expect(karte()).toHaveTextContent('Schritt 1 von 2');
+    vor(250);
+    expect(karte()).toHaveTextContent('Schritt 2 von 2');
+    expect(karte()).toHaveTextContent('Tippe auf „Neue Rezepte“, um das Kochbuch neu zu sortieren.');
+  });
+
+  test('als letzter Schritt ist die Einführung damit zu Ende, und sie gilt als gesehen', () => {
+    oeffneMitFenster([KREUZ]);
+    fireEvent.click(screen.getByRole('button', { name: 'Fenster schließen' }));
+    vor(300);
+    expect(onEnde).toHaveBeenCalledWith('fertig');
+    expect(onEnde).toHaveBeenCalledTimes(1);
+  });
 });
 
 describe('ein Schritt mit Bildschirmfoto: was außerhalb der App folgt (regeln.md R11)', () => {

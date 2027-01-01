@@ -1473,9 +1473,64 @@ describe('App authentication view handling', () => {
 
       fireEvent.click(screen.getByRole('button', { name: 'go-recipes' }));
       expect(await screen.findByTestId('einfuehrung')).toHaveAttribute('data-folge', 'kochbuch');
-      // In einem Rezept ist das Kochbuch nicht zu sehen: Die Einführung wartet, als gesehen gilt sie nicht
+      // In einem Rezept ist das Kochbuch nicht zu sehen: Seine Einführung wartet, als gesehen gilt sie nicht. Dran ist die des Rezepts
       fireEvent.click(screen.getByRole('button', { name: 'open-recipe' }));
       expect(await screen.findByTestId('recipe-detail-view')).toBeInTheDocument();
+      expect(screen.getByTestId('einfuehrung')).toHaveAttribute('data-folge', 'rezeptansicht');
+      expect(mockMerkeEinfuehrungGesehen).not.toHaveBeenCalled();
+
+      fireEvent.click(screen.getByRole('button', { name: 'back-from-recipe' }));
+      expect(await screen.findByTestId('einfuehrung')).toHaveAttribute('data-folge', 'kochbuch');
+    });
+
+    test('die Rezeptansicht hat mehrere Folgen, je geöffnetem Rezept läuft eine; im Kochmodus steht die Ansicht nicht da', async () => {
+      mockWeitereFolgen = { rezeptansicht: ['rezeptansicht-danach'] };
+      const rezept = () => mockRecipeDetailProps.mock.lastCall[0];
+      const kochmodus = (an) => act(() => rezept().onHeaderVisibilityChange(!an));
+      await starte({ profil: { einfuehrungenGesehen: ['kochbuch'] } });
+      fireEvent.click(screen.getByRole('button', { name: 'open-recipe' }));
+      expect(await screen.findByTestId('einfuehrung')).toHaveAttribute('data-folge', 'rezeptansicht');
+
+      // Im Kochmodus blendet die Rezeptansicht die Kopfzeile der App aus: Daran erkennt die App ihn
+      kochmodus(true);
+      expect(screen.queryByTestId('einfuehrung')).not.toBeInTheDocument();
+      kochmodus(false);
+      expect(screen.getByTestId('einfuehrung')).toHaveAttribute('data-folge', 'rezeptansicht');
+
+      fireEvent.click(screen.getByRole('button', { name: 'einfuehrung-fertig' }));
+      expect(mockMerkeEinfuehrungGesehen).toHaveBeenLastCalledWith('user-einfuehrung', ['rezeptansicht']);
+      // Am selben Rezept folgt keine weitere, auch nicht nach dem Kochmodus, in den die erste führt
+      expect(screen.queryByTestId('einfuehrung')).not.toBeInTheDocument();
+      kochmodus(true);
+      kochmodus(false);
+      expect(screen.queryByTestId('einfuehrung')).not.toBeInTheDocument();
+
+      // Das nächste geöffnete Rezept
+      fireEvent.click(screen.getByRole('button', { name: 'back-from-recipe' }));
+      fireEvent.click(await screen.findByRole('button', { name: 'open-recipe' }));
+      expect(await screen.findByTestId('einfuehrung')).toHaveAttribute('data-folge', 'rezeptansicht-danach');
+      fireEvent.click(screen.getByRole('button', { name: 'einfuehrung-fertig' }));
+      expect(mockMerkeEinfuehrungGesehen).toHaveBeenLastCalledWith('user-einfuehrung', ['rezeptansicht-danach']);
+      expect(screen.queryByTestId('einfuehrung')).not.toBeInTheDocument();
+    });
+
+    test('aus dem Ablauf eines Menüs geöffnet, bekommt das Rezept keine: Dort geht es um den Plan des Abends', async () => {
+      mockSubscribeToMenus.mockImplementation((_uid, _admin, melde) => {
+        melde([{ id: 'menu-1', title: 'Menu 1' }]);
+        return () => {};
+      });
+      await starte({ startseite: true, profil: { einfuehrungenGesehen: ['kueche'] } });
+      fireEvent.click(within(screen.getByRole('navigation', { name: 'Hauptnavigation' })).getByRole('button', { name: 'Festtafel' }));
+      // Der Baustein ist geladen: Fehlt die Einführung gleich, dann nicht, weil er noch unterwegs wäre
+      expect(await screen.findByTestId('einfuehrung')).toHaveAttribute('data-folge', 'festtafel');
+      fireEvent.click(await screen.findByRole('button', { name: 'open-menu' }));
+      expect(await screen.findByTestId('menu-detail-view')).toBeInTheDocument();
+
+      await act(async () => {
+        mockMenuDetailProps.mock.lastCall[0].onKochmodus({ rezept: { id: 'recipe-1', title: 'Recipe 1' }, stepIndex: 0, portionen: 4, stand: {} });
+      });
+      expect(await screen.findByTestId('recipe-detail-view')).toBeInTheDocument();
+      expect(mockRecipeDetailProps.mock.lastCall[0].ausAblauf).toBe(true);
       expect(screen.queryByTestId('einfuehrung')).not.toBeInTheDocument();
       expect(mockMerkeEinfuehrungGesehen).not.toHaveBeenCalled();
     });
