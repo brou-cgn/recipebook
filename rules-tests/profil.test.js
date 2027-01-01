@@ -29,7 +29,6 @@ const SCHREIBWEGE = {
   'Einführung gesehen (merkeEinfuehrungGesehen)': { einfuehrungenGesehen: arrayUnion('kochbuch') },
   'Einführungen übersprungen, mehrere Folgen auf einmal (merkeEinfuehrungGesehen)': { einfuehrungenGesehen: arrayUnion('kochbuch', 'kochbuch-neu') },
   'Einführungen wieder zeigen (vergissEinfuehrungen)': { einfuehrungenGesehen: [] },
-  'Einführungen immer zeigen, zum Testen (setEinfuehrungenImmerZeigen)': { einfuehrungenImmerZeigen: true },
 };
 
 // Schreiben nur Admins oder Cloud Functions
@@ -86,14 +85,6 @@ test('eigenes Profil: gesehene Einführungen sind eine kurze Liste, nichts ander
     await assertFails(mitglied('reader').doc('users/reader').update({ einfuehrungenGesehen: wert }));
   }
   await assertSucceeds(mitglied('reader').doc('users/reader').update({ einfuehrungenGesehen: lang.slice(0, 50) }));
-});
-
-test('eigenes Profil: „Einführungen immer zeigen“ ist ein Ja oder Nein, nichts anderes', async () => {
-  for (const wert of ['ja', 1, ['kochbuch'], { an: true }, null]) {
-    await assertFails(mitglied('reader').doc('users/reader').update({ einfuehrungenImmerZeigen: wert }));
-  }
-  await assertSucceeds(mitglied('reader').doc('users/reader').update({ einfuehrungenImmerZeigen: true }));
-  await assertSucceeds(mitglied('reader').doc('users/reader').update({ einfuehrungenImmerZeigen: false }));
 });
 
 test('eigenes Profil: die Adresse ist nur die der Anmeldung', async () => {

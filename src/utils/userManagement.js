@@ -1146,8 +1146,8 @@ export const merkeEinfuehrungGesehen = async (userId, folgen) => {
 };
 
 /**
- * Vergisst, welche Einführungen jemand gesehen hat: Jede erscheint beim nächsten Öffnen ihrer Seite wieder (zum Testen,
- * Einstellungen › Allgemein).
+ * Vergisst, welche Einführungen jemand gesehen hat: Jede erscheint beim nächsten Öffnen ihrer Seite wieder, einmal. Zum Testen:
+ * „Intro erneut anzeigen“ in den persönlichen Daten und „Einführungen für mich wieder zeigen“ in Einstellungen › Allgemein.
  *
  * @param {string} userId
  * @returns {Promise<void>}
@@ -1161,30 +1161,12 @@ export const vergissEinfuehrungen = async (userId) => {
 };
 
 /**
- * Wer die Einführungen für sich auf „immer zeigen“ stellen darf, und bei wem der Schalter wirkt: Admins und Moderatoren
- * (.claude/skills/onboarding-videos/regeln.md, R9). Beides hängt an derselben Frage: Wer die Rolle wechselt, sieht den Schalter nicht
- * mehr und könnte ihn nicht mehr ausschalten.
+ * Wer in den persönlichen Daten „Intro erneut anzeigen“ hat: Admins und Moderatoren (.claude/skills/onboarding-videos/regeln.md, R9).
  *
  * @param {object} user
  * @returns {boolean}
  */
 export const darfEinfuehrungenTesten = (user) => hasPermission(user, ROLES.MODERATOR);
-
-/**
- * Schalter „Einführungen immer zeigen“ aus den persönlichen Daten (`users/{uid}.einfuehrungenImmerZeigen`): zum Testen. Solange er an
- * ist, gilt für das Konto keine Einführung als gesehen (app/useSeitenEinfuehrung.js).
- *
- * @param {string} userId
- * @param {boolean} an
- * @returns {Promise<void>}
- */
-export const setEinfuehrungenImmerZeigen = async (userId, an) => {
-  if (!userId) return;
-  await updateDoc(doc(db, 'users', userId), { einfuehrungenImmerZeigen: !!an });
-  if (currentUserCache && currentUserCache.id === userId) {
-    currentUserCache = { ...currentUserCache, einfuehrungenImmerZeigen: !!an };
-  }
-};
 
 /**
  * Default role permissions for settingsAccess, fotoscan, webimport, appCalls, appCallsMenu, recipeImport, deleteRating, sortCarousel, editLists, tagesmenuTestmode, themeToggle, printRecipe, recipeIndex, startseite, kuecheFab, onboardingTestmode, addTutorial, editTutorial, fuerDichEntdeckt, eventplanung, versionDictation, parallelKochen, weinprofilEinblick and sprachwahl features.

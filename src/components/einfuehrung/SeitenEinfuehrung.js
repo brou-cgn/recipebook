@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import './SeitenEinfuehrung.css';
 import Button from '../Button';
@@ -15,8 +15,9 @@ const RAND = 8;
 const NACHKLANG_MS = 450;
 // So lange wartet ein Schritt auf seine Stelle (ein Fenster geht erst auf, eine Liste lädt noch), dann lässt die Einführung ihn aus
 const GEDULD_MS = 2500;
-// So lange wandert der Rahmen von einer Stelle zur nächsten
-const WANDERN_MS = 240;
+// So lange blendet eine erledigte Stelle aus, bevor es weitergeht: die letzten Augenblicke des Nachklangs. Die Einführung dauert
+// dadurch nicht länger. Wie die nächste Stelle einblendet, steht in SeitenEinfuehrung.css (regeln.md R10)
+const AUSBLENDEN_MS = 200;
 // So oft sieht die Einführung nach, ob ein Fenster offen ist, das nicht zu ihr gehört
 const FENSTER_ALLE_MS = 150;
 const KARTE_ABSTAND = 16;
@@ -61,13 +62,6 @@ function rundungVon(ziel, rund, rand) {
   return eigene + rand;
 }
 
-const mische = (von, nach, anteil) => ({
-  x: von.x + (nach.x - von.x) * anteil,
-  y: von.y + (nach.y - von.y) * anteil,
-  w: von.w + (nach.w - von.w) * anteil,
-  h: von.h + (nach.h - von.h) * anteil,
-});
-
 /** Liegt die Stelle nicht ganz im Bild, holt die Seite sie dorthin. Was in einer festen Leiste steht, bewegt die Seite nicht. */
 function holeInsBild(ziel) {
   if (window.getComputedStyle(ziel).position === 'fixed') return;
@@ -98,6 +92,10 @@ function gehtEtwasVor(schritt, ziel) {
  *
  * Die Handgriffe sind echt: Die Seite sortiert, filtert und speichert wie sonst auch. Die Einführung sieht ihr nur zu und erkennt an der
  * Seite selbst, dass ein Schritt erledigt ist. Deshalb braucht sie keine eigenen Knöpfe und kein eigenes Wissen über die Daten.
+ *
+ * Von einem Schritt zum nächsten blendet sie über (`data-blende`): Die erledigte Stelle schließt sich, Rahmen und Karte blenden aus,
+ * und an der nächsten Stelle blendet alles wieder ein. Der abgedunkelte Grund bleibt dabei stehen. Wer am Gerät weniger Bewegung
+ * eingestellt hat, bekommt den Wechsel ohne Blende.
  *
  * Ein Schritt (`schritte`, je Seite in einer eigenen Datei, z. B. kochbuch.js):
  * - `text`: Schlüssel in i18n/texte/einfuehrung.js; `{name}` ist die Beschriftung der Stelle (oder `name(ziel)`). Steht für den
@@ -135,7 +133,12 @@ export default function SeitenEinfuehrung({ schritte: anfangs, eigeneTexte, onEn
   const [name, setName] = useState('');
   const wurzelRef = useRef(null);
   // Was der Takt unten wissen muss, ohne dass React neu zeichnet
-  const lauf = useRef({ index: 0, ziel: null, bedienbar: null, markiert: false, geste: 'tippen', rechteck: null });
+  const lauf = useRef({ index: 0, name: '', ziel: null, bedienbar: null, markiert: false, geste: 'tippen' });
+  // Was die Karte gerade zeigt: Die nächste Stelle blendet erst ein, wenn ihr Satz dasteht
+  const gezeichnet = useRef({ index: -1, name: '' });
+  useLayoutEffect(() => {
+    gezeichnet.current = { index, name };
+  });
   const endeRef = useRef(null);
   const beendet = useRef(false);
 
@@ -162,9 +165,8 @@ export default function SeitenEinfuehrung({ schritte: anfangs, eigeneTexte, onEn
     let fertigAm = 0;
     let geprueftAm = -Infinity;
     let tritt = false;
-    let von = null;
-    let wandertAb = 0;
     let rundung = 0;
+    let offen = wurzel.dataset.blende !== 'zu';
     let ereignisKam = false;
     let lauscht = null;
     let gezeigt = false;
@@ -178,6 +180,12 @@ export default function SeitenEinfuehrung({ schritte: anfangs, eigeneTexte, onEn
     const hoereAuf = () => {
       if (lauscht) window.removeEventListener(lauscht.art, lauscht.merke, true);
       lauscht = null;
+    };
+
+    // Zu: Die Stelle ist geschlossen, Rahmen und Karte sind ausgeblendet. Den Übergang zeichnet SeitenEinfuehrung.css
+    const blende = (auf) => {
+      offen = auf;
+      wurzel.dataset.blende = auf ? 'auf' : 'zu';
     };
 
     const gehe = (zu, jetzt) => {
@@ -196,7 +204,7 @@ export default function SeitenEinfuehrung({ schritte: anfangs, eigeneTexte, onEn
       setIndex(zu);
     };
 
-    const nimm = (ziel, schritt, jetzt) => {
+    const nimm = (ziel, schritt) => {
       l.ziel = ziel;
       l.geste = schritt.geste || 'tippen';
       l.bedienbar = schritt.bedienbar ? schritt.bedienbar(ziel) : ziel;
@@ -217,28 +225,20 @@ export default function SeitenEinfuehrung({ schritte: anfangs, eigeneTexte, onEn
         window.addEventListener(schritt.ereignis, merke, true);
       }
       rundung = rundungVon(ziel, schritt.rund, schritt.rand ?? RAND);
-      von = wurzel.dataset.stelle === 'ja' && l.rechteck && !wenigerBewegung() ? l.rechteck : null;
-      wandertAb = jetzt;
       holeInsBild(ziel);
-      setName(schritt.name ? schritt.name(ziel) : ziel.textContent.trim());
+      l.name = schritt.name ? schritt.name(ziel) : ziel.textContent.trim();
+      setName(l.name);
       gezeigt = true;
       setSichtbar(true);
     };
 
-    const verfolge = (schritt, jetzt) => {
+    const verfolge = (schritt) => {
       const stelle = rechteckUm(l.ziel, schritt.rand ?? RAND, schritt.bis?.(l.ziel));
-      let r = stelle;
-      if (von) {
-        const anteil = (jetzt - wandertAb) / WANDERN_MS;
-        if (anteil < 1) r = mische(von, stelle, 1 - (1 - anteil) ** 3);
-        else von = null;
-      }
-      l.rechteck = r;
-      wurzel.style.setProperty('--x', `${r.x}px`);
-      wurzel.style.setProperty('--y', `${r.y}px`);
-      wurzel.style.setProperty('--w', `${r.w}px`);
-      wurzel.style.setProperty('--h', `${r.h}px`);
-      wurzel.style.setProperty('--r', `${Math.min(rundung, r.w / 2, r.h / 2)}px`);
+      wurzel.style.setProperty('--x', `${stelle.x}px`);
+      wurzel.style.setProperty('--y', `${stelle.y}px`);
+      wurzel.style.setProperty('--w', `${stelle.w}px`);
+      wurzel.style.setProperty('--h', `${stelle.h}px`);
+      wurzel.style.setProperty('--r', `${Math.min(rundung, stelle.w / 2, stelle.h / 2)}px`);
       wurzel.dataset.stelle = 'ja';
       // Die Karte steht dort, wo Platz ist; die Bildschirmtastatur zählt nicht zum Platz
       const sicht = window.visualViewport;
@@ -254,20 +254,33 @@ export default function SeitenEinfuehrung({ schritte: anfangs, eigeneTexte, onEn
       wurzel.style.setProperty('--karte-h', `${karteHoehe}px`);
     };
 
+    // Die Stelle steht da. War sie ausgeblendet, blendet sie ein, sobald die Karte den Satz des Schritts zeigt
+    const zeige = (schritt) => {
+      verfolge(schritt);
+      if (!offen && gezeichnet.current.index === l.index && gezeichnet.current.name === l.name) blende(true);
+    };
+
     const zeichne = (jetzt) => {
       const schritt = schritte[l.index];
       if (seit === null) seit = jetzt;
 
       if (fertigAm) {
-        if (jetzt - fertigAm >= NACHKLANG_MS) gehe(l.index + 1, jetzt);
-        else if (l.ziel?.isConnected) verfolge(schritt, jetzt);
+        if (jetzt - fertigAm >= NACHKLANG_MS) {
+          gehe(l.index + 1, jetzt);
+          return;
+        }
+        if (l.ziel?.isConnected) verfolge(schritt);
+        // Die letzten Augenblicke blendet die Stelle aus. Nach dem letzten Schritt folgt nichts, wohin es überblendet
+        if (offen && jetzt - fertigAm >= NACHKLANG_MS - AUSBLENDEN_MS && l.index + 1 < schritte.length && !wenigerBewegung()) {
+          blende(false);
+        }
         return;
       }
 
       // Zuerst, ob der Schritt getan ist: Öffnet der Handgriff selbst ein Fenster (der Such-Knopf die Suche), zählt er, bevor das
       // Fenster unten als fremd gilt. Sonst träte die Einführung zurück und wartete verdeckt hinter der offenen Suche.
       if (!tritt && l.ziel?.isConnected && (ereignisKam || schritt.erledigt?.(l.ziel))) {
-        verfolge(schritt, jetzt);
+        zeige(schritt);
         fertigAm = jetzt;
         // Bis es weitergeht, lässt sich nichts bedienen, auch die erledigte Stelle nicht
         loese();
@@ -295,13 +308,15 @@ export default function SeitenEinfuehrung({ schritte: anfangs, eigeneTexte, onEn
         const ziel = schritt.ziel();
         if (!ziel) {
           wurzel.dataset.stelle = 'nein';
+          // Verschwindet eine Stelle mitten im Schritt, blendet sie beim Wiederkommen ein wie die eines neuen Schritts
+          if (offen && gezeigt && !wenigerBewegung()) blende(false);
           if (jetzt - seit >= (schritt.geduld ?? GEDULD_MS)) gehe(l.index + 1, jetzt);
           return;
         }
-        nimm(ziel, schritt, jetzt);
+        nimm(ziel, schritt);
       }
 
-      verfolge(schritt, jetzt);
+      zeige(schritt);
     };
 
     const takt = (jetzt) => {
@@ -347,6 +362,7 @@ export default function SeitenEinfuehrung({ schritte: anfangs, eigeneTexte, onEn
       data-einfuehrung-laeuft={zeigt ? '' : undefined}
       data-geste={schritt.geste || 'tippen'}
       data-richtung={schritt.richtung}
+      style={{ '--ausblenden': `${AUSBLENDEN_MS}ms` }}
       hidden={!zeigt}
     >
       <div className="seiten-einfuehrung__unscharf seiten-einfuehrung__unscharf--oben" />
@@ -354,7 +370,10 @@ export default function SeitenEinfuehrung({ schritte: anfangs, eigeneTexte, onEn
       <div className="seiten-einfuehrung__unscharf seiten-einfuehrung__unscharf--rechts" />
       <div className="seiten-einfuehrung__unscharf seiten-einfuehrung__unscharf--unten" />
       <div className="seiten-einfuehrung__stelle" data-testid="einfuehrung-stelle">
-        <span className="seiten-einfuehrung__finger" aria-hidden="true" />
+        <span className="seiten-einfuehrung__blende" />
+        <span className="seiten-einfuehrung__rahmen">
+          <span className="seiten-einfuehrung__finger" aria-hidden="true" />
+        </span>
       </div>
       <div ref={karteRef} className="seiten-einfuehrung__karte" role="dialog" aria-label={t('name')} tabIndex={-1}>
         <p className="seiten-einfuehrung__fortschritt">{t('fortschritt', { schritt: zahl(index + 1), gesamt: zahl(schritte.length) })}</p>

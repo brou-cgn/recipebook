@@ -509,9 +509,12 @@ async function oeffneAppNeu(page) {
   await page.locator('.hamburger-btn').waitFor({ timeout: 30000 });
   await pause(page, 1200);
 }
-/** Wartet, bis der Rahmen der Einführung bei der Stelle des Schritts angekommen ist */
+/** Wartet, bis die Einführung die Stelle des Schritts zeigt und fertig eingeblendet hat */
 async function warteAufSchritt(page, nummer, gesamt) {
-  await page.locator('.seiten-einfuehrung[data-stelle="ja"] .seiten-einfuehrung__fortschritt', { hasText: `Schritt ${nummer} von ${gesamt}` }).waitFor();
+  await page.locator(
+    '.seiten-einfuehrung[data-stelle="ja"]:not([data-blende="zu"]) .seiten-einfuehrung__fortschritt',
+    { hasText: `Schritt ${nummer} von ${gesamt}` }
+  ).waitFor();
   await pause(page, 500);
 }
 /** Ein Wisch mit dem Finger über die hervorgehobene Stelle, von ihrer Mitte aus */

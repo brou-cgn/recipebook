@@ -8,8 +8,10 @@ Seiten der unteren Leiste sind gebaut (Küche, Kochbuch, Festtafel, Kochatelier,
 den Einstellungen einrichtbar, R6. Genannt hat der Eigentümer nur die Schritte des Kochbuchs; die übrigen sind
 Vorschläge, die er im Testmodus abnimmt, Abschnitt „Einführung in der App“ und Frage 13. Die frühere Einführung
 des Kochateliers ist seit dem 01.01.2027 entfernt, R7. Seit demselben Tag kann eine Seite mehrere Folgen haben:
-Eine neue Funktion bekommt eine eigene, und wer die Seite kennt, sieht nur sie, R8. Zum Testen haben Admins und
-Moderatoren seit demselben Tag in den persönlichen Daten den Schalter „Einführungen immer zeigen“, R9. Daneben stehen
+Eine neue Funktion bekommt eine eigene, und wer die Seite kennt, sieht nur sie, R8. Zum Testen setzen Admins und
+Moderatoren in den persönlichen Daten mit „Intro erneut anzeigen“ zurück, was ihr Konto gesehen hat, R9; der Schalter
+„Einführungen immer zeigen“ vom selben Tag ist wieder entfernt. Von einem Schritt zum nächsten blendet eine
+Einführung weich über, R10. Daneben stehen
 Technik und Skill für aufgenommene Filme, es gibt zwei, Kochbuch und Kochmodus, beide nicht abgenommen; ob sie
 weiterlaufen, ist offen, Frage 9).
 
@@ -46,7 +48,8 @@ Technik, Aufbau eines Drehbuchs und Fallen: `docs/setup/videos.md`.
 | Die nächsten Seiten (31.12.2026, Eigentümer) | „Mache danach mit der Startseite weiter, dann das Atelier, dann die Festtafel, dann die Chefkochseite, jeweils einzelne Videos“. Gelesen: Nach dem Kochbuch bekommen die Küche (Startseite), das Kochatelier, die Festtafel und „Chefkoch & mehr“ je eine eigene Einführung in der App (R5; „Video“ nennt er sie weiterhin), gebaut in dieser Reihenfolge. Welche Handgriffe jede zeigt, hat er nicht gesagt: Vorschlag von Claude (Abschnitt „Einführung in der App“). Damit ist offene Frage 2 für diese fünf Seiten beantwortet. |
 | Frühere Einführung des Ateliers entfernen (01.01.2027, Eigentümer) | „Das alte Onboardingvideo für das Atelier soll entfernt werden.“ Gelesen: die ganze frühere Folge hinter dem Testmodus (Hinweis an der Leiste, Seite der Speisekategorien, Swipe-Training, „Nach dem Kochen“), nicht nur ihr erstes Bild. Das Atelier hat nur noch die Einführung nach R5. `regeln.md`, R7. |
 | Neue Funktion: eigene Folge (01.01.2027, Eigentümer) | „Folgendes Szenario: ich führe ein neues Feature ein und möchte dazu ein Onboarding-Video bereitstellen. Dann sollen Anwender, die die restlichen Onboarding-Sequenz bereits gesehen haben, nur die neue Sequenz angezeigt bekommen. Anwender die noch kein Onboarding-Video gezeigt bekommen haben, sollen beide Sequenzen nacheinander angezeigt bekommen“. Gelesen: je Seite mehrere Folgen, „gesehen“ je Folge. `regeln.md`, R8; gebaut am 01.01.2027 (Abschnitt „Einführung in der App“, „Folgen je Seite“). |
-| Zum Testen: nie als gesehen werten (01.01.2027, Eigentümer) | „Um die Onboarding Videos besser testen zu können benötige ich am Anwender eine Einstellung, die bewirkt, dass die Videos nie als bereits gesehen gewertet werden. Diese Einstellung kann für Moderatoren und Admins gerne in den persönlichen Einstellungen erfolgen“. Gelesen: ein Schalter am eigenen Konto in den persönlichen Daten, den nur Admins und Moderatoren sehen und der nur bei ihnen wirkt; solange er an ist, erscheint jede Einführung bei jedem Öffnen ihrer Seite wieder, und am Profil wird nichts gemerkt. `regeln.md`, R9. |
+| Zum Testen: „Intro erneut anzeigen“ (01.01.2027, Eigentümer) | „Korrektur: das Boolean "Einführungen immer zeigen" soll entfernt werden. Dafür soll ein Button "Intro erneut anzeigen" alle gesehen Flags an den einzelnen Videos zurücksetzen, so dass beim nächsten Öffnen einer Page die Videos wieder alle angezeigt werden.“ Das ändert seinen Wunsch vom Morgen desselben Tages („Um die Onboarding Videos besser testen zu können benötige ich am Anwender eine Einstellung, die bewirkt, dass die Videos nie als bereits gesehen gewertet werden. Diese Einstellung kann für Moderatoren und Admins gerne in den persönlichen Einstellungen erfolgen“), aus dem der Schalter „Einführungen immer zeigen“ geworden war (PR #4099). Gelesen: Der Knopf steht, wo der Schalter stand, für Admins und Moderatoren, und leert die Liste der gesehenen Folgen am eigenen Profil; jede Einführung erscheint danach einmal wieder. `regeln.md`, R9. |
+| Weicher Übergang zwischen den Schritten (01.01.2027, Eigentümer) | „Der Übergang zwischen den einzelnen Schritten eines Videos ist zu hart, hier soll leicht gefadet werden“. Gelesen: Die erledigte Stelle schließt sich, Rahmen und Satz blenden aus und an der nächsten Stelle wieder ein; der abgedunkelte Grund bleibt dabei stehen, und die Einführung wird nicht langsamer. `regeln.md`, R10. |
 | PRs betreuen und mergen (31.12.2026, Eigentümer) | „Schaue auch immer nach den PRs und merge sie“. Gelesen: Den PR aus dieser Arbeit verfolgt Claude selbst, behebt eine rote CI und mergt bei grüner. Steht im Skill unter „Abschluss der Arbeit“. Ob Claude ohne Auftrag einen neuen PR öffnen darf, hat er damit nicht gesagt. |
 | Kein Ton, echte Icons und Logos (31.12.2026, Eigentümer in einer anderen Sitzung; `AGENTS.md`, PR #4095) | Die Regeln kamen nach `main`, während hier noch mit Sprecherstimme und einem gezeichneten Teilen-Symbol aufgenommen wurde. Umgesetzt am selben Tag: Stimme samt Code entfernt, Takt nach der Lesezeit der Texte, der Lauf lädt den Bestand des echten Projekts und legt ihn in die Emulatoren. Sein Wortlaut, wie die andere Sitzung ihn übermittelt hat, und die Deutung stehen in `regeln.md`. |
 | Skill erprobt (31.12.2026, Claude) | Drei frische Agenten bekamen je einen erfundenen Wunsch (Tempo und Fingerpunkt; fehlende Szene und verdeckter Inhalt; Umkehr von R2). Alle trugen Wortlaut und Deutung getrennt ein, änderten die Regel an Ort und Stelle, versteckten nichts und sagten, was sie nicht prüfen konnten. Alle brauchten aber 33 bis 50 Minuten und bauten mehr als verlangt. Daraufhin ergänzt: im Skill die Tabelle „Wo was liegt“, „Klein halten“ und der Fall ohne Aufnahme; in den Skripten `finger.png`, die Zeiten je Szene, `--nur-schnitt` und die Prüfung eines Knopfs ohne Text. Die erfundenen Wünsche selbst sind verworfen und stehen nirgends. Nach der Ergänzung nicht erneut erprobt. |
@@ -59,10 +62,9 @@ Alles, was Claude sonst gewählt hat (Format, Texte, Tempo, Demo-Daten), steht i
 Seit R5 ist das Onboarding eine geführte Einführung je Seite, in der App selbst (der Eigentümer nennt auch sie
 „Video“). Zu sehen ist sie nur, solange der Onboarding-Testmodus an ist (Einstellungen › Allgemein) und die Rolle
 die Berechtigung „Onboarding-Testmodus“ hat (Benutzerverwaltung, Funktionen nach Berechtigung; Admins haben sie
-ohne Eintrag), und nur am Handy. Jedes Mitglied sieht jede Folge einer Einführung einmal (R8); „Einführungen für
-mich wieder zeigen“ (Einstellungen › Allgemein) setzt das für das eigene Konto zurück. Zum Testen stellen Admins und
-Moderatoren in ihren persönlichen Daten „Einführungen immer zeigen“ an (R9): Dann gilt für ihr Konto nichts als
-gesehen.
+ohne Eintrag), und nur am Handy. Jedes Mitglied sieht jede Folge einer Einführung einmal (R8). Zum Testen setzen
+Admins und Moderatoren das für ihr eigenes Konto zurück: mit „Intro erneut anzeigen“ in den persönlichen Daten (R9).
+Admins haben denselben Knopf auch als „Einführungen für mich wieder zeigen“ in Einstellungen › Allgemein.
 
 **Code:** `src/components/einfuehrung/`: `SeitenEinfuehrung.js` führt durch die Schritte und zeichnet die
 Hervorhebung, `sperre.js` sperrt den Rest der Seite, je Seite eine Datei mit ihren Schritten, `seiten.js` zählt die
@@ -123,34 +125,57 @@ die Seite frei, und nach dem Neuladen kommt keine wieder. Automatisch: `src/app/
 in `src/components/einfuehrung/` (`Einfuehrung`, `seiten`, `folgen`), `src/App.auth.test.js`,
 `src/components/einstellungen/EinfuehrungTexte.test.js` und der Regel-Test des Profils. Nicht geprüft: am iPhone.
 
-**Zum Testen immer zeigen (R9, gebaut am 01.01.2027):** In den persönlichen Daten (Abschnitt „Einstellungen“) haben
-Admins und Moderatoren den Schalter „Einführungen immer zeigen“. Er speichert sofort am eigenen Profil
-(`einfuehrungenImmerZeigen`, Positivliste des eigenen Profils in `firestore.rules`) und gilt damit auf jedem Gerät.
-Solange er an ist, wertet `src/app/useSeitenEinfuehrung.js` nicht, was am Profil als gesehen steht, und merkt nichts
-dazu: Es zählt nur, was seit dem Öffnen der Seite schon lief. Eine Einführung beginnt deshalb nach ihrem Ende oder
-nach „Überspringen“ nicht gleich wieder, aber bei jedem erneuten Öffnen ihrer Seite, auch nach dem Schließen eines
-Rezepts oder der persönlichen Daten. Hat eine Seite mehrere Folgen (R8), laufen erst alle, dann beginnt es von vorn.
-Der Schalter ersetzt keine der drei Bedingungen aus R5: Testmodus, Berechtigung der Rolle und Handy. Bei anderen
-Rollen steht er nicht da und wirkt nicht, auch wenn das Feld am Profil noch gesetzt ist (`darfEinfuehrungenTesten`
-in `src/utils/userManagement.js`). Ist er aus, gilt wieder, was vorher gemerkt war. Einstellungen › Allgemein weist
-im Abschnitt „Onboarding“ auf ihn hin.
+**Zum Testen zurücksetzen (R9, gebaut am 01.01.2027, am selben Tag vom Schalter zum Knopf geändert):** In den
+persönlichen Daten (Abschnitt „Einstellungen“) haben Admins und Moderatoren den Knopf „Intro erneut anzeigen“
+(`darfEinfuehrungenTesten` in `src/utils/userManagement.js`). Er leert am eigenen Profil die Liste der gesehenen
+Folgen (`vergissEinfuehrungen`, Feld `einfuehrungenGesehen`) und sagt es der laufenden App sofort: Jede Einführung
+erscheint beim nächsten Öffnen ihrer Seite wieder, einmal, und gilt danach wieder als gesehen. Die Bestätigung steht
+unter dem Knopf auf der Seite, nicht in der Meldungsleiste der App: Die läge sonst über der Einführung, die nach
+„Zurück“ gleich beginnt. Der Knopf ersetzt keine der drei Bedingungen aus R5: Testmodus, Berechtigung der Rolle und
+Handy. „Einführungen für mich wieder zeigen“ in Einstellungen › Allgemein (nur Admins) tut dasselbe und ist
+geblieben.
 
-Was daraus folgt: Moderatoren haben die Berechtigung „Onboarding-Testmodus“ in der Vorgabe nicht; ohne sie sehen sie
-den Schalter, aber keine Einführung. Mit dem Schalter verhält sich das Konto bei jedem Öffnen einer Seite wie ein
-neues Mitglied: Ob jemand, der die Seite kennt, nur die neue Folge sieht (R8), lässt sich nur ohne ihn prüfen. Und
-er stört im Alltag: Auch die Startseite zeigt ihre Einführung dann bei jedem Öffnen, und von „Chefkoch & mehr“ führt
-ihr letzter Schritt jedes Mal in die persönlichen Daten.
+Der Schalter „Einführungen immer zeigen“ vom Morgen desselben Tages (PR #4099, v2.229.0) ist entfernt, samt dem Feld
+`einfuehrungenImmerZeigen` in der Positivliste des eigenen Profils (`firestore.rules`) und in
+`src/app/useSeitenEinfuehrung.js`. Wo das Feld an einem Profil noch steht, bleibt es stehen und wirkt nicht.
 
-**Geprüft am Schalter** (01.01.2027, Chromium im Handyformat mit Berührung, gegen die Emulatoren): Als Admin, dem
-alle fünf Einführungen am Profil als gesehen stehen: Schalter an und zurück auf „Chefkoch & mehr“, ihre Einführung
-beginnt; nach „Überspringen“ bleibt die Seite frei. Im Kochbuch beginnt die Einführung, nach „Überspringen“ kommt
-auch drei Sekunden später keine; ein Rezept öffnen und schließen, sie beginnt wieder; zur Festtafel und zurück,
-wieder. Am Profil steht danach dieselbe Liste wie vorher. Schalter aus: keine Einführung mehr. Als Moderator mit der
-Berechtigung: Der Schalter steht da, speichert (über die Positivliste des Profils, nicht als Admin) und wirkt. Mit
-der Rolle Bearbeiten und noch gesetztem Feld: kein Schalter, keine Einführung. Am Bild: `persoenliche-daten`, hell
-und dunkel, Handy und Rechner; auf Französisch bricht die Beschriftung in zwei Zeilen um. Automatisch:
-`src/app/useSeitenEinfuehrung.test.js`, `src/components/PersonalDataPage.test.js`, `src/utils/userManagement.test.js`
-und der Regel-Test des Profils. Nicht geprüft: am iPhone.
+Was daraus folgt: Moderatoren haben die Berechtigung „Onboarding-Testmodus“ in der Vorgabe nicht; ohne sie setzt der
+Knopf zurück, aber es erscheint keine Einführung. Nach dem Tipp führt „Zurück“ zu „Chefkoch & mehr“ (dort liegen die
+persönlichen Daten), und deren Einführung beginnt sofort. Eine Folge, die seit dem Start der App keine ihrer Stellen
+fand und deshalb ausgesetzt ist, kommt auch nach dem Knopf erst nach dem nächsten Start wieder. Und die App hat
+jetzt zwei Knöpfe für dasselbe (Frage 15).
+
+**Geprüft am Knopf** (01.01.2027, Chromium im Handyformat mit Berührung, gegen die Emulatoren): Als Admin, dem alle
+fünf Einführungen am Profil als gesehen stehen: Küche und Kochbuch zeigen keine. Nach dem Tipp auf „Intro erneut
+anzeigen“ ist die Liste am Profil leer, die Bestätigung steht unter dem Knopf, und er lässt sich wieder bedienen.
+„Zurück“ führt zu „Chefkoch & mehr“, ihre Einführung beginnt, und keine Meldung liegt über ihr. Nach „Überspringen“
+steht `chefkoch` wieder am Profil; im Kochbuch beginnt die Einführung, nach „Überspringen“ steht auch `kochbuch`
+dort; ebenso die Festtafel. Das Kochbuch ein zweites Mal geöffnet: keine Einführung mehr. Als Moderator: Der Knopf
+steht da und leert die Liste (über die Positivliste des Profils, nicht als Admin). Mit der Rolle Bearbeiten: kein
+Knopf. Den früheren Schalter zeigt keine Rolle mehr. Am Bild: `persoenliche-daten`, hell und dunkel, Handy und
+Rechner. Automatisch: `src/components/PersonalDataPage.test.js`, `src/utils/userManagement.test.js`,
+`src/app/useSeitenEinfuehrung.test.js` und der Regel-Test des Profils. Nicht geprüft: am iPhone.
+
+**Weicher Übergang zwischen den Schritten (R10, gebaut am 01.01.2027):** Ist ein Schritt getan, bleibt die Stelle wie
+bisher 0,45 s stehen; in den letzten 0,2 s davon schließt sie sich, und Rahmen und Karte blenden aus. Dann wechseln
+Stelle und Satz, und alles blendet in gut 0,25 s wieder ein. Der Rahmen wandert nicht mehr von Stelle zu Stelle. In
+der Stelle liegt dafür eine Blende, so dunkel und unscharf wie der Rest (`__blende` in `SeitenEinfuehrung.css`); der
+Grund außen herum ändert sich nicht. Wann es zu- und aufgeht, sagt `SeitenEinfuehrung.js` mit `data-blende`: auf
+erst, wenn die Karte den Satz des neuen Schritts zeigt und seine Stelle gefunden ist. Fehlt die nächste Stelle noch
+(ein Fenster geht gerade auf), bleibt es zu, bis sie da ist. Der letzte Schritt schließt nicht: Das Ende einer
+Einführung schneidet wie bisher, ebenso ihr erster Auftritt. Mit „Bewegung reduzieren“ am Gerät gibt es keine Blende.
+
+**Geprüft am Übergang** (01.01.2027, ebenso, hell und dunkel): drei Übergänge des Kochbuchs (Schritt 1 nach 2, 2 nach
+3, 4 nach 5) in Einzelbildern im Abstand von rund 35 ms, dazu je Bild der Zustand der Einführung. Das Ausblenden
+beginnt rund 0,3 s nach dem Handgriff und dauert 0,2 s, beim Wechsel ist die Stelle ganz zu, rund 0,3 s später steht
+der nächste Schritt voll da; nie blendet der Satz des alten Schritts an der neuen Stelle ein. Der Grund abseits der
+Stellen ist über alle Bilder eines Übergangs gleich (fünf Punkte gemessen, Abweichung höchstens 1 von 255), und am
+Rand der geschlossenen Stelle ist kein Saum zu sehen. Die Bilder der Schritte (`kochbuch-einfuehrung-…`,
+`atelier-…`, `kueche-…`, `festtafel-…`, `chefkoch-…`) zeigen Rahmen, Puls, Finger und Karte wie vorher. Automatisch:
+`src/components/einfuehrung/SeitenEinfuehrung.test.js`. Die Einzelbilder machte ein Probe-Bildschirm in
+`scripts/screenshots/capture.js`, der nicht im Repo steht: nach dem Handgriff in einer Schleife fotografieren
+(`scale: 'css'`) und `data-blende` mitschreiben. Nicht geprüft: am iPhone; offen ist dort, ob Safari die unscharfe
+Blende weich ein- und ausblendet oder springen lässt.
 
 | Seite | Schritte | Stand |
 |---|---|---|
@@ -214,14 +239,15 @@ dem Umbau erneut fotografiert: die Seiten oben bildgleich, bei den Einführungen
 Rahmens ab; die gebaute App startet (`scripts/startProbe.js`). Dass der Start damit nur 1,8 kB unter der Grenze
 lag, steht als P88 im Tech-Check. Seit die frühere Einführung des Ateliers entfernt ist (01.01.2027), sind es
 349,6 kB, mit den Folgen je Seite (R8) 349,7 kB und mit dem Test-Schalter (R9) 349,8 kB. Zusammen mit dem Stand von
-`main` vom selben Tag (PR #4098, die App meldet Verstöße gegen die Inhaltsrichtlinie) sind es 349,9 kB, also 2,1 kB
+`main` vom selben Tag (PR #4098, die App meldet Verstöße gegen die Inhaltsrichtlinie) waren es 349,9 kB. Seit der
+Test-Schalter dem Knopf gewichen ist und die Schritte weich überblenden (R9, R10), sind es 349,8 kB, also 2,2 kB
 unter der Grenze. Vergleichbar mit der Grenze ist nur
 ein Build mit den Platzhaltern der CI (`.github/workflows/ci.yml`, Schritt „Build“): Ohne sie fällt er 0,6 kB
 kleiner aus. So kam am 01.01.2027 zuerst die falsche Zahl 349,0 kB in diesen Tracker und in die Nachricht des
 Commits 020d4f98e.
 
-**Nicht geprüft, weil hier kein iPhone läuft:** Safari (der Weichzeichner, die Berührungen, das Wischen im
-Karussell und der Karte des Ateliers), die Bildschirmtastatur im Suchfenster (die Karte soll über der Pille stehen),
+**Nicht geprüft, weil hier kein iPhone läuft:** Safari (der Weichzeichner, die Blende zwischen zwei Schritten, die
+Berührungen, das Wischen im Karussell und der Karte des Ateliers), die Bildschirmtastatur im Suchfenster (die Karte soll über der Pille stehen),
 das Auswahlfenster der Listen, das dem Handy gehört, und der untere Rand auf Geräten mit Balken (der Rahmen um die
 Karte des Ateliers soll über der unteren Leiste enden). Das prüft der Eigentümer im Testmodus.
 
@@ -338,10 +364,13 @@ entdeckt. Hier nicht aufnehmbar: Kurzbefehl einrichten, App auf den Home-Bildsch
 14. **Annahmen zu den Folgen bestätigen** (`regeln.md`, R8, „Deutung“): „Überspringen“ erledigt alles, was auf der
     Seite ansteht; jede Folge zählt ihre Schritte für sich; die nächste beginnt erst, wenn die Seite wieder frei
     dasteht; wer eine Folge kennt, sieht eine spätere Änderung an ihr nicht noch einmal.
-15. **Annahmen zum Test-Schalter bestätigen** (`regeln.md`, R9, „Deutung“): Die Einführung kommt bei jedem Öffnen
-    ihrer Seite wieder (die Alternative wäre einmal je Start der App); der Schalter steht bei Admins und Moderatoren
-    auch dann da, wenn ihrer Rolle die Berechtigung „Onboarding-Testmodus“ fehlt, und wirkt dann nicht; jeder stellt
-    ihn nur für sich selbst.
+15. **Annahmen zum Knopf „Intro erneut anzeigen“ bestätigen** (`regeln.md`, R9, „Deutung“): Er steht nur bei Admins
+    und Moderatoren; die andere Lesart wäre ein Knopf für jedes Mitglied (solange die Einführungen hinter Testmodus
+    und Berechtigung liegen, bewirkte er bei den übrigen nichts). Und: „Einführungen für mich wieder zeigen“ in
+    Einstellungen › Allgemein tut dasselbe und ist geblieben, weil er ihn nicht genannt hat. Soll er weg?
+16. **Übergang abnehmen** (`regeln.md`, R10): am eigenen Handy ansehen, ob die Blende so passt (0,2 s aus, gut
+    0,25 s ein) und ob auch der erste Auftritt und das Ende einer Einführung weich werden sollen; beides schneidet
+    weiterhin.
 
 ## Nebenbefunde
 

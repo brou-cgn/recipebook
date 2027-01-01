@@ -48,7 +48,7 @@
   bottom: 0;
 }
 
-/* Die Stelle: Rahmen mit weichem Schein, außen herum abgedunkelt. Der Schatten folgt der Rundung, die Ecken bleiben sauber. */
+/* Die Stelle: außen herum abgedunkelt. Der Schatten folgt der Rundung, die Ecken bleiben sauber. */
 .seiten-einfuehrung__stelle {
   position: absolute;
   top: var(--y);
@@ -56,11 +56,30 @@
   width: var(--w);
   height: var(--h);
   border-radius: var(--r);
-  box-shadow: 0 0 0 3px var(--color-accent), var(--shadow-einfuehrung-schein), 0 0 0 9999px var(--color-einfuehrung-grund);
+  box-shadow: 0 0 0 9999px var(--color-einfuehrung-grund);
+}
+
+/* Die Blende schließt die Stelle: so dunkel und unscharf wie der Rest. Zu sehen ist sie nur zwischen zwei Schritten (unten). */
+.seiten-einfuehrung__blende {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: var(--color-einfuehrung-grund);
+  -webkit-backdrop-filter: blur(3px);
+  backdrop-filter: blur(3px);
+  opacity: 0;
+}
+
+/* Der Rahmen mit weichem Schein, über der Blende */
+.seiten-einfuehrung__rahmen {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  box-shadow: 0 0 0 3px var(--color-accent), var(--shadow-einfuehrung-schein);
 }
 
 /* „Hier tippen“: Ein zweiter Ring löst sich vom Rahmen */
-.seiten-einfuehrung__stelle::after {
+.seiten-einfuehrung__rahmen::after {
   content: '';
   position: absolute;
   inset: -3px;
@@ -87,7 +106,7 @@
   display: none;
 }
 
-.seiten-einfuehrung[data-geste='wischen'] .seiten-einfuehrung__stelle::after {
+.seiten-einfuehrung[data-geste='wischen'] .seiten-einfuehrung__rahmen::after {
   animation: none;
 }
 
@@ -200,23 +219,55 @@
   background: var(--color-einfuehrung-grund);
 }
 
-.seiten-einfuehrung:not([data-stelle='ja']) .seiten-einfuehrung__unscharf:not(.seiten-einfuehrung__unscharf--oben),
-.seiten-einfuehrung:not([data-stelle='ja']) .seiten-einfuehrung__stelle {
+.seiten-einfuehrung:not([data-stelle='ja']) .seiten-einfuehrung__unscharf:not(.seiten-einfuehrung__unscharf--oben) {
   display: none;
 }
 
+/* Nicht display: none: Kommt die Stelle wieder, blendet sie ein, und das geht nur von etwas aus, das schon da war */
+.seiten-einfuehrung:not([data-stelle='ja']) .seiten-einfuehrung__stelle,
 .seiten-einfuehrung:not([data-stelle='ja']) .seiten-einfuehrung__karte {
   visibility: hidden;
 }
 
+/* Von einem Schritt zum nächsten (regeln.md R10): Die erledigte Stelle schließt sich, Rahmen und Karte blenden aus; an der nächsten
+   Stelle blendet alles wieder ein. Abgedunkelt und unscharf bleibt die Seite dabei durchgehend: Es ändert sich nur, was in der
+   Stelle liegt. Wann es zu- und aufgeht, sagt der Code mit data-blende, --ausblenden ist seine Dauer für das Ausblenden. */
+.seiten-einfuehrung__blende,
+.seiten-einfuehrung__rahmen,
+.seiten-einfuehrung__karte {
+  transition: opacity 260ms ease-out;
+}
+
+.seiten-einfuehrung[data-blende='zu'] .seiten-einfuehrung__blende,
+.seiten-einfuehrung[data-blende='zu'] .seiten-einfuehrung__rahmen,
+.seiten-einfuehrung[data-blende='zu'] .seiten-einfuehrung__karte {
+  transition: opacity var(--ausblenden, 200ms) ease-in;
+}
+
+.seiten-einfuehrung[data-blende='zu'] .seiten-einfuehrung__blende {
+  opacity: 1;
+}
+
+.seiten-einfuehrung[data-blende='zu'] .seiten-einfuehrung__rahmen,
+.seiten-einfuehrung[data-blende='zu'] .seiten-einfuehrung__karte {
+  opacity: 0;
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .seiten-einfuehrung__stelle::after,
+  .seiten-einfuehrung__rahmen::after,
   .seiten-einfuehrung[data-geste='wischen'] .seiten-einfuehrung__finger {
     animation: none;
   }
 
   /* Ohne Bewegung zeigt der Punkt nur, wo der Finger ansetzt; der Satz sagt, wohin es geht */
-  .seiten-einfuehrung__stelle::after {
+  .seiten-einfuehrung__rahmen::after {
     opacity: 0;
+  }
+
+  /* Der Code blendet dann auch nicht: Der nächste Schritt steht ohne Übergang da */
+  .seiten-einfuehrung__blende,
+  .seiten-einfuehrung__rahmen,
+  .seiten-einfuehrung__karte {
+    transition: none;
   }
 }

@@ -4,7 +4,7 @@ import Button from './Button';
 import AuswahlGruppe from './AuswahlGruppe';
 import {
   updateUserProfile, canUseShortcuts, changePassword, saveFcmToken, setBackgroundUpdatesEnabled, setUserSprache,
-  darfEinfuehrungenTesten, setEinfuehrungenImmerZeigen,
+  darfEinfuehrungenTesten, vergissEinfuehrungen,
 } from '../utils/userManagement';
 import { ALARM_SOUNDS, getAlarmSoundPreference, saveAlarmSoundPreference, getDarkModeMode, saveDarkModePreference, applyDarkModePreference } from '../utils/customLists';
 import { wechsleFarbschema } from '../utils/farbwechsel';
@@ -109,10 +109,9 @@ function PersonalDataPage({ currentUser, onBack, onProfileUpdated, privateLists 
   const [backgroundUpdatesEnabled, setBackgroundUpdatesEnabledState] = useState(Boolean(currentUser?.backgroundUpdatesEnabled));
   const [togglingBackgroundUpdates, setTogglingBackgroundUpdates] = useState(false);
   const [backgroundUpdatesMessage, setBackgroundUpdatesMessage] = useState(null);
-  // „Einführungen immer zeigen“: zum Testen, nur für Admins und Moderatoren (.claude/skills/onboarding-videos/regeln.md, R9)
-  const [einfuehrungenImmer, setEinfuehrungenImmer] = useState(Boolean(currentUser?.einfuehrungenImmerZeigen));
-  const [einfuehrungenSpeichert, setEinfuehrungenSpeichert] = useState(false);
-  const [einfuehrungenFehler, setEinfuehrungenFehler] = useState(null);
+  // „Intro erneut anzeigen“: zum Testen, nur für Admins und Moderatoren (.claude/skills/onboarding-videos/regeln.md, R9)
+  const [introSetztZurueck, setIntroSetztZurueck] = useState(false);
+  const [introMeldung, setIntroMeldung] = useState(null);
 
   // Persönlicher Kurzbefehl-Schlüssel (Tech-Check S7): wird nur beim Erzeugen einmal angezeigt
   const [tokenEnabled, setTokenEnabled] = useState(Boolean(currentUser?.shortcutTokenEnabled));
@@ -218,22 +217,21 @@ function PersonalDataPage({ currentUser, onBack, onProfileUpdated, privateLists 
     }
   };
 
-  // Speichert sofort wie die anderen Schalter; scheitert es, bleibt er, wie er war
-  const handleToggleEinfuehrungenImmer = async () => {
-    if (einfuehrungenSpeichert) return;
-    const an = !einfuehrungenImmer;
-    setEinfuehrungenSpeichert(true);
-    setEinfuehrungenFehler(null);
+  // Vergisst für das eigene Konto, welche Einführungen gesehen sind: am Profil und sofort in der App. Jede erscheint dann beim
+  // nächsten Öffnen ihrer Seite wieder, einmal (app/useSeitenEinfuehrung.js). Die Meldung steht auf dieser Seite und nicht in der
+  // Meldungsleiste der App: „Zurück“ führt zu „Chefkoch & mehr“, dort beginnt gleich eine Einführung, und die Leiste läge über ihr.
+  const handleIntroErneut = async () => {
+    setIntroSetztZurueck(true);
+    setIntroMeldung(null);
     try {
-      await setEinfuehrungenImmerZeigen(currentUser.id, an);
-      setEinfuehrungenImmer(an);
-      if (onProfileUpdated) onProfileUpdated({ ...currentUser, einfuehrungenImmerZeigen: an }, SEITE_BLEIBT_OFFEN);
+      await vergissEinfuehrungen(currentUser.id);
+      if (onProfileUpdated) onProfileUpdated({ ...currentUser, einfuehrungenGesehen: [] }, SEITE_BLEIBT_OFFEN);
+      setIntroMeldung({ success: true, text: t('introErneutFertig') });
     } catch (err) {
-      console.warn('Fehler beim Umschalten von „Einführungen immer zeigen“:', err);
-      setEinfuehrungenFehler(t('aenderungNichtGespeichert'));
-    } finally {
-      setEinfuehrungenSpeichert(false);
+      console.warn('Fehler beim Zurücksetzen der Einführungen:', err);
+      setIntroMeldung({ success: false, text: t('aenderungNichtGespeichert') });
     }
+    setIntroSetztZurueck(false);
   };
 
   // Diagnose für den Tipp auf „Rezept bereit zur Prüfung" (Tech-Check M8):
@@ -683,26 +681,20 @@ function PersonalDataPage({ currentUser, onBack, onProfileUpdated, privateLists 
         {aufgeklappt === 'alarm' && <p className="personal-data-password-hint">{t('alarmtonHinweis')}</p>}
         {darfEinfuehrungenTesten(currentUser) && (
           <>
-            <div className="personal-data-gruppe">
-              <button
-                type="button"
-                role="switch"
-                aria-checked={einfuehrungenImmer}
-                aria-describedby={`${idBasis}-einfuehrungen-hinweis`}
-                className="settings-row"
-                onClick={handleToggleEinfuehrungenImmer}
-                disabled={einfuehrungenSpeichert}
-              >
-                <span className="settings-row-label">{t('einfuehrungenImmer')}</span>
-                <span className="settings-row-right">
-                  <span className="personal-data-schalter" aria-hidden="true" />
-                </span>
-              </button>
+            <p id={`${idBasis}-intro-hinweis`} className="personal-data-password-hint">{t('introErneutHinweis')}</p>
+            <div className="personal-data-actions">
+              <Button onClick={handleIntroErneut} loading={introSetztZurueck} aria-describedby={`${idBasis}-intro-hinweis`}>
+                {t('introErneut')}
+              </Button>
             </div>
-            {einfuehrungenFehler && (
-              <p className="pwa-notification-hint pwa-notification-hint--warning" role="alert">{einfuehrungenFehler}</p>
+            {introMeldung && (
+              <div
+                className={`personal-data-message ${introMeldung.success ? 'success' : 'error'}`}
+                role={introMeldung.success ? 'status' : 'alert'}
+              >
+                {introMeldung.text}
+              </div>
             )}
-            <p id={`${idBasis}-einfuehrungen-hinweis`} className="personal-data-password-hint">{t('einfuehrungenImmerHinweis')}</p>
           </>
         )}
       </section>

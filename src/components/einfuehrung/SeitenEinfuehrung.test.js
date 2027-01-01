@@ -209,6 +209,84 @@ test('weiter geht es erst, wenn der Anwender es selbst getan hat, und nach einem
   expect(wurzel()).toHaveAttribute('data-geste', 'wischen');
 });
 
+describe('von einem Schritt zum nächsten blendet sie weich über (regeln.md R10)', () => {
+  const blende = () => wurzel().getAttribute('data-blende');
+  const tippe = () => fireEvent.click(screen.getByRole('button', { name: 'Neue Rezepte' }));
+
+  test('die erledigte Stelle bleibt erst stehen, blendet dann aus, und die nächste blendet mit ihrem Satz ein', () => {
+    oeffne([TIPPEN, WISCHEN]);
+    // Der erste Auftritt ist kein Übergang
+    expect(blende()).not.toBe('zu');
+    // Wie lange das Ausblenden dauert, weiß das Stylesheet vom Code
+    expect(wurzel().style.getPropertyValue('--ausblenden')).toBe('200ms');
+
+    tippe();
+    vor(200);
+    // Man sieht noch, was der eigene Handgriff bewirkt hat
+    expect(blende()).not.toBe('zu');
+    vor(100);
+    expect(blende()).toBe('zu');
+    expect(karte()).toHaveTextContent('Schritt 1 von 2');
+
+    // Der Satz wechselt, solange die Karte ausgeblendet ist; erst wenn er dasteht, blendet die neue Stelle ein
+    vor(200);
+    expect(karte()).toHaveTextContent('Schritt 2 von 2');
+    expect(blende()).toBe('zu');
+    vor(50);
+    expect(blende()).toBe('auf');
+  });
+
+  test('nach dem letzten Schritt blendet nichts aus: Es folgt nichts, wohin es überblendet', () => {
+    oeffne([TIPPEN]);
+    tippe();
+    vor(440);
+    expect(onEnde).not.toHaveBeenCalled();
+    expect(blende()).not.toBe('zu');
+  });
+
+  test('fehlt die nächste Stelle noch, bleibt es zu, bis sie da ist', () => {
+    oeffne([TIPPEN, FEHLT, WISCHEN]);
+    tippe();
+    vor(500);
+    expect(wurzel()).toHaveAttribute('data-stelle', 'nein');
+    expect(blende()).toBe('zu');
+    vor(300);
+    expect(wurzel()).toHaveAttribute('data-stelle', 'ja');
+    vor(50);
+    expect(blende()).toBe('auf');
+  });
+
+  test('verschwindet die Stelle mitten im Schritt, blendet sie beim Wiederkommen ein', () => {
+    const spaeter = { ...TIPPEN, ziel: () => document.getElementById('pille') };
+    oeffne([spaeter]);
+    const pille = document.getElementById('pille');
+    const eltern = pille.parentElement;
+    pille.remove();
+    vor(100);
+    expect(wurzel()).toHaveAttribute('data-stelle', 'nein');
+    expect(blende()).toBe('zu');
+    eltern.prepend(pille);
+    vor(100);
+    expect(wurzel()).toHaveAttribute('data-stelle', 'ja');
+    expect(blende()).toBe('auf');
+  });
+
+  test('wer weniger Bewegung eingestellt hat, bekommt den Wechsel ohne Blende', () => {
+    window.matchMedia = (abfrage) => ({ matches: abfrage.includes('prefers-reduced-motion') });
+    try {
+      oeffne([TIPPEN, WISCHEN]);
+      tippe();
+      for (let i = 0; i < 12; i += 1) {
+        vor(50);
+        expect(blende()).not.toBe('zu');
+      }
+      expect(karte()).toHaveTextContent('Schritt 2 von 2');
+    } finally {
+      delete window.matchMedia;
+    }
+  });
+});
+
 test('bei einem Schritt zum Wischen löst ein Tipp nichts aus, der Wisch kommt an', () => {
   oeffne([WISCHEN]);
   const kachel = document.getElementById('kachel');
