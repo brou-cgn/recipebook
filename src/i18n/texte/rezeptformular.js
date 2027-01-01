@@ -44,9 +44,8 @@ export default {
     webImportTitel: 'Rezept von Website importieren',
     webimport: 'Webimport',
     scanTitel: 'Rezept mit Kamera scannen',
-    scan: 'Scan',
+    fotoscan: 'Fotoscan',
     importTitel: 'Rezept aus externer Quelle importieren',
-    rezeptImportieren: 'Rezept importieren',
     import: 'Import',
     // Titel und Bilder
     rezepttitel: 'Rezepttitel *',
@@ -172,9 +171,8 @@ export default {
     webImportTitel: 'Import recipe from a website',
     webimport: 'Web import',
     scanTitel: 'Scan recipe with the camera',
-    scan: 'Scan',
+    fotoscan: 'Photo scan',
     importTitel: 'Import recipe from an external source',
-    rezeptImportieren: 'Import recipe',
     import: 'Import',
     // Titel und Bilder
     rezepttitel: 'Recipe title *',
@@ -298,9 +296,8 @@ export default {
     webImportTitel: 'Importer une recette depuis un site web',
     webimport: 'Import web',
     scanTitel: 'Scanner une recette avec l’appareil photo',
-    scan: 'Scan',
+    fotoscan: 'Scan photo',
     importTitel: 'Importer une recette depuis une source externe',
-    rezeptImportieren: 'Importer une recette',
     import: 'Import',
     // Titel und Bilder
     rezepttitel: 'Titre de la recette *',

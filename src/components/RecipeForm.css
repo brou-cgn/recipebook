@@ -11,20 +11,36 @@
   }
 }
 
-/* Toolbar row: private list selector + import buttons on one line, the buttons below it where that is too narrow */
+/* Liste und Import-Knöpfe: nebeneinander, wo Platz ist, sonst die Knöpfe darunter über die ganze Breite */
 .recipe-form-toolbar {
   display: flex;
-  flex-direction: row;
   align-items: center;
-  justify-content: center;
   flex-wrap: wrap;
-  gap: 0.5rem;
-  margin-bottom: 1rem;
+  gap: 0.75rem;
+  margin-bottom: 1.5rem;
 }
 
+/* Alle gleich breit; ein dritter Knopf rückt auf dem Handy in die nächste Zeile. Farbe: Button.css */
 .toolbar-importe {
   display: flex;
+  flex-wrap: wrap;
+  flex: 1 1 280px;
   gap: 0.5rem;
+}
+
+.toolbar-importe .ui-button {
+  flex: 1 1 120px;
+  padding: 0 12px;
+}
+
+.toolbar-importe-symbol {
+  display: flex;
+  flex: none;
+}
+
+/* Immer weiß wie die Schrift, auch das Ersatzbild, das im Hellmodus braun ist */
+.toolbar-importe-symbol img {
+  filter: brightness(0) invert(1);
 }
 
 .toolbar-private-list {
@@ -38,7 +54,7 @@
 .toolbar-private-list label {
   white-space: nowrap;
   font-weight: 600;
-  font-size: 0.9rem;
+  font-size: var(--font-size-m);
   color: var(--color-text);
 }
 
@@ -48,10 +64,10 @@
   max-width: 100%;
   min-width: 0;
   padding: 0 0.75rem;
-  height: 46px;
+  height: var(--height-button);
   border: 1px solid var(--color-border-strong);
-  border-radius: 6px;
-  font-size: 0.9rem;
+  border-radius: var(--radius-m);
+  font-size: var(--font-size-m);
   background-color: var(--color-surface);
 }
 
@@ -60,43 +76,16 @@
   outline: none;
 }
 
-.import-button-header,
-.ocr-scan-button-header,
-.webimport-button-header {
-  background-color: var(--color-import);
-  color: var(--color-on-import);
-  border: none;
-  border-radius: 6px;
-  height: 46px;
-  padding: 0 14px;
-  font-size: 0.95rem;
-  cursor: pointer;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  transition: background-color 0.2s;
+@media (max-width: 768px) {
+  .toolbar-private-list select {
+    height: var(--height-button-touch);
+  }
 }
 
 :where(.recipe-form-container) .button-icon-img {
   width: 1.2rem;
   height: 1.2rem;
   object-fit: contain;
-}
-
-.import-button-header:hover,
-.ocr-scan-button-header:hover,
-.webimport-button-header:hover {
-  background-color: var(--color-import-hover);
-}
-
-.webimport-button-header:disabled,
-.webimport-button-header:disabled:hover,
-.ocr-scan-button-header:disabled,
-.ocr-scan-button-header:disabled:hover {
-  background-color: var(--color-text-faint);
-  cursor: not-allowed;
-  opacity: 0.7;
 }
 
 .version-info-banner {
@@ -792,13 +781,6 @@
   .toolbar-private-list select {
     flex-grow: 1;
     width: 140px;
-  }
-
-  .import-button-header,
-  .ocr-scan-button-header,
-  .webimport-button-header {
-    flex: 0 1 auto;
-    padding: 8px 10px;
   }
 
   .form-row {

@@ -366,6 +366,13 @@ describe('Felder', () => {
     expect(geleert).toHaveBeenCalledWith('');
   });
 
+  test('Fotoscan öffnet die Dateiauswahl und heißt für Vorleseprogramme wie sein Text', async () => {
+    await zeige(NEU, { currentUser: { ...ICH, fotoscan: true } });
+    const geoeffnet = jest.spyOn(document.getElementById('ocrImageUpload'), 'click').mockImplementation(() => {});
+    fireEvent.click(screen.getByRole('button', { name: 'Fotoscan' }));
+    expect(geoeffnet).toHaveBeenCalledTimes(1);
+  });
+
   test('ein neuer Küchentyp ergänzt die Liste, statt sie mit einem älteren Stand zu überschreiben', async () => {
     await zeige(NEU);
     schreibe(screen.getByLabelText('Kulinarik und Speisekategorien suchen'), 'Peruanische Küche');
