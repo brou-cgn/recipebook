@@ -1,6 +1,8 @@
 /**
  * Startet die gebaute App in einem echten Browser und wartet, bis die Anmeldung erscheint (Tech-Check B10). Dass der Build durchläuft, heißt
  * noch nicht, dass die App startet: Ohne Firebase-Konfiguration oder mit einem Fehler beim Laden der Module bleibt die Seite leer.
+ * Dabei gilt die Content-Security-Policy aus firebase.json (Tech-Check M5): Was vor dem Startskript gegen sie verstößt, kann die App
+ * nicht selbst melden.
  *
  * Aufruf nach `npm run build`:
  *   node scripts/startProbe.js            den Build in build/ (CI, und im Deploy, bevor etwas live geht)
@@ -23,20 +25,40 @@ const SEITEN = ['/', '/wichteln'];
 
 async function liefereBuildAus() {
   const { preview } = await import('vite');
-  const server = await preview({ configFile: false, root: ROOT, build: { outDir: 'build' }, preview: { host: '127.0.0.1', port: 4173 } });
+  const richtlinien = JSON.parse(fs.readFileSync(path.join(ROOT, 'firebase.json'), 'utf8')).hosting.headers
+    .flatMap(({ headers }) => headers)
+    .filter(({ key }) => key.startsWith('Content-Security-Policy'));
+  const server = await preview({
+    configFile: false,
+    root: ROOT,
+    build: { outDir: 'build' },
+    preview: { host: '127.0.0.1', port: 4173, headers: Object.fromEntries(richtlinien.map(({ key, value }) => [key, value])) },
+  });
   return server.resolvedUrls.local[0];
 }
 
 /** @returns {Promise<string|null>} was nicht stimmt */
-async function probiere(browser, adresse, startskript) {
+async function probiere(browser, adresse, startskript, istLive) {
   const context = await browser.createBrowserContext();
   const page = await context.newPage();
   const fehler = [];
   page.on('pageerror', ({ message }) => fehler.push(message));
+  await page.evaluateOnNewDocument(() => {
+    window.verstoesse = [];
+    window.addEventListener('securitypolicyviolation', ({ effectiveDirective, blockedURI }) => {
+      window.verstoesse.push(`${effectiveDirective} ${blockedURI}`);
+    });
+  });
   try {
     await page.goto(adresse, { timeout: GEDULD_MS });
     if (!(await page.$(`script[src$="${startskript}"]`))) return `Unter ${adresse} kommt eine andere Version, erwartet ist ${startskript}.`;
     await page.waitForSelector('input[type="password"]', { visible: true, timeout: GEDULD_MS });
+    const verstoesse = await page.evaluate(() => window.verstoesse);
+    if (verstoesse.length === 0) return null;
+    const text = `${adresse} verstößt gegen die Content-Security-Policy in firebase.json: ${verstoesse.join(', ')}`;
+    if (!istLive) return text;
+    // Live ist das eine Warnung: Die App startet ja
+    console.log(`::warning::${text}`);
     return null;
   } catch (err) {
     const text = await page.evaluate(() => document.body?.innerText.trim()).catch(() => '');
@@ -70,10 +92,10 @@ async function main(ziel) {
   const browser = await puppeteer.launch({ executablePath: CHROME, args: ['--no-sandbox'] });
   for (let versuch = 1; versuch <= VERSUCHE; versuch += 1) {
     let mangel = null;
-    for (const seite of SEITEN) mangel ??= await probiere(browser, new URL(seite, adresse).href, startskript);
+    for (const seite of SEITEN) mangel ??= await probiere(browser, new URL(seite, adresse).href, startskript, Boolean(ziel));
     if (!mangel) {
       console.log(`Die App startet (${adresse}, ${startskript}).`);
-      // Der Server für den Build in build/ kennt firebase.json nicht
+      // Der Server für den Build in build/ kennt die Merkzeiten aus firebase.json nicht
       if (ziel) await zeigeAuslieferung(adresse, startskript).catch((err) => console.log(`::warning::Auslieferung nicht geprüft: ${err.message}`));
       return 0;
     }

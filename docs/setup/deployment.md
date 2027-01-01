@@ -91,7 +91,9 @@ Chrome und wartet, bis die Anmeldung erscheint (Tech-Check B10):
 | Deploy, vor dem Hochladen | der Build mit den echten Secrets | nichts geht live, die alte Version bleibt |
 | Deploy, danach | <https://broubook.web.app>, und zwar der Build von eben (fünf Versuche über gut eine Minute) | Issue mit dem Weg zurück (Rollback, unten) |
 
-Sie öffnet auch einen Direktlink (`/wichteln`). Und sie schreibt ins Log, wie
+Sie öffnet auch einen Direktlink (`/wichteln`). Verstößt die App beim Start gegen
+ihre Content-Security-Policy (`firebase.json`, Tech-Check M5), scheitert die
+Probe; live ist das nur eine Warnung im Log. Und sie schreibt ins Log, wie
 lange sich Browser was merken dürfen, mit einer Warnung, wenn es nicht stimmt
 (Tech-Check B11). Gewollt ist, was in `firebase.json` steht:
 
@@ -162,7 +164,7 @@ Jeder inhaltliche Fehler bricht sofort ab, statt dreimal dasselbe zu versuchen.
 | `Can't release to … is the current active version` | Derselbe Build ist bereits live. Wird als Erfolg gewertet. |
 | `HTTP Error: 500` / `502` / `503` / `timed out after` | Firebase-seitig. Wird bis zu 3× wiederholt. |
 | Fehler im Build-Schritt | Echter Fehler im Code. Deploy findet nicht statt, die alte Version bleibt live. |
-| `Die App startet nicht (http://127.0.0.1…)` | Der Build läuft, die App nicht: meist ein fehlendes Secret. Deploy findet nicht statt, die alte Version bleibt live. |
+| `Die App startet nicht (http://127.0.0.1…)` | Der Build läuft, die App nicht: meist ein fehlendes Secret. Steht darüber „verstößt gegen die Content-Security-Policy“, fehlt in `firebase.json` ein Host oder der Hash eines Skripts in `index.html`. Deploy findet nicht statt, die alte Version bleibt live. |
 | `Die App startet nicht (https://broubook.web.app/)` | Schon live und kaputt. Zuerst zurückrollen (unten), dann den Grund suchen. |
 
 Ein fehlgeschlagener Deploy nimmt nichts zurück, ist aber nicht unbedingt

@@ -63,6 +63,28 @@ test('Abgebrochenes, fremde Skripte und der ResizeObserver zählen nicht', () =>
   expect(fetch).not.toHaveBeenCalled();
 });
 
+test('Verstöße gegen die Content-Security-Policy: Regel, Host und Stelle, nie die Adresse (Tech-Check M5)', () => {
+  const verstoss = (effectiveDirective, blockedURI, sourceFile = '', lineNumber = 0, columnNumber = 0) => (
+    sende('securitypolicyviolation', { effectiveDirective, blockedURI, sourceFile, lineNumber, columnNumber }));
+  const app = 'https://broubook.web.app/assets/RecipeDetail-DjK3x9_a.js';
+  verstoss('img-src', 'https://bilder.example.com:8443/omas-suppe.jpg?nutzer=1', app, 1, 48213);
+  verstoss('script-src-elem', 'inline', 'https://broubook.web.app/share/geheim', 3, 7);
+  // Manche Browser nennen bei data: den ganzen Inhalt
+  verstoss('font-src', 'data:font/woff2;base64,d09GMg//AB/x');
+  expect(gesendet()).toEqual([
+    { art: 'richtlinie', ansicht: 'start', text: 'img-src bilder.example.com', stelle: ['RecipeDetail-DjK3x9_a.js:1:48213'], finger: false },
+    { art: 'richtlinie', ansicht: 'start', text: 'script-src-elem inline', finger: false },
+    { art: 'richtlinie', ansicht: 'start', text: 'font-src data', finger: false },
+  ]);
+  expect(JSON.stringify(gesendet())).not.toMatch(/suppe|nutzer|geheim|d09/);
+});
+
+test('Erweiterungen des Browsers verstoßen auch gegen die Richtlinie, das meldet die App nicht', () => {
+  [['chrome-extension', ''], ['moz-extension://1f2e/x.js', ''], ['safari-web-extension', ''], ['inline', 'chrome-extension://abc/inject.js']]
+    .forEach(([blockedURI, sourceFile]) => sende('securitypolicyviolation', { effectiveDirective: 'script-src', blockedURI, sourceFile }));
+  expect(fetch).not.toHaveBeenCalled();
+});
+
 test('derselbe Fehler auf zwei Wegen ist eine Meldung, der gleiche am selben Tag auch', () => {
   const fehler = new TypeError('Teil fehlt');
   sende('vite:preloadError', { payload: fehler });
