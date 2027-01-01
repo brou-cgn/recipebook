@@ -18,8 +18,10 @@ Seine Bildschirmfotos der Einrichtung sollen hinein. Den zweiten (fünf Schritte
 01.01.2027 freigegeben. Er hat zuerst die Frage geändert, die der Kurzbefehl beim Einrichten stellt, und den neuen
 Link geschickt; der ist seit dem 01.01.2027 live (PR #4101, v2.230.1). Danach kamen seine neuen Fotos, und die
 Einführung am Menü ist am selben Tag gebaut, R11: Abschnitt „Einführung in der App“, „Ablaufplan 2“ und „Geprüft am
-Menü“. Nach `main` bringt sie PR #4102, geöffnet auf sein „Ja, öffnen und mergen“ im Auswahl-Dialog vom 01.01.2027;
-abgenommen ist sie nicht.
+Menü“. In `main` ist sie seit PR #4102 (01.01.2027, v2.231.0), geöffnet auf sein „Ja, öffnen und mergen“ im
+Auswahl-Dialog vom selben Tag; abgenommen ist sie nicht. Als Nächstes kommen Rezeptansicht und Menüansicht (sein
+Auftrag vom 01.01.2027): Zuerst bestätigt er die Stellen, die Claude ihm als Auswahl vorlegt, dann folgt je
+Einführung ein Ablaufplan zur Freigabe; Abschnitt „Einführung in der App“, „Stellen zur Auswahl“, und Frage 20.
 Daneben stehen
 Technik und Skill für aufgenommene Filme, es gibt zwei, Kochbuch und Kochmodus, beide nicht abgenommen; ob sie
 weiterlaufen, ist offen, Frage 9).
@@ -60,6 +62,7 @@ Technik, Aufbau eines Drehbuchs und Fallen: `docs/setup/videos.md`.
 | Zum Testen: „Intro erneut anzeigen“ (01.01.2027, Eigentümer) | „Korrektur: das Boolean "Einführungen immer zeigen" soll entfernt werden. Dafür soll ein Button "Intro erneut anzeigen" alle gesehen Flags an den einzelnen Videos zurücksetzen, so dass beim nächsten Öffnen einer Page die Videos wieder alle angezeigt werden.“ Das ändert seinen Wunsch vom Morgen desselben Tages („Um die Onboarding Videos besser testen zu können benötige ich am Anwender eine Einstellung, die bewirkt, dass die Videos nie als bereits gesehen gewertet werden. Diese Einstellung kann für Moderatoren und Admins gerne in den persönlichen Einstellungen erfolgen“), aus dem der Schalter „Einführungen immer zeigen“ geworden war (PR #4099). Gelesen: Der Knopf steht, wo der Schalter stand, für Admins und Moderatoren, und leert die Liste der gesehenen Folgen am eigenen Profil; jede Einführung erscheint danach einmal wieder. `regeln.md`, R9. |
 | Weicher Übergang zwischen den Schritten (01.01.2027, Eigentümer) | „Der Übergang zwischen den einzelnen Schritten eines Videos ist zu hart, hier soll leicht gefadet werden“. Gelesen: Die erledigte Stelle schließt sich, Rahmen und Satz blenden aus und an der nächsten Stelle wieder ein; der abgedunkelte Grund bleibt dabei stehen, und die Einführung wird nicht langsamer. `regeln.md`, R10. |
 | Einführung am Menü: nur „Kurzbefehl installieren“, mit seinen Bildschirmfotos (01.01.2027, Eigentümer) | „Erstelle als Nächstes eine Anleitung bei Klick auf das 3-Strich Menü, hier soll nur Kurzbefehl installieren erklärt werden“, dazu vier Bildschirmfotos der Einrichtung am iPhone (iCloud-Seite „Kurzbefehl erhalten“, Kurzbefehle-App „Kurzbefehl konfigurieren“, die Frage nach dem Kurzbefehl-Schlüssel, der eingefügte Schlüssel). Claude las die Bilder zuerst nur als Wissen für den Satz (Plan 1, ein Schritt). Seine Antworten im Auswahl-Dialog am selben Tag: zum Plan „Erst ändern“; zu den Bildern „Baue die Screenshots in das Onboarding Video für Kurzbefehl installieren ein“; wer schon einen Schlüssel hat, bekommt die Einführung nicht („Nur ohne Schlüssel“); der lange Satz. Ablaufplan 2 hat er am selben Tag im Auswahl-Dialog freigegeben: „Ja, so bauen“; Ende: „Echter Tipp am Eintrag“; Englisch und Französisch: „Deutsche Fotos“; die Frage im Kurzbefehl: „Erst Frage ändern“, gebaut wird also erst mit seinem neuen Foto und dem Link. Kurz darauf schickte er den Link des neu geteilten Kurzbefehls und schrieb: „Sobald der neue Kurzbefehl in der App verfügbar ist, schicke ich dir neue Fotos“. Der Link ging deshalb vor der Einführung in die App und ist seit dem 01.01.2027 live (PR #4101, v2.230.1). Am selben Tag schickte er sechs neue Bildschirmfotos, ohne Text dazu: die App mit der Meldung zum kopierten Schlüssel, die iCloud-Seite beim Laden, die iCloud-Seite mit „Kurzbefehl erhalten“, die Kurzbefehle-App mit „Kurzbefehl konfigurieren“, die Aufforderung „Füge den kopierten Schlüssel ein.“ mit leerem Feld und dieselbe mit eingefügtem Schlüssel. Gelesen: Die drei, die zu den Bildschritten des freigegebenen Plans gehören (das dritte, vierte und fünfte), ersetzen die alten; das sechste zeigt einen echten Schlüssel und kommt nicht ins Repo; die ersten beiden stehen in keinem Schritt des Plans. Seine Antworten im Auswahl-Dialog nach dem Bau (01.01.2027): zum Pull Request „Ja, öffnen und mergen“; zu den übrigen Fotos „Bei drei bleiben“ (Frage 18); zum Schlüssel auf dem sechsten Foto „Neuen erzeugen“. `regeln.md`, R3 (erweitert) und R11; Ablaufplan 2 im Abschnitt „Einführung in der App“; gebaut am 01.01.2027, PR #4102. |
+| Rezeptansicht und Menüansicht: erst die Stellen zur Auswahl (01.01.2027, Eigentümer) | „Jetzt erstelle Onboarding-Videos für die Rezeptdetailansicht und die Menüdetailansicht. Bevor du das machst, bitte erst einmal per Select-Antwort die Bereiche, Buttons etc., die du erklären würdest, und ich bestätige dir dann, was davon relevant ist.“ Gelesen: zwei neue Einführungen in der App (R5), eine für die Rezeptansicht, eine für das geöffnete Menü der Festtafel. Vor dem Ablaufplan legt Claude ihm die Stellen als Mehrfachauswahl vor, er bestätigt, was zählt; der Plan entsteht aus dem Bestätigten und braucht wie immer seine Freigabe. Gelesen auch als Arbeitsweise für jede weitere Seite, deren Punkte er nicht selbst nennt (Skill, „Erst der Ablaufplan, dann bauen“; `regeln.md`, R3); die andere Lesart wäre: nur für diese beiden. Vorgelegt am 01.01.2027: Abschnitt „Einführung in der App“, „Stellen zur Auswahl“. |
 | Erst der Ablaufplan, dann bauen (01.01.2027, Eigentümer) | „Baue immer zuerst einen Ablaufplan für das Video, welchen du dir freigeben lässt.“ Gesagt, als Claude die Einführung am Menü schon vorbereitete, ohne ihm den Ablauf gezeigt zu haben. Gelesen: Vor jedem neuen Video, jeder neuen Einführung oder Folge und vor jeder Änderung an ihrem Ablauf bekommt er den Plan (Beginn, Schritte mit Stelle, Satz und Wirkung, Ende, was zu entscheiden ist); gebaut wird nach seinem Ja. Was den Ablauf nicht berührt (Aussehen, Tempo, ein Fehler), geht wie bisher gleich. Steht im Skill, „Erst der Ablaufplan, dann bauen“. |
 | Fragen und Empfehlungen als Auswahl (01.01.2027, Eigentümer) | „Offene Fragen oder Empfehlungen immer als Select Antwort“. Gesagt, nachdem Claude ihm Plan 1 mit drei Punkten zur Entscheidung als Text vorgelegt hatte. Gelesen: Was Claude von ihm wissen will oder ihm empfiehlt, kommt als Auswahlfrage zum Antippen, die Empfehlung zuerst; der Plan selbst steht weiter im Text. Steht im Skill („Erst der Ablaufplan, dann bauen“, „Abschluss der Arbeit“). |
 | PRs betreuen und mergen (31.12.2026, Eigentümer) | „Schaue auch immer nach den PRs und merge sie“. Gelesen: Den PR aus dieser Arbeit verfolgt Claude selbst, behebt eine rote CI und mergt bei grüner. Steht im Skill unter „Abschluss der Arbeit“. Ob Claude ohne Auftrag einen neuen PR öffnen darf, hat er damit nicht gesagt. |
@@ -201,6 +204,60 @@ Blende weich ein- und ausblendet oder springen lässt.
 | Festtafel | Vorschlag von Claude: der Favoriten-Knopf (nur die Favoriten zeigen), derselbe Knopf noch einmal (wieder alle), dann ein Menü antippen; das öffnet es und beendet die Einführung. Auf der leeren Festtafel ein einziger Schritt: der Knopf für ein neues Menü, der Tipp öffnet das Formular | gebaut am 31.12.2026, nicht abgenommen |
 | Chefkoch & mehr | Vorschlag von Claude: „Mein Kochbuch“ antippen (die Zeitleiste öffnet sich, der Rahmen reicht dann bis zu ihrem ersten Eintrag), noch einmal antippen (sie schließt sich), dann das eigene Profil antippen; das öffnet die persönlichen Daten und beendet die Einführung | gebaut am 31.12.2026, nicht abgenommen |
 | Menü oben rechts (drei Striche) | Vom Eigentümer genannt (01.01.2027): nur „Kurzbefehl installieren“, mit seinen Bildschirmfotos. Fünf Schritte: der Eintrag, drei Bilder mit markiertem Knopf, der echte Tipp auf den Eintrag; siehe „Ablaufplan 2“ | gebaut am 01.01.2027 nach dem freigegebenen Ablaufplan 2, mit seinen Fotos vom selben Tag (PR #4102); nicht abgenommen |
+| Rezeptansicht | Auftrag des Eigentümers vom 01.01.2027 („Rezeptdetailansicht“). Stellen zur Auswahl vorgelegt am 01.01.2027 (unten, „Stellen zur Auswahl“); seine Auswahl und der Ablaufplan stehen aus | nicht gebaut |
+| Menüansicht (ein geöffnetes Menü der Festtafel) | Auftrag des Eigentümers vom 01.01.2027 („Menüdetailansicht“). Stellen zur Auswahl vorgelegt am 01.01.2027 (unten, „Stellen zur Auswahl“); seine Auswahl und der Ablaufplan stehen aus | nicht gebaut |
+
+**Stellen zur Auswahl: Rezeptansicht und Menüansicht (vorgelegt am 01.01.2027, Auswahl steht aus).**
+Sein Auftrag: erst die Stellen per Auswahl, er bestätigt, was zählt, dann der Ablaufplan („Entschieden“). Angesehen
+sind beide Ansichten am 01.01.2027 im Code und an der laufenden App (Chromium im Format des iPhone 13, gegen die
+Emulatoren, Konto mit der Rolle Edit): ein eigenes und ein fremdes Rezept, dazu das eigene Menü der Testdaten ohne
+Uhrzeiten, ohne Plan und ohne Freigabe-Link. Was ein Tipp bewirkt, steht so im Code; durchgetippt ist es noch nicht.
+
+*Rezeptansicht, von oben nach unten:*
+
+- Auf dem Foto: das Kochmodus-Symbol (öffnet den Kochmodus und verlässt damit die Ansicht) und das Kreuz zum
+  Schließen.
+- Knopfzeile unter dem Foto, alles Symbole ohne Text: Favorit (Stern; merkt das Rezept, ein zweiter Tipp nimmt es
+  zurück), Einkaufsliste (öffnet die Einkaufsliste des Rezepts), Kochdatum (Kalender; öffnet „Kochdatum erfassen“),
+  Drucken (öffnet den Druckdialog des Geräts), Bewerten (Herz; öffnet die Bewertung). Dazu Teilen: ohne
+  Freigabe-Link der Knopf „Teilen“, der den Link anlegt, mit Link das Teilen-Symbol (R2).
+- Darunter: die Nährwerte (kcal; der Tipp zeigt sie je Portion und je 100 g, fehlen sie oder sind sie veraltet,
+  rechnet er sie), „Passenden Wein finden“ (ohne Weinprofil lässt ein Tipp die KI das Rezept einschätzen, ein
+  KI-Aufruf je Tipp; mit Profil steht dort der Weinstil, und der Tipp öffnet „Wein dazu“), dann „Zutaten für“ mit
+  Minus und Plus (rechnet alle Mengen um, gespeichert wird nichts), die Zutaten und die Zubereitungsschritte.
+- Runder Knopf unten rechts: beim eigenen Rezept „Rezept bearbeiten“, beim fremden „Eigene Version erstellen“.
+  Beide öffnen das Rezeptformular und verlassen die Ansicht.
+- Nur mit passenden Daten: Versionen wechseln (Pfeile unter dem Titel, ab zwei Versionen), Fotos durchwischen (ab
+  zwei Fotos), ein verlinktes Rezept in den Zutaten, die Quelle.
+- Nicht für die Rolle (R1): Index, Entwurf, „Ablauf prüfen“, Folgen, paralleles Kochen. „Ablauf prüfen“ stand beim
+  eigenen Rezept der Testdaten im Bild, weil dort kein Ablauf berechnet ist (`regeln.md`, R1, „Deutung“).
+
+*Menüansicht, von oben nach unten (eigenes Menü):*
+
+- Knopfzeile oben: Favorit (Stern), Einkaufsliste (öffnet zuerst „Portionen für Einkaufsliste“, dann die Liste für
+  alle Gänge), „Ablauf planen“ (mit Plan heißt der Knopf „Ablauf ansehen“; ohne Uhrzeiten fragt die App zuerst nach
+  ihnen), „Uhrzeiten festlegen“ (öffnet das Blatt mit einer Uhrzeit je Gang und speichert sie am Menü; mit der
+  ersten Uhrzeit verschwindet der Knopf, die Uhrzeit steht dann am Gang), Teilen (wie beim Rezept; neue Menüs haben
+  den Link seit dem 28.12.2026 von Anfang an).
+- Titel mit Kreuz zum Schließen, Autor, Datum, Beschreibung.
+- Weinbegleitung: der Knopf „Weinbegleitung erstellen“ (schätzt per KI die Rezepte ohne aktuelles Weinprofil und
+  speichert die Begleitung am Menü; nur wer das Menü bearbeiten darf).
+- Je Gang die Kacheln der Rezepte: Ein Tipp öffnet das Rezept und verlässt die Ansicht.
+- Runder Knopf unten rechts: „Menü bearbeiten“ (öffnet das Formular).
+- Bei einem fremden Menü fehlen „Uhrzeiten festlegen“, „Ablauf planen“, „Weinbegleitung erstellen“ und
+  „Menü bearbeiten“. Es bleiben Favorit, Einkaufsliste, die Kacheln und ein vorhandener Plan zum Ansehen.
+- Nicht für die Rolle (R1): der Abschnitt „Drinks“ mit dem Knopf zum Event (Eventplanung).
+
+*Vorschlag von Claude* (die FAQ beschreibt jede dieser Stellen ohne Einschränkung, bis auf den Wein, den sie nicht
+nennt):
+
+| Ansicht | Empfohlen | Weitere zur Wahl | Nicht vorgeschlagen |
+|---|---|---|---|
+| Rezeptansicht | Favorit, Einkaufsliste, Portionen, Kochmodus (letzter Schritt, er verlässt die Ansicht) | Bewerten, Kochdatum, Teilen, runder Knopf (Bearbeiten oder eigene Version) | Nährwerte, Wein, Drucken (führt in den Druckdialog des Geräts), was nur mit passenden Daten da ist |
+| Menüansicht | Einkaufsliste, „Uhrzeiten festlegen“, „Ablauf planen“, eine Rezeptkachel (letzter Schritt, sie verlässt die Ansicht) | Favorit, Teilen, Weinbegleitung, „Menü bearbeiten“ | Kreuz zum Schließen, Uhrzeit am Gang (gibt es erst mit Uhrzeiten), Drinks und Event |
+
+Zu klären im Ablaufplan: Mehr als eine gewählte Stelle je Ansicht führt woandershin (Kochmodus und Formular,
+Ablauf und Rezept). Verlassen kann eine Einführung ihre Seite nur mit dem letzten Handgriff (R3).
 
 **Ablaufplan 2: Einführung am Menü mit seinen Bildschirmfotos (freigegeben und gebaut am 01.01.2027).**
 Plan 1 vom selben Tag (ein Schritt auf dem Eintrag, die Bilder nur als Wissen für den Satz) hat er nicht freigegeben:
@@ -526,6 +583,9 @@ entdeckt. Hier nicht aufnehmbar: Kurzbefehl einrichten, App auf den Home-Bildsch
 19. **Menü abnehmen:** am eigenen iPhone durchgehen, was hier nicht prüfbar ist (Abschnitt „Einführung in der App“,
     „Nicht geprüft“). Dafür muss er zuerst seinen Kurzbefehl-Schlüssel entfernen, sonst erscheint die Einführung
     nicht; der echte Tipp am Ende erzeugt einen neuen.
+20. **Stellen für Rezeptansicht und Menüansicht bestätigen.** Vorgelegt am 01.01.2027 als Mehrfachauswahl (Abschnitt
+    „Einführung in der App“, „Stellen zur Auswahl“). Aus dem, was er bestätigt, entsteht je Einführung ein
+    Ablaufplan, den er freigibt; gebaut ist bis dahin nichts.
 
 ## Nebenbefunde
 

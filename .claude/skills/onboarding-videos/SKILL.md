@@ -83,6 +83,23 @@ du ihm den Ablaufplan vor und wartest auf sein Ja. Bis dahin entsteht kein Drehb
 Aufnahme. Vor dem Plan liegt nur, was ihn richtig macht: `regeln.md` und Tracker lesen, den Wunsch dort festhalten,
 an Code und FAQ nachsehen, was die Stellen wirklich tun.
 
+**Vor dem Plan: die Stellen zur Auswahl.** Nennt er die Punkte einer Seite nicht selbst, legst du ihm zuerst die
+Stellen vor, die du erklären würdest, und er bestätigt, was davon zählt. Der Eigentümer am 01.01.2027, zu
+Rezeptansicht und Menüansicht: „Bevor du das machst, bitte erst einmal per Select-Antwort die Bereiche, Buttons
+etc., die du erklären würdest, und ich bestätige dir dann, was davon relevant ist.“ Der Plan entsteht danach nur aus
+dem Bestätigten. Eine Stelle, die er im fertigen Plan streicht, hat dich einen Satz gekostet; eine, die er im Plan
+vermisst, einen zweiten Plan.
+
+- Sieh dir die Seite vorher an, im Code und an der laufenden App im Handyformat, in der Rolle Edit (`regeln.md`,
+  R1): was dort steht, was ein Tipp wirklich bewirkt (speichert er etwas, kostet er einen KI-Aufruf, verlässt er die
+  Seite) und was es nur mit bestimmten Daten gibt (zweites Foto, mehrere Versionen, eigenes oder fremdes Rezept).
+- Frag als Mehrfachauswahl (AskUserQuestion mit `multiSelect`), je Seite zuerst die Stellen, die du empfiehlst, und
+  so markiert, dann die weiteren. Jede Antwort nennt die Stelle, wie sie in der App heißt, und was ihr Tipp bewirkt.
+  Ein Aufruf fasst vier Fragen mit je vier Antworten.
+- Sag dazu, was du nicht vorschlägst und warum. Eine Einführung bleibt kurz (R3): Wählt er viele Stellen, nennst du
+  ihm im Plan, wie lang sie damit wird.
+- Stellen und seine Auswahl stehen im Tracker, mit Datum.
+
 Der Plan steht in deiner Antwort und im Tracker, dort mit dem Stand „zur Freigabe vorgelegt am …“, später
 „freigegeben am …“ mit seinem Wortlaut. Er ist kurz und in der Sprache der App, ohne Dateinamen:
 

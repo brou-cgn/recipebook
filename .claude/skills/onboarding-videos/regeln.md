@@ -104,6 +104,9 @@ ihn übermittelt hat; nachprüfen lässt er sich von hier aus nicht.
   lautet dein Kurzbefehl-Schlüssel aus deinem Chefkochprofil?“ und dieselbe Frage mit eingefügtem Schlüssel.
   Gefragt, was mit den Bildern geschehen soll, am selben Tag: „Baue die Screenshots in das Onboarding Video für
   Kurzbefehl installieren ein“ (daraus wurde R11).
+  Erweitert am 01.01.2027 um zwei weitere Seiten: „Jetzt erstelle Onboarding-Videos für die Rezeptdetailansicht und
+  die Menüdetailansicht. Bevor du das machst, bitte erst einmal per Select-Antwort die Bereiche, Buttons etc., die du
+  erklären würdest, und ich bestätige dir dann, was davon relevant ist.“
 - **Heißt**: Ein Video erklärt genau eine Seite der App und nur das, was dort zu sehen und zu tun ist. Es führt
   nicht über mehrere Seiten (kein Weg „vom Rezept in den Kochmodus“), und es ist kurz. Für das Kochbuch hat er die
   vier Punkte selbst genannt; sie sind der Inhalt von `kochbuch`. Nennt er für eine Seite nur einen Punkt (im Menü
@@ -119,16 +122,19 @@ ihn übermittelt hat; nachprüfen lässt er sich von hier aus nicht.
     genau, steht im Ablaufplan 2 (Tracker), den er am 01.01.2027 freigegeben hat („Ja, so bauen“). Das vierte Foto
     zeigt einen echten Schlüssel: Es wird nicht verwendet und kommt nicht ins Repo.
   - „Seite“ ist ein Bildschirm der App, wie er nach einem Tipp in der unteren Leiste, auf eine Kachel oder auf einen
-    Knopf dasteht: Küche, Kochbuch, Rezeptansicht, Kochmodus, Rezeptformular. Was sich auf der Seite über sie legt
-    (die Suche mit ihren Filtern), gehört zu ihr.
+    Knopf dasteht: Küche, Kochbuch, Rezeptansicht, Menüansicht, Kochmodus, Rezeptformular. Was sich auf der Seite
+    über sie legt (die Suche mit ihren Filtern), gehört zu ihr. Seine „Rezeptdetailansicht“ ist die Rezeptansicht,
+    seine „Menüdetailansicht“ das geöffnete Menü der Festtafel.
   - Das Video beginnt auf der Seite; der Weg dorthin liegt vor der Aufnahme (`vorher` im Drehbuch). Führt ein Knopf
     der Seite woandershin („neues Rezept“, „Kochmodus beenden“), ist er der letzte Handgriff, und die neue Seite
     steht nur als Schlussbild da. Erklärt wird sie in ihrem eigenen Video.
   - „Kurz“ hat er nicht beziffert. Angenommen: eine Szene je Punkt und höchstens rund 30 Sekunden; `kochbuch` hat
     mit vier Punkten 24.
   - Welche Punkte eine Seite bekommt, hat er für das Kochbuch und für das Menü vorgegeben. Für jede weitere Seite
-    schlägt Claude die Punkte vor, seit dem 01.01.2027 im Ablaufplan, den er vor dem Bauen freigibt (Skill, „Erst
-    der Ablaufplan, dann bauen“).
+    schlägt Claude die Punkte vor, seit dem 01.01.2027 in zwei Stufen: zuerst die Stellen als Auswahl zum Antippen,
+    und er bestätigt, was davon zählt; dann der Ablaufplan aus dem Bestätigten, den er vor dem Bauen freigibt (Skill,
+    „Erst der Ablaufplan, dann bauen“). Die erste Stufe hat er für Rezeptansicht und Menüansicht verlangt. Gelesen
+    ist sie für jede Seite, deren Punkte er nicht selbst nennt; die andere Lesart wäre: nur für diese beiden.
   - Reihenfolge in `kochbuch`: von oben nach unten auf der Seite (Karussell, Kachel, Lupe, neues Rezept), nicht die
     seiner Aufzählung. So bleibt nach dem Filtern nichts aufzuräumen.
   - „Links-Swipe“: In der App wischt man die Kachel nach rechts, das Symbol erscheint dann links (`RecipeCard.js`).
@@ -141,6 +147,8 @@ ihn übermittelt hat; nachprüfen lässt er sich von hier aus nicht.
   Einführung am Menü: `src/components/einfuehrung/menue.js`, gebaut am 01.01.2027 nach dem Ablaufplan 2, den der
   Eigentümer am selben Tag freigegeben hat (Tracker, „Ablaufplan 2“; Plan 1 ohne die Bilder nicht), mit den Fotos
   des geänderten Kurzbefehls (R11).
+  Rezeptansicht und Menüansicht: Stellen am 01.01.2027 zur Auswahl vorgelegt, noch nichts gebaut (Tracker, „Stellen
+  zur Auswahl“).
 - **Prüfen**: Jede Einblendung nennt etwas, das auf dieser einen Seite liegt. Die Seite wechselt höchstens mit dem
   letzten Handgriff. Der Lauf nennt die Länge und warnt über 30 Sekunden.
 
