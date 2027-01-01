@@ -82,8 +82,14 @@ Der Plan steht in deiner Antwort und im Tracker, dort mit dem Stand „zur Freig
   wirklich bewirkt (was gespeichert wird, ob er die Seite oder die App verlässt).
 - **Ende**: wodurch es endet und was dann dasteht.
 - **Zur Entscheidung**: wo sein Wunsch zwei Lesarten hat oder du etwas annehmen musstest, beide Wege mit ihrer
-  Folge und deiner Empfehlung. Höchstens drei Punkte; mit einem bloßen „Ja“ gelten die Empfehlungen.
+  Folge und deiner Empfehlung. Höchstens drei Punkte.
 - **Was es nach sich zieht**, und was sich hier nicht prüfen lässt.
+
+Die Freigabe und die Punkte zur Entscheidung stellst du als Auswahlfragen zum Antippen (Werkzeug AskUserQuestion),
+deine Empfehlung jeweils als erste Antwort. Der Eigentümer am 01.01.2027: „Offene Fragen oder Empfehlungen immer als
+Select Antwort“. Jede Frage muss für sich verständlich sein, er sieht dabei oft nur den Dialog. Das gilt für jede
+offene Frage und jede Empfehlung an ihn, auch am Ende der Arbeit. Schreibt er im Dialog eine eigene Antwort, ist sie
+ein Wunsch wie jeder andere: Wortlaut festhalten, dann danach handeln.
 
 Gebaut wird, was er freigegeben hat. Zeigt sich beim Bauen, dass der Ablauf so nicht geht (eine Stelle gibt es
 nicht, ein Handgriff tut etwas anderes), sagst du es ihm, bevor du abweichst.
@@ -259,7 +265,7 @@ Bau keinen Ersatz, um die Aufnahme nachzustellen: Er kostet mehr als die Aufnahm
 - `regeln.md`, Drehbücher, Skripte und Tracker committen und pushen (Projektregeln in `AGENTS.md`: Lint, knip,
   Tests). Eine Regel, die nur in der Sitzung steht, ist beim nächsten Mal weg.
 - Neue Sitzungen starten vom Stand in `main`. Gelernte Regeln wirken dort erst nach dem Merge. Sag das dem
-  Eigentümer und frag, ob du den PR öffnen sollst; ohne Auftrag öffnest du keinen.
+  Eigentümer und frag als Auswahlfrage, ob du den PR öffnen sollst; ohne Auftrag öffnest du keinen.
 - Einen offenen PR aus dieser Arbeit betreust du selbst (Eigentümer am 31.12.2026: „Schaue auch immer nach den PRs
   und merge sie“): CI verfolgen, Rotes an der Ursache beheben, bei grüner CI mergen und ihm das Ergebnis sagen.
   Vor dem Merge steht im Tracker nichts mehr, was danach falsch wäre („PR offen“).
