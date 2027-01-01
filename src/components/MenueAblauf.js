@@ -53,7 +53,9 @@ const GEHT_NICHT_AUF = ['konflikt', 'vortag'];
 export function MenueAblaufKnopf({ ablauf, darfPlanen, icon, onOeffnen }) {
   const t = useTexte(ablaufplanTexte);
   if (!ablauf.plan && !darfPlanen) return null;
-  return <MenueKopfKnopf name={t(ablauf.plan ? 'ansehen' : 'planen')} icon={icon} onClick={onOeffnen} />;
+  // Die Einführung sagt an einem Menü mit Plan etwas anderes als an einem ohne (components/einfuehrung/menueansicht.js)
+  const art = ablauf.plan ? 'ansehen' : 'planen';
+  return <MenueKopfKnopf name={t(art)} icon={icon} onClick={onOeffnen} stelle={`menueansicht-ablauf-${art}`} />;
 }
 
 /** Satz unter dem Kopf des Menüs, wenn der Plan nicht mehr zu ihm passt. */

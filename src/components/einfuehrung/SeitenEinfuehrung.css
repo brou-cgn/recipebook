@@ -190,7 +190,7 @@
   display: none;
 }
 
-.seiten-einfuehrung[data-geste='wischen'] .seiten-einfuehrung__rahmen::after {
+.seiten-einfuehrung:is([data-geste='wischen'], [data-geste='halten']) .seiten-einfuehrung__rahmen::after {
   animation: none;
 }
 
@@ -241,6 +241,37 @@
   100% {
     opacity: 0;
     transform: translate(var(--weg), var(--weg-hoch)) scale(1);
+  }
+}
+
+/* „Hier halten“: Der Punkt setzt auf, bleibt liegen und hebt wieder ab */
+.seiten-einfuehrung[data-geste='halten'] .seiten-einfuehrung__finger {
+  display: block;
+  position: absolute;
+  top: calc(50% - 22px);
+  left: calc(50% - 22px);
+  width: 44px;
+  height: 44px;
+  border-radius: var(--radius-pill);
+  background: color-mix(in srgb, var(--color-accent) 50%, transparent);
+  box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.9);
+  animation: seiten-einfuehrung-halten 2.2s ease-in-out infinite;
+}
+
+@keyframes seiten-einfuehrung-halten {
+  0%,
+  100% {
+    opacity: 0;
+    transform: scale(1.35);
+  }
+  18%,
+  72% {
+    opacity: 1;
+    transform: scale(0.9);
+  }
+  88% {
+    opacity: 0;
+    transform: scale(1.35);
   }
 }
 
@@ -371,7 +402,7 @@
 @media (prefers-reduced-motion: reduce) {
   .seiten-einfuehrung__rahmen::after,
   .seiten-einfuehrung__ring::after,
-  .seiten-einfuehrung[data-geste='wischen'] .seiten-einfuehrung__finger {
+  .seiten-einfuehrung:is([data-geste='wischen'], [data-geste='halten']) .seiten-einfuehrung__finger {
     animation: none;
   }
 

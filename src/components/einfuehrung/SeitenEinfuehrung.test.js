@@ -634,6 +634,30 @@ test('bei einem Schritt zum Wischen löst ein Tipp nichts aus, der Wisch kommt a
   expect(onEnde).toHaveBeenCalledWith('fertig');
 });
 
+test('bei einem Schritt zum Halten bewirkt ein kurzer Tipp nichts, langes Drücken kommt an', () => {
+  const HALTEN = { ...WISCHEN, text: 'kochbuchFilterLoesen', geste: 'halten' };
+  oeffne([HALTEN]);
+  expect(wurzel()).toHaveAttribute('data-geste', 'halten');
+  const kachel = document.getElementById('kachel');
+  const druecke = (ms) => {
+    fireEvent.touchStart(kachel, { touches: [{ clientX: 5, clientY: 5 }] });
+    vor(ms);
+    fireEvent.touchEnd(kachel, { touches: [] });
+    vor(600);
+  };
+  druecke(200);
+  fireEvent.click(kachel);
+  // Auch das Menü, das mancher Browser beim Halten aufklappt, bleibt zu
+  expect(fireEvent.contextMenu(kachel)).toBe(false);
+  expect(geklickt).not.toHaveBeenCalled();
+  expect(kachel).not.toHaveAttribute('data-aufgedeckt');
+  expect(onEnde).not.toHaveBeenCalled();
+
+  druecke(700);
+  expect(kachel).toHaveAttribute('data-aufgedeckt');
+  expect(onEnde).toHaveBeenCalledWith('fertig');
+});
+
 test('eine Auswahl unter einem Symbol: Bedient wird die Auswahl, fertig ist der Schritt, wenn sie sich ändert', () => {
   oeffne([WAEHLEN, TIPPEN]);
   expect(karte()).toHaveTextContent('Tippe auf das Symbol und wähle eine deiner Listen für das Rezept.');

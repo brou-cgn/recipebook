@@ -1,7 +1,7 @@
 /**
  * Texte der Einführung einer Seite (src/components/einfuehrung/SeitenEinfuehrung.js): der Rahmen aller Einführungen und je Seite ein Satz
- * je Schritt (kueche.js, kochbuch.js, festtafel.js, atelier.js, chefkoch.js, menue.js, rezeptansicht.js). Aufbau und Regeln:
- * src/i18n/texte.js.
+ * je Schritt (kueche.js, kochbuch.js, festtafel.js, atelier.js, chefkoch.js, menue.js, rezeptansicht.js,
+ * menueansicht.js). Aufbau und Regeln: src/i18n/texte.js.
  *
  * Ein Satz sagt, was zu tun ist und was dann geschieht, in höchstens zwei Zeilen. `{name}` ist die Beschriftung der hervorgehobenen Stelle,
  * wie die Seite sie gerade zeigt („Neue Rezepte“, „Italienische Küche“).
@@ -36,6 +36,8 @@ export default {
     kochbuchNeuesRezept: 'Hier legst du ein neues Rezept an. Tippe darauf, und es geht weiter.',
     kochbuchSuche: 'Tippe auf das Such-Symbol, um zu suchen und zu filtern.',
     kochbuchFilter: 'Tippe auf „{name}“, um nur diese Rezepte zu sehen.',
+    kochbuchSucheZu: 'Tippe neben die Suche, und sie schließt sich. Der Filter bleibt.',
+    kochbuchFilterLoesen: 'Halte das Suchsymbol kurz gedrückt, und alle Filter sind wieder weg.',
     // Festtafel (festtafel.js); die Knöpfe tragen Symbole, die sich einrichten lassen: Die Sätze nennen sie deshalb nicht
     festtafelFavoriten: 'Tippe hier, und du siehst nur deine Favoriten.',
     festtafelAlle: 'Tippe noch einmal, und alle Menüs sind wieder da.',
@@ -77,6 +79,13 @@ export default {
     rezeptEigeneVersion: 'Hier machst du aus dem Rezept deine eigene Version, das Original bleibt, wie es ist. Tippe darauf, und die Einführung ist zu Ende.',
     // Rezeptansicht, am eigenen Rezept, das noch nicht alle sehen (Folge `rezeptansicht-veroeffentlichen`)
     rezeptVeroeffentlichen: 'Dieses Rezept sehen noch nicht alle. Hier veröffentlichst du es, die App fragt vorher nach. Tippe darauf, und die Einführung ist zu Ende.',
+    // Menüansicht, ein geöffnetes Menü der Festtafel (menueansicht.js)
+    menueansichtEinkauf: 'Tippe hier, und aus allen Rezepten des Menüs wird eine Einkaufsliste.',
+    menueansichtEinkaufZu: 'Hier wählst du die Portionen je Rezept, daraus entsteht die Liste. Tippe auf das Kreuz, und das Fenster schließt sich wieder.',
+    menueansichtTeilen: 'Hier gibst du das Menü als Link weiter, auch an Gäste ohne Konto. Tippe darauf, und es geht weiter.',
+    menueansichtUhrzeiten: 'Hier legst du fest, wann welcher Gang kommt. Tippe darauf, und es geht weiter.',
+    menueansichtPlanen: 'Hier plant die App deinen Abend: wann du womit anfangen musst. Tippe darauf, und die Einführung ist zu Ende.',
+    menueansichtAnsehen: 'Hier siehst du den Ablauf des Abends: wann du womit anfangen musst. Tippe darauf, und die Einführung ist zu Ende.',
   },
   en: {
     name: 'Introduction',
@@ -92,6 +101,8 @@ export default {
     kochbuchNeuesRezept: 'Here you add a new recipe. Tap it and we move on.',
     kochbuchSuche: 'Tap the search icon to search and filter.',
     kochbuchFilter: 'Tap “{name}” to see only these recipes.',
+    kochbuchSucheZu: 'Tap outside the search and it closes. The filter stays.',
+    kochbuchFilterLoesen: 'Press and hold the search icon for a moment and all filters are gone.',
     festtafelFavoriten: 'Tap here to see only your favourites.',
     festtafelAlle: 'Tap again to bring back all menus.',
     festtafelNeuesMenue: 'Here you create a new menu. Tap it and we move on.',
@@ -126,6 +137,12 @@ export default {
     rezeptBearbeiten: 'Here you change the recipe. Tap it and the introduction is over.',
     rezeptEigeneVersion: 'Here you turn the recipe into your own version; the original stays as it is. Tap it and the introduction is over.',
     rezeptVeroeffentlichen: 'Not everyone can see this recipe yet. Here you publish it; the app asks first. Tap it and the introduction is over.',
+    menueansichtEinkauf: 'Tap here and all recipes of the menu become one shopping list.',
+    menueansichtEinkaufZu: 'Here you choose the servings for each recipe, and the list is made from them. Tap the cross and the window closes again.',
+    menueansichtTeilen: 'Here you pass the menu on as a link, even to guests without an account. Tap it and we move on.',
+    menueansichtUhrzeiten: 'Here you set when each course is served. Tap it and we move on.',
+    menueansichtPlanen: 'Here the app plans your evening: when to start on what. Tap it and the introduction is over.',
+    menueansichtAnsehen: 'Here you see the plan for the evening: when to start on what. Tap it and the introduction is over.',
   },
   fr: {
     name: 'Introduction',
@@ -141,6 +158,8 @@ export default {
     kochbuchNeuesRezept: 'Ici, tu ajoutes une nouvelle recette. Touche-le, et on continue.',
     kochbuchSuche: 'Touche le symbole de recherche pour chercher et filtrer.',
     kochbuchFilter: `Touche «${NBSP}{name}${NBSP}» pour ne voir que ces recettes.`,
+    kochbuchSucheZu: 'Touche à côté de la recherche, et elle se ferme. Le filtre reste.',
+    kochbuchFilterLoesen: 'Maintiens le symbole de recherche appuyé un instant, et tous les filtres disparaissent.',
     festtafelFavoriten: 'Touche ici pour ne voir que tes favoris.',
     festtafelAlle: 'Touche encore une fois pour revoir tous les menus.',
     festtafelNeuesMenue: 'Ici, tu crées un nouveau menu. Touche-le, et on continue.',
@@ -175,5 +194,11 @@ export default {
     rezeptBearbeiten: 'Ici, tu modifies la recette. Touche-le, et l’introduction est terminée.',
     rezeptEigeneVersion: `Ici, tu fais de la recette ta propre version${NBSP}; l’original reste tel quel. Touche-le, et l’introduction est terminée.`,
     rezeptVeroeffentlichen: `Tout le monde ne voit pas encore cette recette. Ici, tu la publies${NBSP}; l’app te demande d’abord confirmation. Touche-le, et l’introduction est terminée.`,
+    menueansichtEinkauf: 'Touche ici, et toutes les recettes du menu deviennent une seule liste de courses.',
+    menueansichtEinkaufZu: 'Ici, tu choisis les portions de chaque recette, et la liste en découle. Touche la croix, et la fenêtre se referme.',
+    menueansichtTeilen: 'Ici, tu transmets le menu par un lien, même à des invités sans compte. Touche-le, et on continue.',
+    menueansichtUhrzeiten: 'Ici, tu fixes l’heure de chaque plat. Touche-le, et on continue.',
+    menueansichtPlanen: `Ici, l’app planifie ta soirée${NBSP}: quand commencer quoi. Touche-le, et l’introduction est terminée.`,
+    menueansichtAnsehen: `Ici, tu vois le déroulé de la soirée${NBSP}: quand commencer quoi. Touche-le, et l’introduction est terminée.`,
   },
 };

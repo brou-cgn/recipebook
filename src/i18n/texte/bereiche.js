@@ -4,8 +4,8 @@
  * 22.11.2026, Eigentümer: Bereichsnamen werden übersetzt (docs/vorhaben/mehrsprachigkeit.md,
  * „Entschieden“). Wer einen Namen ändern will, ändert ihn nur hier. `atelier` ist die kurze
  * Form für die untere Navigation, `kochatelier` die lange für das Menü. `menue` ist das Menü
- * selbst und `rezeptansicht` das geöffnete Rezept, wie die Einstellungen sie bei den Sätzen
- * ihrer Einführung nennen.
+ * selbst, `rezeptansicht` das geöffnete Rezept und `menueansicht` das geöffnete Menü, wie die
+ * Einstellungen sie bei den Sätzen ihrer Einführung nennen.
  */
 export default {
   de: {
@@ -20,6 +20,7 @@ export default {
     kochschule: 'Kochschule',
     menue: 'Menü oben rechts',
     rezeptansicht: 'Rezeptansicht',
+    menueansicht: 'Menüansicht',
   },
   en: {
     kueche: 'Kitchen',
@@ -33,6 +34,7 @@ export default {
     kochschule: 'Cooking school',
     menue: 'Menu at the top right',
     rezeptansicht: 'Recipe view',
+    menueansicht: 'Menu view',
   },
   fr: {
     kueche: 'Cuisine',
@@ -46,5 +48,6 @@ export default {
     kochschule: 'École de cuisine',
     menue: 'Menu en haut à droite',
     rezeptansicht: 'Vue de la recette',
+    menueansicht: 'Vue du menu',
   },
 };

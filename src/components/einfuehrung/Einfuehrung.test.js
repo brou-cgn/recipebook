@@ -67,7 +67,7 @@ test('führt durch das Kochbuch: nur die Schritte, die es für die Rolle gibt', 
   const oeffneSuche = jest.fn();
   const karte = await oeffne(onEnde, oeffneSuche);
 
-  expect(karte).toHaveTextContent('Schritt 1 von 2');
+  expect(karte).toHaveTextContent('Schritt 1 von 4');
   expect(karte).toHaveTextContent('Tippe auf das Such-Symbol, um zu suchen und zu filtern.');
   fireEvent.click(screen.getByRole('button', { name: 'Suche' }));
   expect(oeffneSuche).toHaveBeenCalledTimes(1);

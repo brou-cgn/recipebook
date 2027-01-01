@@ -71,6 +71,18 @@ describe('MobileSearchOverlay – Markierungen für die Einführung des Kochbuch
   });
 });
 
+describe('MobileSearchOverlay – Tipp neben die Suche', () => {
+  test('die freie Fläche darüber schließt sie, ein Tipp in die Suche nicht', async () => {
+    const onClose = jest.fn();
+    renderOverlay({ onClose });
+    fireEvent.click(screen.getByRole('searchbox'));
+    fireEvent.click(document.querySelector('.mobile-search-panel'));
+    expect(onClose).not.toHaveBeenCalled();
+    fireEvent.click(document.querySelector('[data-einfuehrung="suche-daneben"]'));
+    await waitFor(() => expect(onClose).toHaveBeenCalledTimes(1));
+  });
+});
+
 describe('MobileSearchOverlay – cuisine group children in search', () => {
   beforeEach(() => {
     localStorage.clear();

@@ -40,7 +40,7 @@ export function GangZeitenFestlegen({ menu, darfBearbeiten, icon, onOeffnen }) {
   const t = useTexte(menueAblaufTexte);
   const gaenge = gaengeMitUhrzeit(menu);
   if (!darfBearbeiten || gaenge.length === 0 || gaenge.some((gang) => zeitFuerSektion(menu, gang.sektionName) !== null)) return null;
-  return <MenueKopfKnopf name={t('festlegen')} icon={icon} onClick={onOeffnen} />;
+  return <MenueKopfKnopf name={t('festlegen')} icon={icon} onClick={onOeffnen} stelle="menueansicht-uhrzeiten" />;
 }
 
 /** Uhrzeit neben dem Namen eines Gangs; für Bearbeiter ein Knopf, der das Sheet öffnet. */

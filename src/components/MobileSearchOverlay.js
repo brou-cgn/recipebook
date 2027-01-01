@@ -433,18 +433,19 @@ function MobileSearchOverlay({ isOpen, onClose: onCloseProp, recipes, onSelectRe
   return (
     <div
       ref={dialogRef}
-      className={`dialog-grund mobile-search-overlay${closing ? ' mobile-search-overlay--closing' : ''}`}
+      className={`dialog-grund mobile-search-overlay mobile-search-overlay--gestapelt${closing ? ' mobile-search-overlay--closing' : ''}`}
       role="dialog"
       aria-modal="true"
       aria-label={t('rezepteSuchen')}
       tabIndex={-1}
+      style={{ paddingBottom: panelBottom }}
       onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}
     >
+      {/* Die freie Fläche über der Suche: Ein Tipp darauf schließt sie. Ein eigenes Element, damit die Einführung des Kochbuchs
+          es hervorheben kann (components/einfuehrung/kochbuch.js) */}
+      <div className="mobile-search-frei" data-einfuehrung="suche-daneben" onClick={onClose} />
       {/* Panel sits at the bottom of the visible viewport, above the keyboard */}
-      <div
-        className="mobile-search-panel"
-        style={{ bottom: panelBottom }}
-      >
+      <div className="mobile-search-panel">
         {/* Tiles carousel – displayed at the top of the panel */}
         <div className="mobile-search-results" role="listbox" aria-label={t('suchergebnisse')}>
           {!showRecipes && (

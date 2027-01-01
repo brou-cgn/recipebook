@@ -64,11 +64,14 @@ export default function useKochbuchFilter(daten, { currentView, selectedGroup: g
   }, []);
 
   const filtere = (teil) => setRecipeFilters((bisher) => ({ ...bisher, ...teil }));
+  /** Alles wieder wie beim Öffnen der App, auch die abgeschalteten Inhaltsarten: Sonst bliebe „Filter aktiv“ stehen */
   const setzeZurueck = () => {
     setRecipeFilters(KEINE_FILTER);
     setShowFavoritesOnly(false);
     setShowSeasonalOnly(false);
     setSearchTerm('');
+    setShowRecipes(true);
+    setShowTutorials(true);
   };
 
   // Die geöffnete Liste immer aus dem laufenden Abo: Der beim Öffnen gemerkte Stand veraltet, etwa wenn ein Mitglied geht. Er gilt nur,
@@ -139,12 +142,6 @@ export default function useKochbuchFilter(daten, { currentView, selectedGroup: g
     leereKulinarik: () => filtere({ selectedCuisines: [] }),
     /** Nur die Rezepte einer Liste; Suche und Favoriten bleiben */
     zeigeListe: (groupId) => setRecipeFilters({ ...KEINE_FILTER, selectedGroup: groupId || '' }),
-    /** Alles wieder wie beim Öffnen der App */
-    zeigeAlles: () => {
-      setzeZurueck();
-      setShowRecipes(true);
-      setShowTutorials(true);
-    },
     // Dieselben Filter am Rechner neben dem Kochbuch (RecipeFilterSidebar) und auf dem Handy in der Suche (MobileSearchOverlay)
     filterProps: {
       recipes: vorrat,
