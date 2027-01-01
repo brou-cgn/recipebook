@@ -332,7 +332,8 @@ ihn übermittelt hat; nachprüfen lässt er sich von hier aus nicht.
   - Gebaut ist das am 01.01.2027 so (Deutung von Claude, aus „zwei Rezepte“): An einem geöffneten Rezept oder Menü
     läuft je Öffnen höchstens eine Folge der Seite, auch wenn sie auf der Seite endet. Die zweite Folge des Rezepts
     endet auf dem Rezept; das Schloss kommt trotzdem erst am nächsten geöffneten eigenen Rezept, das nicht
-    veröffentlicht ist. Dasselbe Rezept noch einmal zu öffnen zählt als nächstes.
+    veröffentlicht ist. Dasselbe Rezept noch einmal zu öffnen zählt als nächstes. Dass das Schloss erst dann kommt,
+    hat er am 01.01.2027 im Auswahl-Dialog bestätigt („Alle vier so lassen“).
   - Findet eine Folge am geöffneten Rezept oder Menü keine ihrer Stellen (das Schloss am veröffentlichten Rezept),
     gilt sie nicht als gesehen und versucht es am nächsten geöffneten wieder. Auf den übrigen Seiten versucht sie es
     wie bisher erst nach dem nächsten Start der App.
@@ -491,7 +492,8 @@ ihn übermittelt hat; nachprüfen lässt er sich von hier aus nicht.
     letzten Schritt mit „Tippe darauf, und die Einführung ist zu Ende.“
   - Ist ein solcher Schritt je nach Rolle oder Rezept einmal der letzte und einmal nicht, hat er für beide Fälle
     einen Satz. So an der Rezeptansicht „Teilen“: Wer keinen runden Knopf hat, liest dort „… und die Einführung ist
-    zu Ende.“ Diesen vierzehnten Satz hat Claude beim Bauen ergänzt (01.01.2027); abgenommen hat er ihn nicht.
+    zu Ende.“ Diesen vierzehnten Satz hat Claude beim Bauen ergänzt (01.01.2027); er hat ihn am selben Tag im
+    Auswahl-Dialog bestätigt („Alle vier so lassen“, Tracker, „Ablaufplan 3“, „Anders als im Plan“).
   - Wo er vom Vorschlag abwich, musste der Satz mit: Die Sätze am Schloss und an „Ablauf planen“ hat Claude an
     seine Wahl angepasst (Tracker, Ablaufpläne 3 und 4); abgenommen hat er sie in dieser Fassung nicht.
 - **Umgesetzt**: Schritt mit `ohneWirkung` und Schritt mit `fenster` in `src/components/einfuehrung/SeitenEinfuehrung.js`.

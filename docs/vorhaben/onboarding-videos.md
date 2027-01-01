@@ -25,8 +25,10 @@ Einführung ein Ablaufplan zur Freigabe; Abschnitt „Einführung in der App“,
 Gewählt hat er am selben Tag: am Rezept neun Stellen, am Menü vier. Die Ablaufpläne 3 und 4 dazu hat er am 01.01.2027
 freigegeben (Frage 21). Die Rezeptansicht ist am selben Tag gebaut, drei kurze Folgen an drei geöffneten Rezepten:
 Abschnitt „Einführung in der App“, „Ablaufplan 3“ („Gebaut“, „Anders als im Plan“) und „Geprüft an der
-Rezeptansicht“. In `main` ist sie noch nicht (Branch `claude/clever-hawking-25xu1k`, noch kein PR), abgenommen auch
-nicht (Frage 22). Als Nächstes folgt die Menüansicht nach Ablaufplan 4.
+Rezeptansicht“. Was Claude dabei anders entschieden hat als im Plan, hat er am 01.01.2027 im Auswahl-Dialog
+bestätigt („Alle vier so lassen“). In `main` kommt sie mit dem Pull Request, den er im selben Dialog freigegeben hat
+(„Ja, öffnen und mergen“; Branch `claude/clever-hawking-25xu1k`); am iPhone abgenommen ist sie nicht (Frage 22). Als
+Nächstes folgt die Menüansicht nach Ablaufplan 4.
 Daneben stehen
 Technik und Skill für aufgenommene Filme, es gibt zwei, Kochbuch und Kochmodus, beide nicht abgenommen; ob sie
 weiterlaufen, ist offen, Frage 9).
@@ -218,7 +220,7 @@ Blende weich ein- und ausblendet oder springen lässt.
 | Festtafel | Vorschlag von Claude: der Favoriten-Knopf (nur die Favoriten zeigen), derselbe Knopf noch einmal (wieder alle), dann ein Menü antippen; das öffnet es und beendet die Einführung. Auf der leeren Festtafel ein einziger Schritt: der Knopf für ein neues Menü, der Tipp öffnet das Formular | gebaut am 31.12.2026, nicht abgenommen |
 | Chefkoch & mehr | Vorschlag von Claude: „Mein Kochbuch“ antippen (die Zeitleiste öffnet sich, der Rahmen reicht dann bis zu ihrem ersten Eintrag), noch einmal antippen (sie schließt sich), dann das eigene Profil antippen; das öffnet die persönlichen Daten und beendet die Einführung | gebaut am 31.12.2026, nicht abgenommen |
 | Menü oben rechts (drei Striche) | Vom Eigentümer genannt (01.01.2027): nur „Kurzbefehl installieren“, mit seinen Bildschirmfotos. Fünf Schritte: der Eintrag, drei Bilder mit markiertem Knopf, der echte Tipp auf den Eintrag; siehe „Ablaufplan 2“ | gebaut am 01.01.2027 nach dem freigegebenen Ablaufplan 2, mit seinen Fotos vom selben Tag (PR #4102); nicht abgenommen |
-| Rezeptansicht | Auftrag des Eigentümers vom 01.01.2027 („Rezeptdetailansicht“). Von ihm gewählt am 01.01.2027 (unten, „Stellen zur Auswahl“): Schloss (veröffentlichen), Favorit, Einkaufsliste, Kochtagebuch, Bewerten, Teilen, Portionen, runder Knopf (Bearbeiten oder eigene Version), Kochmodus. Ablaufplan 3 (unten): drei kurze Folgen, von ihm freigegeben am 01.01.2027 | gebaut am 01.01.2027 nach dem freigegebenen Ablaufplan 3 (Branch `claude/clever-hawking-25xu1k`, noch kein PR); nicht abgenommen |
+| Rezeptansicht | Auftrag des Eigentümers vom 01.01.2027 („Rezeptdetailansicht“). Von ihm gewählt am 01.01.2027 (unten, „Stellen zur Auswahl“): Schloss (veröffentlichen), Favorit, Einkaufsliste, Kochtagebuch, Bewerten, Teilen, Portionen, runder Knopf (Bearbeiten oder eigene Version), Kochmodus. Ablaufplan 3 (unten): drei kurze Folgen, von ihm freigegeben am 01.01.2027 | gebaut am 01.01.2027 nach dem freigegebenen Ablaufplan 3 (Branch `claude/clever-hawking-25xu1k`, Pull Request von ihm am 01.01.2027 freigegeben); Abweichungen vom Plan von ihm bestätigt, am iPhone nicht abgenommen |
 | Menüansicht (ein geöffnetes Menü der Festtafel) | Auftrag des Eigentümers vom 01.01.2027 („Menüdetailansicht“). Von ihm gewählt am 01.01.2027 (unten, „Stellen zur Auswahl“): Einkaufsliste, „Uhrzeiten festlegen“, „Ablauf planen“, Teilen. Ablaufplan 4 (unten): eine Folge am eigenen Menü, von ihm freigegeben am 01.01.2027; folgt nach der Rezeptansicht | nicht gebaut |
 
 **Stellen zur Auswahl: Rezeptansicht und Menüansicht (vorgelegt und von ihm gewählt am 01.01.2027).**
@@ -401,7 +403,8 @@ hat, steht unter „Entschieden“; Folge 3 steht unten schon so, wie er sie gew
     `-teilen`, `-bearbeiten`; `rezeptansicht-fremd-einfuehrung-version` (Rolle Edit am fremden Rezept);
     `rezeptansicht-lesen-einfuehrung-teilen` (Rolle Read am Rezept mit Freigabe-Link);
     `rezeptansicht-veroeffentlichen-einfuehrung-schloss` (die Suppe der Testdaten, dafür nicht veröffentlicht).
-- **Anders als im Plan** (beim Bauen von Claude entschieden, von ihm nicht abgenommen; Frage 22):
+- **Anders als im Plan** (beim Bauen von Claude entschieden; von ihm am 01.01.2027 im Auswahl-Dialog bestätigt:
+  „Alle vier so lassen“):
   1. Am runden Knopf heißt es „Hier änderst du das Rezept. …“, nicht „dein Rezept“: Den Knopf hat, wer das Rezept
      direkt ändern darf, also auch ein Admin am Rezept eines anderen.
   2. Portionen: Im Rahmen steht die Zeile „Zutaten für“ samt den ersten vier Zutaten, damit man sieht, was der Tipp
@@ -414,6 +417,10 @@ hat, steht unter „Entschieden“; Folge 3 steht unten schon so, wie er sie gew
   4. Nach Folge 2 am eigenen, nicht veröffentlichten Rezept kommt das Schloss nicht gleich, sondern beim nächsten
      Öffnen eines solchen Rezepts: je geöffnetem Rezept eine Folge, auch wenn sie auf dem Rezept endet (`regeln.md`,
      R8). Der Plan sagte dazu nur, dass die beiden anderen Folgen vorgehen.
+- **Nach dem Bauen entschieden** (seine Antworten im Auswahl-Dialog am 01.01.2027): zum Pull Request „Ja, öffnen
+  und mergen“; zu den vier Punkten oben „Alle vier so lassen“; zum Nebenbefund an der Einkaufsliste (unten,
+  „Geprüft an der Rezeptansicht“, „Aufgefallen“, und „Nebenbefunde“) „Als Befund eintragen“. Zur Wahl standen dort
+  auch „Eintragen und gleich beheben“ und „Nichts tun“: Behoben wird er also nicht mit diesem Pull Request.
 
 **Ablaufplan 4: Einführung der Menüansicht (freigegeben am 01.01.2027).**
 Aus seinen vier Stellen, eine Folge. Er hat den Plan am 01.01.2027 im Auswahl-Dialog freigegeben: „Ja, so bauen“.
@@ -838,9 +845,9 @@ entdeckt. Hier nicht aufnehmbar: Kurzbefehl einrichten, App auf den Home-Bildsch
 22. **Rezeptansicht abnehmen** (gebaut am 01.01.2027): am eigenen iPhone durchgehen, was hier nicht prüfbar ist
     (Abschnitt „Einführung in der App“, „Nicht geprüft“). Dazu drei Rezepte nacheinander öffnen, als drittes ein
     eigenes, das nicht veröffentlicht ist; nach „Intro erneut anzeigen“ kommen auf dem Weg dorthin zuerst die
-    Einführungen der Küche und des Kochbuchs. Und bestätigen oder ändern, was Claude beim Bauen entschieden hat
-    („Ablaufplan 3“, „Anders als im Plan“): „das Rezept“ statt „dein Rezept“ am runden Knopf, der Rahmen an den
-    Portionen, der vierzehnte Satz, das Schloss erst am nächsten Rezept.
+    Einführungen der Küche und des Kochbuchs. Was Claude beim Bauen anders entschieden hat als im Plan
+    („Ablaufplan 3“, „Anders als im Plan“), hat er am 01.01.2027 im Auswahl-Dialog bestätigt: „Alle vier so lassen“.
+    Offen ist der Gang am iPhone. Der Satz am Schloss ist dabei noch Claudes Fassung (`regeln.md`, R12).
 
 ## Nebenbefunde
 
@@ -867,6 +874,12 @@ dabei:
   Scrollen ab, ist gestrichen: Der Knopf endet nur bei `touchend` und `touchcancel`, und Handy-Browser brechen die
   Berührung beim Scrollen soweit bekannt nicht ab. Am Gerät weiter ungeprüft.
 - **P88** Die Startdateien lagen am 31.12.2026 nur 1,8 kB unter der Grenze der CI (oben, „Startdateien“).
+- Neu am 01.01.2027, beim Prüfen der Rezeptansicht: Jede geöffnete Einkaufsliste versucht, Umrechnungen, die ihr
+  fehlen, ohne Werte in die Tabelle der Einstellungen zu schreiben (`addMissingConversionEntries` in
+  `src/utils/customLists.js`; aufgerufen am Rezept, am Menü und im Verbrauch eines Events). Schreiben dürfen die
+  Tabelle nur Bearbeiter, Moderatoren und Admins (`firestore.rules`); bei den Rollen Lesen und Kommentieren wird der
+  Versuch abgewiesen und steht nur in der Konsole. Er hat am 01.01.2027 gewählt: „Als Befund eintragen“. Die Nummer
+  im Dashboard wird hier nachgetragen.
 
 Nicht eingetragen ist das Kochmodus-Symbol auf hellem Foto: Die App wählt dunkle Symbole, wenn am Foto „hell“
 vermerkt ist (`useSymbole` in `src/components/rezeptansicht/Rezeptbilder.js`; die Angabe entsteht beim Hochladen im
