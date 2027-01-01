@@ -25,10 +25,6 @@ const KEIN_DIALOG = {
   'components/rezeptformular/Zeile.js': ['context-menu-backdrop'],
 };
 const EIGENER_GRUND = {
-  // Zeigt auf eine Stelle der Seite: Dort hat der Grund ein Loch, weichgezeichnet wäre sie nicht zu erkennen
-  'components/AtelierOnboardingOverlay.js': ['atelier-onboarding-overlay'],
-  // Füllt den ganzen Bildschirm, dahinter ist nichts zu sehen
-  'components/AtelierSwipeTrainerOverlay.js': ['atelier-swipe-trainer-overlay'],
   // Nach langem Druck auf ein Rezept, gestaltet wie das Kontextmenü in iOS
   'components/RezeptVorschau.js': ['rezept-vorschau-overlay'],
   // Wartezeichen ohne Karte: Die Seite bleibt darunter zu erkennen

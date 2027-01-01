@@ -236,6 +236,30 @@ ihn übermittelt hat; nachprüfen lässt er sich von hier aus nicht.
   statt der Vorgabe, für Mitglieder dieser Sprache, und `{name}` ist durch die Beschriftung der Stelle ersetzt.
   Feld leeren und speichern: Die Vorgabe gilt wieder. Jeder Schritt jeder Einführung hat dort seine drei Felder.
 
+### R7 · Je Seite eine Einführung: Die frühere des Kochateliers ist entfernt
+
+- **Wunsch** (01.01.2027): „Das alte Onboardingvideo für das Atelier soll entfernt werden.“
+- **Heißt**: Das Kochatelier hat nur noch die Einführung nach R5. Die frühere, die im Testmodus bei jedem Tipp auf
+  den Reiter „Atelier“ davor lief, gibt es nicht mehr: Der Reiter öffnet das Atelier sofort.
+- **Deutung**:
+  - „Das alte Onboardingvideo“ ist die ganze frühere Folge, nicht nur ihr erstes Bild: der Hinweis „Dein Atelier,
+    dein Kreativraum“ an der unteren Leiste, die Seite „Wonach suchst du heute?“ mit den Speisekategorien, das
+    Swipe-Training mit den vier Übungskarten und die zwei Karten „Let's Taste“ und „The Final Bite“. Er antwortet
+    damit auf die Frage, ob beide Einführungen bleiben (Tracker, frühere Frage 12).
+  - Die Seite der Speisekategorien geht mit: Sie war nur über diese Folge zu erreichen. Nach Speisekategorien
+    filtert man im Atelier weiter über den Filter.
+  - Für jede Seite gilt: eine Einführung. Bekommt eine Seite eine neue, ersetzt sie die frühere, statt davor oder
+    danach zu laufen.
+  - Nicht gemeint sind seine Entwürfe dazu in `docs/` (`broubook-onboarding-v2.html`, `broubook-onboarding-s3.html`):
+    Sie liegen nicht in der App und bleiben, bis er sie nennt.
+- **Umgesetzt**: Entfernt sind `src/app/AtelierEinfuehrung.js`, die Bausteine `AtelierOnboardingOverlay`,
+  `AtelierCategorySelectionPage`, `AtelierSwipeTrainerOverlay` und `AtelierTasteIntroOverlay` in `src/components/`,
+  ihre Texte (`src/i18n/texte/atelier.js`) und die Ansicht `atelierCategorySelection`. `src/app/useAtelier.js` kennt
+  keine Einführung mehr.
+- **Prüfen**: Im Testmodus auf den Reiter „Atelier“ tippen: Das Atelier steht sofort da, und beim ersten Mal beginnt
+  die Einführung nach R5 mit der obersten Karte. Kein Hinweis an der Leiste, keine Seite „Wonach suchst du heute?“,
+  keine Übungskarten.
+
 ## Ausgangswerte
 
 Von Claude gewählt, vom Eigentümer weder bestätigt noch beanstandet. Äußert er sich zu einem, wird daraus eine

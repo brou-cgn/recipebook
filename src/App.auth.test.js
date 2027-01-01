@@ -390,32 +390,6 @@ jest.mock('./utils/groupFirestore', () => ({
 }));
 
 describe('App authentication view handling', () => {
-  function getReactProps(element) {
-    const key = Object.keys(element).find((value) => value.startsWith('__reactProps$'));
-    return key ? element[key] : null;
-  }
-
-  function dragTrainer(dx, dy) {
-    const card = screen.getByTestId('atelier-swipe-trainer-card');
-    const props = getReactProps(card);
-    act(() => {
-      props.onPointerDown({ clientX: 0, clientY: 0, pointerId: 1, currentTarget: card });
-    });
-    act(() => {
-      props.onPointerMove({ clientX: dx, clientY: dy, pointerId: 1, currentTarget: card });
-    });
-    act(() => {
-      props.onPointerUp({ clientX: dx, clientY: dy, pointerId: 1, currentTarget: card });
-    });
-    act(() => {
-      getReactProps(screen.getByTestId('atelier-swipe-trainer-card')).onTransitionEnd?.({ propertyName: 'transform' });
-    });
-  }
-
-  const swipeTrainerRight = () => dragTrainer(120, 0);
-  const swipeTrainerLeft = () => dragTrainer(-120, 0);
-  const swipeTrainerUp = () => dragTrainer(0, -120);
-
   beforeEach(() => {
     mockAuthStateCallback = null;
     mockAngemeldet = null;
@@ -654,32 +628,6 @@ describe('App authentication view handling', () => {
     expect(nav).toHaveAttribute('data-visible', 'true');
   });
 
-  test('atelier opens directly without onboarding overlay when global onboarding testmode is disabled', async () => {
-    mockGetRolePermissions.mockResolvedValue({ user: { startseite: true, onboardingTestmode: true } });
-    mockGetOnboardingTestmodeActive.mockResolvedValue(false);
-
-    render(<App />);
-    expect(await screen.findByTestId('login-view')).toBeInTheDocument();
-
-    await act(async () => {
-      mockAuthStateCallback({
-        id: 'user-nav-onboarding-disabled',
-        vorname: 'Atelier',
-        nachname: 'Off',
-        email: 'atelier-off@example.com',
-        role: 'user',
-        startseite: true,
-      });
-      await Promise.resolve();
-    });
-
-    const nav = await screen.findByRole('navigation', { name: 'Hauptnavigation' });
-    fireEvent.click(within(nav).getByRole('button', { name: 'Atelier' }));
-
-    expect(await screen.findByTestId('tagesmenu-view')).toBeInTheDocument();
-    expect(screen.queryByRole('dialog', { name: 'Atelier Onboarding' })).not.toBeInTheDocument();
-  });
-
   test('loads onboarding testmode only after login', async () => {
     render(<App />);
     expect(await screen.findByTestId('login-view')).toBeInTheDocument();
@@ -702,7 +650,7 @@ describe('App authentication view handling', () => {
     });
   });
 
-  test('atelier shows onboarding overlay when global onboarding testmode and user permission are enabled', async () => {
+  test('der Reiter „Atelier“ öffnet das Kochatelier sofort, auch im Onboarding-Testmodus: Eine Einführung davor gibt es nicht mehr', async () => {
     mockGetRolePermissions.mockResolvedValue({ user: { startseite: true, onboardingTestmode: true } });
     mockGetOnboardingTestmodeActive.mockResolvedValue(true);
 
@@ -720,17 +668,19 @@ describe('App authentication view handling', () => {
       });
       await Promise.resolve();
     });
+    await waitFor(() => expect(mockGetOnboardingTestmodeActive).toHaveBeenCalled());
+    await act(async () => {});
 
     const nav = await screen.findByRole('navigation', { name: 'Hauptnavigation' });
     fireEvent.click(within(nav).getByRole('button', { name: 'Atelier' }));
 
-    expect(await screen.findByRole('dialog', { name: 'Atelier Onboarding' })).toBeInTheDocument();
-    expect(screen.queryByTestId('tagesmenu-view')).not.toBeInTheDocument();
+    expect(await screen.findByTestId('tagesmenu-view')).toBeInTheDocument();
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(nav).toHaveAttribute('data-visible', 'true');
   });
 
-  test('kategorien-auswahl erscheint nach dem onboarding-overlay vor dem swipe-training und übernimmt die auswahl', async () => {
-    mockGetRolePermissions.mockResolvedValue({ user: { startseite: true, onboardingTestmode: true } });
-    mockGetOnboardingTestmodeActive.mockResolvedValue(true);
+  test('das Atelier merkt sich die gewählten Speisekategorien, aber nur solche, die es in den interaktiven Listen gibt', async () => {
+    mockGetRolePermissions.mockResolvedValue({ user: { startseite: true } });
     mockSubscribeToGroups.mockImplementation((_userId, callback) => {
       callback([
         {
@@ -769,22 +719,11 @@ describe('App authentication view handling', () => {
     const nav = await screen.findByRole('navigation', { name: 'Hauptnavigation' });
     fireEvent.click(within(nav).getByRole('button', { name: 'Atelier' }));
 
-    fireEvent.click(screen.getByRole('button', { name: 'Weiter' }));
-
-    expect(await screen.findByTestId('atelier-category-selection-view')).toBeInTheDocument();
-    expect(screen.queryByRole('dialog', { name: 'Swipe-Training' })).not.toBeInTheDocument();
-
-    fireEvent.click(screen.getByRole('button', { name: 'Dessert' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Kochatelier öffnen' }));
-
-    expect(await screen.findByRole('dialog', { name: 'Swipe-Training' })).toBeInTheDocument();
-
-    swipeTrainerRight();
-    swipeTrainerLeft();
-    swipeTrainerUp();
-    swipeTrainerLeft();
-
     expect(await screen.findByTestId('tagesmenu-view')).toBeInTheDocument();
+    expect(mockTagesmenuProps.mock.lastCall[0].selectedCategories).toEqual([]);
+
+    // Gewählt wird im Filter des Ateliers (TagesmenuFilterOverlay.js); „Frühstück“ trägt hier kein Rezept
+    act(() => mockTagesmenuProps.mock.lastCall[0].onSelectedCategoriesChange(['Dessert', 'Frühstück']));
     expect(mockTagesmenuProps.mock.lastCall[0].selectedCategories).toEqual(['Dessert']);
   });
 
@@ -1526,20 +1465,9 @@ describe('App authentication view handling', () => {
       expect(await screen.findByTestId('einfuehrung')).toHaveAttribute('data-seite', 'chefkoch');
     });
 
-    test('die des Kochateliers wartet, bis dessen eigene Einführung davor durch ist (Swipe-Training)', async () => {
+    test('die des Kochateliers beginnt gleich nach dem Tipp auf den Reiter: Eine Einführung davor gibt es nicht mehr', async () => {
       await starte({ startseite: true, profil: { einfuehrungenGesehen: ['kueche'] } });
       fireEvent.click(within(screen.getByRole('navigation', { name: 'Hauptnavigation' })).getByRole('button', { name: 'Atelier' }));
-      expect(await screen.findByRole('dialog', { name: 'Atelier Onboarding' })).toBeInTheDocument();
-      fireEvent.click(screen.getByRole('button', { name: 'Weiter' }));
-      expect(await screen.findByTestId('atelier-category-selection-view')).toBeInTheDocument();
-      fireEvent.click(screen.getByRole('button', { name: 'Kochatelier öffnen' }));
-      expect(await screen.findByRole('dialog', { name: 'Swipe-Training' })).toBeInTheDocument();
-      expect(screen.queryByTestId('einfuehrung')).not.toBeInTheDocument();
-
-      swipeTrainerRight();
-      swipeTrainerLeft();
-      swipeTrainerUp();
-      swipeTrainerLeft();
       expect(await screen.findByTestId('tagesmenu-view')).toBeInTheDocument();
       expect(await screen.findByTestId('einfuehrung')).toHaveAttribute('data-seite', 'atelier');
     });

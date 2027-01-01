@@ -542,10 +542,10 @@ const SEITEN_EINFUEHRUNGEN = {
       (page) => page.locator('[data-einfuehrung="festtafel-favoriten"]').click(),
     ],
   },
-  // Über das Menü: Der Reiter der unteren Leiste zeigte im Testmodus zuerst das Swipe-Training. Der Wisch nach rechts parkt
-  // die oberste Karte wirklich, sie steht danach in „Meine Auswahl“.
+  // Über den Reiter der unteren Leiste: Er öffnet das Atelier sofort, eine Einführung davor gibt es nicht mehr (regeln.md R7). Der
+  // Wisch nach rechts parkt die oberste Karte wirklich, sie steht danach in „Meine Auswahl“.
   atelier: {
-    oeffne: (page) => openMenuItem(page, 'Kochatelier'),
+    oeffne: (page) => page.locator('.bottom-navigation__tab[data-nav-key="atelier"]').click(),
     schritte: ['stapel', 'auswahl', 'zurueck', 'filter'],
     weiter: [
       (page) => wischeStelle(page, 160),

@@ -1,12 +1,13 @@
 # Vorhaben: Onboarding-Videos
 
 Tracker nach `CLAUDE.md`. Hier steht, was entschieden, was erledigt und was offen ist.
-Zu Beginn jeder Arbeit daran zuerst lesen, nicht auf alte Chats verlassen. Stand: 31.12.2026 (Der Eigentümer hat
+Zu Beginn jeder Arbeit daran zuerst lesen, nicht auf alte Chats verlassen. Stand: 01.01.2027 (Der Eigentümer hat
 am 31.12.2026 entschieden, dass das Onboarding in der App läuft: Es startet beim ersten Öffnen einer Seite, und der
 Anwender klickt sich selbst durch, `regeln.md`, R5. Die Hervorhebung ist gewählt, R4. Die Einführungen aller fünf
 Seiten der unteren Leiste sind gebaut (Küche, Kochbuch, Festtafel, Kochatelier, Chefkoch & mehr), ihre Sätze sind in
 den Einstellungen einrichtbar, R6. Genannt hat der Eigentümer nur die Schritte des Kochbuchs; die übrigen sind
-Vorschläge, die er im Testmodus abnimmt, Abschnitt „Einführung in der App“ und Fragen 12 und 13. Daneben stehen
+Vorschläge, die er im Testmodus abnimmt, Abschnitt „Einführung in der App“ und Frage 13. Die frühere Einführung
+des Kochateliers ist seit dem 01.01.2027 entfernt, R7. Daneben stehen
 Technik und Skill für aufgenommene Filme, es gibt zwei, Kochbuch und Kochmodus, beide nicht abgenommen; ob sie
 weiterlaufen, ist offen, Frage 9).
 
@@ -41,6 +42,7 @@ Technik, Aufbau eines Drehbuchs und Fallen: `docs/setup/videos.md`.
 | Onboarding in der App, selbst durchklicken (31.12.2026, Eigentümer) | „Das Video soll starten, wenn ein Anwender das erste Mal eine Seite öffnet und das Onboarding Video noch nie gesehen hat. Er soll durch eigene Klickgesten selbst durch das Video navigieren, soll aber immer nur auf die hervorgehobenen Stellen Klicken können.“ Dazu die Folge für das Kochbuch und: „Beachte die bestehende Logik in den Einstellungen: Testmodus im Reiter Allgemein und Funktionen nach Berechtigungen“. Voller Wortlaut und Deutung: `regeln.md`, R5. Damit ist offene Frage 1 beantwortet. |
 | Erklärungstexte einrichtbar (31.12.2026, Eigentümer) | „Baue die Erklärungstexte einrichtbar.“ `regeln.md`, R6. |
 | Die nächsten Seiten (31.12.2026, Eigentümer) | „Mache danach mit der Startseite weiter, dann das Atelier, dann die Festtafel, dann die Chefkochseite, jeweils einzelne Videos“. Gelesen: Nach dem Kochbuch bekommen die Küche (Startseite), das Kochatelier, die Festtafel und „Chefkoch & mehr“ je eine eigene Einführung in der App (R5; „Video“ nennt er sie weiterhin), gebaut in dieser Reihenfolge. Welche Handgriffe jede zeigt, hat er nicht gesagt: Vorschlag von Claude (Abschnitt „Einführung in der App“). Damit ist offene Frage 2 für diese fünf Seiten beantwortet. |
+| Frühere Einführung des Ateliers entfernen (01.01.2027, Eigentümer) | „Das alte Onboardingvideo für das Atelier soll entfernt werden.“ Gelesen: die ganze frühere Folge hinter dem Testmodus (Hinweis an der Leiste, Seite der Speisekategorien, Swipe-Training, „Nach dem Kochen“), nicht nur ihr erstes Bild. Das Atelier hat nur noch die Einführung nach R5. `regeln.md`, R7. |
 | PRs betreuen und mergen (31.12.2026, Eigentümer) | „Schaue auch immer nach den PRs und merge sie“. Gelesen: Den PR aus dieser Arbeit verfolgt Claude selbst, behebt eine rote CI und mergt bei grüner. Steht im Skill unter „Abschluss der Arbeit“. Ob Claude ohne Auftrag einen neuen PR öffnen darf, hat er damit nicht gesagt. |
 | Kein Ton, echte Icons und Logos (31.12.2026, Eigentümer in einer anderen Sitzung; `AGENTS.md`, PR #4095) | Die Regeln kamen nach `main`, während hier noch mit Sprecherstimme und einem gezeichneten Teilen-Symbol aufgenommen wurde. Umgesetzt am selben Tag: Stimme samt Code entfernt, Takt nach der Lesezeit der Texte, der Lauf lädt den Bestand des echten Projekts und legt ihn in die Emulatoren. Sein Wortlaut, wie die andere Sitzung ihn übermittelt hat, und die Deutung stehen in `regeln.md`. |
 | Skill erprobt (31.12.2026, Claude) | Drei frische Agenten bekamen je einen erfundenen Wunsch (Tempo und Fingerpunkt; fehlende Szene und verdeckter Inhalt; Umkehr von R2). Alle trugen Wortlaut und Deutung getrennt ein, änderten die Regel an Ort und Stelle, versteckten nichts und sagten, was sie nicht prüfen konnten. Alle brauchten aber 33 bis 50 Minuten und bauten mehr als verlangt. Daraufhin ergänzt: im Skill die Tabelle „Wo was liegt“, „Klein halten“ und der Fall ohne Aufnahme; in den Skripten `finger.png`, die Zeiten je Szene, `--nur-schnitt` und die Prüfung eines Knopfs ohne Text. Die erfundenen Wünsche selbst sind verworfen und stehen nirgends. Nach der Ergänzung nicht erneut erprobt. |
@@ -86,7 +88,7 @@ Sprache und ein geleerter Schritt verschwinden aus dem Speicher, der Testmodus b
 |---|---|---|
 | Kochbuch | Vom Eigentümer genannt (R5): Sortier-Pille („Neue Rezepte“; kam zuletzt kein Rezept dazu, „Nach Bewertung“), eine Kachel nach rechts wischen, das freigelegte Symbol antippen und eine Liste wählen, Such-Knopf, Filter-Pille („Italienische Küche“, sonst die erste freie) | gebaut am 31.12.2026, nicht abgenommen |
 | Küche (Startseite) | Vorschlag von Claude: im ersten Karussell, in dem mehr Kacheln stehen, als nebeneinander passen, nach links wischen; dann die untere Leiste, ein Tipp auf einen Bereich führt dorthin und beendet die Einführung | gebaut am 31.12.2026, nicht abgenommen |
-| Kochatelier | Vorschlag von Claude: die oberste Karte des Stapels wischen (die Stimme ist echt); „Meine Auswahl“ öffnen und mit demselben Knopf wieder schließen (nur mit der Funktion „Testmodus Tagesmenü“); den Filter öffnen, das beendet die Einführung. „Zum Tagesmenü“ bleibt außen vor. Die bisherige Einführung hinter demselben Testmodus (Willkommen, Kategorien, Wisch-Training) ist unverändert | gebaut am 31.12.2026, nicht abgenommen |
+| Kochatelier | Vorschlag von Claude: die oberste Karte des Stapels wischen (die Stimme ist echt); „Meine Auswahl“ öffnen und mit demselben Knopf wieder schließen (nur mit der Funktion „Testmodus Tagesmenü“); den Filter öffnen, das beendet die Einführung. „Zum Tagesmenü“ bleibt außen vor. Die frühere Einführung hinter demselben Testmodus (Willkommen, Kategorien, Wisch-Training) ist seit dem 01.01.2027 entfernt (R7) | gebaut am 31.12.2026, nicht abgenommen |
 | Festtafel | Vorschlag von Claude: der Favoriten-Knopf (nur die Favoriten zeigen), derselbe Knopf noch einmal (wieder alle), dann ein Menü antippen; das öffnet es und beendet die Einführung. Auf der leeren Festtafel ein einziger Schritt: der Knopf für ein neues Menü, der Tipp öffnet das Formular | gebaut am 31.12.2026, nicht abgenommen |
 | Chefkoch & mehr | Vorschlag von Claude: „Mein Kochbuch“ antippen (die Zeitleiste öffnet sich, der Rahmen reicht dann bis zu ihrem ersten Eintrag), noch einmal antippen (sie schließt sich), dann das eigene Profil antippen; das öffnet die persönlichen Daten und beendet die Einführung | gebaut am 31.12.2026, nicht abgenommen |
 
@@ -102,8 +104,9 @@ ein Tipp auf eine Kachel öffnet kein Rezept, ein Tipp aufs Menü oder (in Schri
 der Tipp auf „Kochbuch“ in der Leiste führt hin, die Küche gilt als gesehen, und die Einführung des Kochbuchs
 beginnt. Am Bild: `kueche-einfuehrung-karussell`, `kueche-einfuehrung-leiste`, hell und dunkel.
 
-**Geprüft am Kochatelier** (31.12.2026, ebenso): Über den Reiter der unteren Leiste läuft im Testmodus zuerst die
-bisherige Einführung des Ateliers, danach beginnt die neue; über das Menü beginnt sie sofort. Ein Tipp auf die Karte
+**Geprüft am Kochatelier** (31.12.2026, ebenso; am 01.01.2027 erneut, seit die frühere Einführung entfernt ist): Der
+Tipp auf den Reiter „Atelier“ der unteren Leiste öffnet das Atelier sofort, und die Einführung beginnt mit der
+obersten Karte; davor kommt nichts mehr, auch im Testmodus nicht. Ein Tipp auf die Karte
 öffnet kein Rezept, ein Tipp auf die Leiste wechselt nicht, ein zu kurzer Wisch stimmt nicht ab; der Wisch nach
 rechts parkt das Rezept wirklich und bringt Schritt 2; „Meine Auswahl“ zeigt es, eine Kachel dort lässt sich nicht
 antippen; derselbe Knopf schließt sie; der Tipp auf den Filter öffnet ihn, und das Atelier gilt als gesehen. Am Bild:
@@ -141,7 +144,8 @@ nicht mehr mit dem Start: Kacheln und Leisten brauchten daraus nur die Frage, ob
 1,8 kB weniger als vor den Einführungen. `src/startBundlePolicy.test.js` hält `imageUtils.js` vom Start fern. Nach
 dem Umbau erneut fotografiert: die Seiten oben bildgleich, bei den Einführungen weicht nur die Animation des
 Rahmens ab; die gebaute App startet (`scripts/startProbe.js`). Dass der Start damit nur 1,8 kB unter der Grenze
-liegt, steht als P88 im Tech-Check.
+lag, steht als P88 im Tech-Check. Seit die frühere Einführung des Ateliers entfernt ist (01.01.2027), sind es
+349,0 kB, also 3,0 kB unter der Grenze.
 
 **Nicht geprüft, weil hier kein iPhone läuft:** Safari (der Weichzeichner, die Berührungen, das Wischen im
 Karussell und der Karte des Ateliers), die Bildschirmtastatur im Suchfenster (die Karte soll über der Pille stehen),
@@ -161,8 +165,11 @@ Karte des Ateliers soll über der unteren Leiste enden). Das prüft der Eigentü
 - Kochatelier: Der Wisch ist eine echte Stimme, das Rezept steht danach in „Meine Auswahl“ (geparkt, archiviert
   oder Kandidat). Wessen Rolle die Funktion „Testmodus Tagesmenü“ nicht hat, bekommt zwei statt vier Schritte (Karte
   und Filter). Ist das Atelier leer, kommt die Einführung nicht und gilt nicht als gesehen; sie kommt, sobald Karten
-  da sind. Über den Reiter „Atelier“ läuft im Testmodus vorher jedes Mal die bisherige Einführung: Wer beide sieht,
-  wischt erst die Übungskarten und dann eine echte (offene Frage 12).
+  da sind. Seit die frühere Einführung entfernt ist (01.01.2027, R7), erklärt in der Einführung nur noch der Satz
+  des ersten Schritts die drei Richtungen („nach rechts parken, nach links archivieren, nach oben kochen“); die
+  FAQ erklärt sie weiter (`public/FAQ.md`, `faq-kochatelier`). Nirgends mehr steht, was die Übungskarten dazu
+  an Zahlen nannten: Geparktes kommt nach 30 Tagen wieder, ein Match gilt 7 Tage, das Tagesmenü zeigt höchstens
+  6 Rezepte. Soll das bleiben, gehört es in die Sätze der Einführung (einrichtbar, R6) oder in die FAQ.
 - Festtafel: Wer Menüs sieht, lernt den Knopf für ein neues Menü in der Einführung nicht kennen: Ein Tipp darauf
   führte von der Seite weg, und das tut schon der Tipp auf ein Menü. Wer keine Menüs sieht und keins anlegen darf,
   bekommt die Einführung erst, wenn es ein Menü gibt. Die Sätze nennen kein Symbol („Tippe hier“), weil sich die
@@ -244,10 +251,13 @@ entdeckt. Hier nicht aufnehmbar: Kurzbefehl einrichten, App auf den Home-Bildsch
     „gesehen“ je Mitglied und Seite.
 11. **Freigabe über den Testmodus hinaus:** Wann sehen alle Mitglieder die Einführungen, und sollen bestehende
     Mitglieder sie dann auch bekommen? Bis dahin bleibt alles hinter Testmodus und Berechtigung.
-12. **Kochatelier: zwei Einführungen.** Die bisherige (Willkommen, Kategorien wählen, Wisch-Training mit
-    Übungskarten) läuft im Testmodus bei jedem Tipp auf den Reiter „Atelier“, die neue danach einmal auf der Seite
-    selbst. Bleiben beide, ersetzt die neue das Wisch-Training, oder entfällt ihr erster Schritt? Bis er sich
-    äußert, ist die bisherige unverändert.
+12. **Kochatelier: zwei Einführungen.** Beantwortet am 01.01.2027: „Das alte Onboardingvideo für das Atelier soll
+    entfernt werden.“ Die frühere (Willkommen, Kategorien wählen, Wisch-Training mit Übungskarten, „Nach dem
+    Kochen“) ist aus der App entfernt, `regeln.md` R7. Geblieben sind seine Entwürfe dazu
+    (`docs/broubook-onboarding-v2.html`, `docs/broubook-onboarding-s3.html`) und der Name der Kategorien-Seite in
+    der Liste der Ansichten für Fehlermeldungen (`functions/shared/fehlerListen.js`, `atelierCategorySelection`):
+    Ältere Fassungen der App können ihn noch melden, und die Zeile zu streichen hieße, alle Functions neu
+    auszuliefern. Sie kann mit der nächsten Änderung an `functions/` gehen.
 13. **Schritte der Seiten abnehmen:** Nur die des Kochbuchs hat er genannt. Die der übrigen Seiten sind Vorschläge
     (Tabelle im Abschnitt „Einführung in der App“); er sieht sie im Testmodus und sagt, was anders sein soll.
 
@@ -275,7 +285,7 @@ dabei:
   und die Knöpfe tragen kein `aria-label`. Die Vermutung von hier, ein echtes Handy breche die Berührung beim
   Scrollen ab, ist gestrichen: Der Knopf endet nur bei `touchend` und `touchcancel`, und Handy-Browser brechen die
   Berührung beim Scrollen soweit bekannt nicht ab. Am Gerät weiter ungeprüft.
-- **P88** Die Startdateien liegen nur 1,8 kB unter der Grenze der CI (oben, „Startdateien“).
+- **P88** Die Startdateien lagen am 31.12.2026 nur 1,8 kB unter der Grenze der CI (oben, „Startdateien“).
 
 Nicht eingetragen ist das Kochmodus-Symbol auf hellem Foto: Die App wählt dunkle Symbole, wenn am Foto „hell“
 vermerkt ist (`useSymbole` in `src/components/rezeptansicht/Rezeptbilder.js`; die Angabe entsteht beim Hochladen im

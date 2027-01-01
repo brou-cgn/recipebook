@@ -15,7 +15,7 @@ const istHandy = () => window.innerWidth <= 768 && Boolean(window.matchMedia?.('
  * @param {object} args
  * @param {object} args.currentUser
  * @param {function(object): void} args.aendereNutzer - aus useAnmeldung
- * @param {boolean} args.testmodus - der Onboarding-Testmodus der App (useAtelier)
+ * @param {boolean} args.testmodus - der Onboarding-Testmodus der App (useOnboardingTestmodus)
  * @param {?string} args.seite - die Seite, die gerade offen dasteht und eine Einführung hat ('kochbuch'), sonst null
  * @returns {{seite: ?string, beende: function(string): void}} `seite`, solange ihre Einführung dran ist
  */
