@@ -26,8 +26,8 @@ Gewählt hat er am selben Tag: am Rezept neun Stellen, am Menü vier. Die Ablauf
 freigegeben (Frage 21). Die Rezeptansicht ist am selben Tag gebaut, drei kurze Folgen an drei geöffneten Rezepten:
 Abschnitt „Einführung in der App“, „Ablaufplan 3“ („Gebaut“, „Anders als im Plan“) und „Geprüft an der
 Rezeptansicht“. Was Claude dabei anders entschieden hat als im Plan, hat er am 01.01.2027 im Auswahl-Dialog
-bestätigt („Alle vier so lassen“). In `main` kommt sie mit dem Pull Request, den er im selben Dialog freigegeben hat
-(„Ja, öffnen und mergen“; Branch `claude/clever-hawking-25xu1k`); am iPhone abgenommen ist sie nicht (Frage 22). Als
+bestätigt („Alle vier so lassen“). In `main` kommt sie mit PR #4103 (offen, von ihm im selben Dialog freigegeben:
+„Ja, öffnen und mergen“; Branch `claude/clever-hawking-25xu1k`); am iPhone abgenommen ist sie nicht (Frage 22). Als
 Nächstes folgt die Menüansicht nach Ablaufplan 4.
 Daneben stehen
 Technik und Skill für aufgenommene Filme, es gibt zwei, Kochbuch und Kochmodus, beide nicht abgenommen; ob sie
@@ -220,7 +220,7 @@ Blende weich ein- und ausblendet oder springen lässt.
 | Festtafel | Vorschlag von Claude: der Favoriten-Knopf (nur die Favoriten zeigen), derselbe Knopf noch einmal (wieder alle), dann ein Menü antippen; das öffnet es und beendet die Einführung. Auf der leeren Festtafel ein einziger Schritt: der Knopf für ein neues Menü, der Tipp öffnet das Formular | gebaut am 31.12.2026, nicht abgenommen |
 | Chefkoch & mehr | Vorschlag von Claude: „Mein Kochbuch“ antippen (die Zeitleiste öffnet sich, der Rahmen reicht dann bis zu ihrem ersten Eintrag), noch einmal antippen (sie schließt sich), dann das eigene Profil antippen; das öffnet die persönlichen Daten und beendet die Einführung | gebaut am 31.12.2026, nicht abgenommen |
 | Menü oben rechts (drei Striche) | Vom Eigentümer genannt (01.01.2027): nur „Kurzbefehl installieren“, mit seinen Bildschirmfotos. Fünf Schritte: der Eintrag, drei Bilder mit markiertem Knopf, der echte Tipp auf den Eintrag; siehe „Ablaufplan 2“ | gebaut am 01.01.2027 nach dem freigegebenen Ablaufplan 2, mit seinen Fotos vom selben Tag (PR #4102); nicht abgenommen |
-| Rezeptansicht | Auftrag des Eigentümers vom 01.01.2027 („Rezeptdetailansicht“). Von ihm gewählt am 01.01.2027 (unten, „Stellen zur Auswahl“): Schloss (veröffentlichen), Favorit, Einkaufsliste, Kochtagebuch, Bewerten, Teilen, Portionen, runder Knopf (Bearbeiten oder eigene Version), Kochmodus. Ablaufplan 3 (unten): drei kurze Folgen, von ihm freigegeben am 01.01.2027 | gebaut am 01.01.2027 nach dem freigegebenen Ablaufplan 3 (Branch `claude/clever-hawking-25xu1k`, Pull Request von ihm am 01.01.2027 freigegeben); Abweichungen vom Plan von ihm bestätigt, am iPhone nicht abgenommen |
+| Rezeptansicht | Auftrag des Eigentümers vom 01.01.2027 („Rezeptdetailansicht“). Von ihm gewählt am 01.01.2027 (unten, „Stellen zur Auswahl“): Schloss (veröffentlichen), Favorit, Einkaufsliste, Kochtagebuch, Bewerten, Teilen, Portionen, runder Knopf (Bearbeiten oder eigene Version), Kochmodus. Ablaufplan 3 (unten): drei kurze Folgen, von ihm freigegeben am 01.01.2027 | gebaut am 01.01.2027 nach dem freigegebenen Ablaufplan 3 (PR #4103 (offen, von ihm am 01.01.2027 freigegeben), Branch `claude/clever-hawking-25xu1k`); Abweichungen vom Plan von ihm bestätigt, am iPhone nicht abgenommen |
 | Menüansicht (ein geöffnetes Menü der Festtafel) | Auftrag des Eigentümers vom 01.01.2027 („Menüdetailansicht“). Von ihm gewählt am 01.01.2027 (unten, „Stellen zur Auswahl“): Einkaufsliste, „Uhrzeiten festlegen“, „Ablauf planen“, Teilen. Ablaufplan 4 (unten): eine Folge am eigenen Menü, von ihm freigegeben am 01.01.2027; folgt nach der Rezeptansicht | nicht gebaut |
 
 **Stellen zur Auswahl: Rezeptansicht und Menüansicht (vorgelegt und von ihm gewählt am 01.01.2027).**
@@ -418,9 +418,9 @@ hat, steht unter „Entschieden“; Folge 3 steht unten schon so, wie er sie gew
      Öffnen eines solchen Rezepts: je geöffnetem Rezept eine Folge, auch wenn sie auf dem Rezept endet (`regeln.md`,
      R8). Der Plan sagte dazu nur, dass die beiden anderen Folgen vorgehen.
 - **Nach dem Bauen entschieden** (seine Antworten im Auswahl-Dialog am 01.01.2027): zum Pull Request „Ja, öffnen
-  und mergen“; zu den vier Punkten oben „Alle vier so lassen“; zum Nebenbefund an der Einkaufsliste (unten,
-  „Geprüft an der Rezeptansicht“, „Aufgefallen“, und „Nebenbefunde“) „Als Befund eintragen“. Zur Wahl standen dort
-  auch „Eintragen und gleich beheben“ und „Nichts tun“: Behoben wird er also nicht mit diesem Pull Request.
+  und mergen“ (daraus PR #4103); zu den vier Punkten oben „Alle vier so lassen“; zum Nebenbefund an der
+  Einkaufsliste (unten, „Geprüft an der Rezeptansicht“, „Aufgefallen“, und „Nebenbefunde“, A25) „Als Befund
+  eintragen“. Behoben wird er also nicht mit diesem Pull Request.
 
 **Ablaufplan 4: Einführung der Menüansicht (freigegeben am 01.01.2027).**
 Aus seinen vier Stellen, eine Folge. Er hat den Plan am 01.01.2027 im Auswahl-Dialog freigegeben: „Ja, so bauen“.
@@ -645,7 +645,8 @@ Bildschirme aus „Gebaut“ und je ein Bild der sechs anderen Einführungen (un
 Aufgefallen: Jede geöffnete Einkaufsliste trägt Umrechnungen, die ihr fehlen, ohne Werte in die Tabelle der
 Einstellungen ein (`src/components/rezeptansicht/EinkaufsDialoge.js`; beim Prüfen eine Zeile), auch in der
 Einführung. Wer die Tabelle nicht ändern darf (Rolle „Lesen“), löst stattdessen eine abgewiesene Schreibanfrage aus,
-die nur in der Konsole steht, mit und ohne Einführung gleich. Und die Probe verlor „gesehen“, als sie die App im
+die nur in der Konsole steht, mit und ohne Einführung gleich (seit dem 01.01.2027 Tech-Check A25, unten
+„Nebenbefunde“). Und die Probe verlor „gesehen“, als sie die App im
 selben Augenblick neu lud, in dem der letzte Schritt getippt war: Das Speichern braucht den Augenblick danach (wie
 oben beim Menü); eine Probe wartet deshalb nach dem letzten Handgriff, bevor sie neu lädt.
 
@@ -874,12 +875,10 @@ dabei:
   Scrollen ab, ist gestrichen: Der Knopf endet nur bei `touchend` und `touchcancel`, und Handy-Browser brechen die
   Berührung beim Scrollen soweit bekannt nicht ab. Am Gerät weiter ungeprüft.
 - **P88** Die Startdateien lagen am 31.12.2026 nur 1,8 kB unter der Grenze der CI (oben, „Startdateien“).
-- Neu am 01.01.2027, beim Prüfen der Rezeptansicht: Jede geöffnete Einkaufsliste versucht, Umrechnungen, die ihr
-  fehlen, ohne Werte in die Tabelle der Einstellungen zu schreiben (`addMissingConversionEntries` in
-  `src/utils/customLists.js`; aufgerufen am Rezept, am Menü und im Verbrauch eines Events). Schreiben dürfen die
-  Tabelle nur Bearbeiter, Moderatoren und Admins (`firestore.rules`); bei den Rollen Lesen und Kommentieren wird der
-  Versuch abgewiesen und steht nur in der Konsole. Er hat am 01.01.2027 gewählt: „Als Befund eintragen“. Die Nummer
-  im Dashboard wird hier nachgetragen.
+- **A25** (neu am 01.01.2027, beim Prüfen der Rezeptansicht) Die Einkaufsliste versucht beim Öffnen, Umrechnungen,
+  die ihr fehlen, in die Tabelle der Einstellungen zu schreiben, auch für die Rollen Lesen und Kommentieren, die das
+  nicht dürfen; der abgewiesene Versuch steht nur in der Konsole. Er hat am 01.01.2027 gewählt: „Als Befund
+  eintragen“.
 
 Nicht eingetragen ist das Kochmodus-Symbol auf hellem Foto: Die App wählt dunkle Symbole, wenn am Foto „hell“
 vermerkt ist (`useSymbole` in `src/components/rezeptansicht/Rezeptbilder.js`; die Angabe entsteht beim Hochladen im
