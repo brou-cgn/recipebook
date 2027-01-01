@@ -1,12 +1,13 @@
 import { schritteFuer } from './seiten';
+import { GEUEBT } from './uebung';
 
 const MIT_AUSWAHL = { currentUser: { tagesmenuTestmode: true }, listen: [] };
 const schritte = (kontext = MIT_AUSWAHL) => schritteFuer('atelier', kontext);
 const schritt = (text) => schritte().find((s) => s.text === text);
 const seite = (html) => { document.body.innerHTML = html; };
 
-const stapel = ({ karte = true, gestimmt = 0 } = {}) => `
-  <div data-einfuehrung="stapel" data-gestimmt="${gestimmt}">
+const stapel = ({ karte = true } = {}) => `
+  <div data-einfuehrung="stapel">
     <div data-einfuehrung="stapel-karte"></div>
     ${karte ? '<div class="tagesmenu-card tagesmenu-card-top">Linsensuppe</div>' : ''}
   </div>`;
@@ -30,49 +31,53 @@ afterEach(() => {
 describe('welche Schritte es für jemanden gibt', () => {
   const texte = (kontext) => schritte(kontext).map((s) => s.text);
 
-  test('Karte wischen, „Meine Auswahl“ öffnen und schließen, Filter', () => {
-    expect(texte(MIT_AUSWAHL)).toEqual(['atelierStapel', 'atelierAuswahl', 'atelierZurueck', 'atelierFilter']);
+  const WISCHE = ['atelierParken', 'atelierArchivieren', 'atelierKochen'];
+
+  test('drei Wische, je Richtung einer, „Meine Auswahl“ öffnen und schließen, Filter', () => {
+    expect(texte(MIT_AUSWAHL)).toEqual([...WISCHE, 'atelierAuswahl', 'atelierZurueck', 'atelierFilter']);
   });
 
   test('ohne die Funktion „Testmodus Tagesmenü“ gibt es „Meine Auswahl“ nicht', () => {
-    expect(texte({ ...MIT_AUSWAHL, currentUser: { tagesmenuTestmode: false } })).toEqual(['atelierStapel', 'atelierFilter']);
+    expect(texte({ ...MIT_AUSWAHL, currentUser: { tagesmenuTestmode: false } })).toEqual([...WISCHE, 'atelierFilter']);
   });
 });
 
-describe('Karte wischen', () => {
-  const s = () => schritt('atelierStapel');
+describe('Karte wischen: drei Übungen (Ablaufplan 9)', () => {
+  const WISCHE = [['atelierParken', 'rechts'], ['atelierArchivieren', 'links'], ['atelierKochen', 'hoch']];
 
-  test('hervorgehoben ist der Platz der obersten Karte, die Berührung gehört dem Stapel', () => {
+  test.each(WISCHE)('%s: der Platz der obersten Karte, die Berührung gehört dem Stapel, der Punkt zeigt nach %s', (text, richtung) => {
     seite(stapel());
-    const ziel = s().ziel();
+    const s = schritt(text);
+    const ziel = s.ziel();
     expect(ziel).toBe(document.querySelector('[data-einfuehrung="stapel-karte"]'));
-    expect(s().bedienbar(ziel)).toBe(document.querySelector('[data-einfuehrung="stapel"]'));
-    expect(s().geste).toBe('wischen');
+    expect(s.bedienbar(ziel)).toBe(document.querySelector('[data-einfuehrung="stapel"]'));
+    expect(s).toMatchObject({ geste: 'wischen', richtung });
+  });
+
+  test.each(WISCHE)('%s ist eine Übung: Die Seite speichert nichts und meldet den Wisch', (text) => {
+    expect(schritt(text)).toMatchObject({ uebung: true, ereignis: GEUEBT });
+  });
+
+  test.each(WISCHE)('%s: Es zählt nur der Wisch nach %s', (text, richtung) => {
+    const s = schritt(text);
+    ['rechts', 'links', 'hoch'].forEach((gewischt) => {
+      expect(s.trifft(document.body, { detail: gewischt })).toBe(gewischt === richtung);
+    });
   });
 
   test('ohne Karte gibt es nichts zu wischen', () => {
-    seite(stapel({ karte: false }));
-    expect(s().ziel()).toBeNull();
-    seite('');
-    expect(s().ziel()).toBeNull();
+    WISCHE.forEach(([text]) => {
+      seite(stapel({ karte: false }));
+      expect(schritt(text).ziel()).toBeNull();
+      seite('');
+      expect(schritt(text).ziel()).toBeNull();
+    });
   });
 
-  test('getan ist der Schritt, sobald im Stapel abgestimmt wurde', () => {
-    seite(stapel());
-    const ziel = s().ziel();
-    expect(s().erledigt(ziel)).toBe(false);
-    ziel.parentElement.dataset.gestimmt = '1';
-    // Die oberste Karte ist jetzt eine andere, der Platz derselbe
-    expect(s().ziel()).toBe(ziel);
-    expect(s().erledigt(ziel)).toBe(true);
-  });
-
-  test('wer vor der Einführung schon gewischt hat, muss es in ihr noch einmal tun', () => {
-    seite(stapel({ gestimmt: 3 }));
-    const ziel = s().ziel();
-    expect(s().erledigt(ziel)).toBe(false);
-    ziel.parentElement.dataset.gestimmt = '4';
-    expect(s().erledigt(ziel)).toBe(true);
+  test('fehlt die Karte schon im ersten Schritt, warten die beiden nächsten nicht lange auf sie', () => {
+    expect(schritt('atelierParken').geduld).toBeUndefined();
+    expect(schritt('atelierArchivieren').geduld).toBeLessThan(1000);
+    expect(schritt('atelierKochen').geduld).toBeLessThan(1000);
   });
 });
 

@@ -1,11 +1,15 @@
+import { GEUEBT } from './uebung';
+
 /**
- * Einführung des Kochateliers. Der Eigentümer hat für diese Seite keine Schritte genannt, sie sind ein Vorschlag
- * (docs/vorhaben/onboarding-videos.md): die oberste Karte des Stapels wischen, „Meine Auswahl“ öffnen und wieder schließen, den Filter
- * öffnen. Aufbau eines Schritts: SeitenEinfuehrung.js.
+ * Einführung des Kochateliers: die oberste Karte des Stapels dreimal wischen, je Richtung einmal, „Meine Auswahl“ öffnen und wieder
+ * schließen, den Filter öffnen. Die drei Wische hat der Eigentümer am 01.01.2027 verlangt (.claude/skills/onboarding-videos/regeln.md,
+ * R12; docs/vorhaben/onboarding-videos.md, „Ablaufplan 9“), die übrigen Schritte sind ein Vorschlag. Aufbau eines Schritts:
+ * SeitenEinfuehrung.js.
  *
- * Die Abstimmung ist echt: Das gewischte Rezept ist danach geparkt, archiviert oder ein Kandidat, und es steht in „Meine Auswahl“.
+ * Die Wische sind eine Übung: Die Karte fliegt hinaus und liegt danach wieder oben, abgestimmt wird nicht (Stapel.js, uebung.js).
+ * Nach der Einführung stimmt jeder Wisch wieder ab.
  *
- * Die Stellen setzt die Seite: `data-einfuehrung="stapel"` mit `data-gestimmt` und `data-einfuehrung="stapel-karte"` (Stapel.js),
+ * Die Stellen setzt die Seite: `data-einfuehrung="stapel"` und `data-einfuehrung="stapel-karte"` (Stapel.js),
  * `data-einfuehrung="atelier-auswahl"` und `"atelier-filter"` an den runden Knöpfen (AtelierKnopf.js),
  * `data-einfuehrung="atelier-auswahl-offen"` an der offenen Auswahl (Tagesmenu.js).
  */
@@ -20,19 +24,13 @@ const auswahlOffen = () => Boolean(finde('[data-einfuehrung="atelier-auswahl-off
 /** Die runden Knöpfe tragen nur ein Symbol: Ihr Name steht in der Beschriftung für Hilfsmittel */
 const beschriftung = (ziel) => ziel.getAttribute('aria-label') || '';
 
-// Wie oft im Stapel schon abgestimmt war, als die Einführung ihn zum ersten Mal sah
-const anfang = new WeakMap();
-
 /**
  * Der Platz der obersten Karte, soweit sie über der unteren Leiste zu sehen ist: Die Karte selbst bewegt sich beim Wischen, der
  * Rahmen soll stehen bleiben. Ohne Karte gibt es nichts zu wischen.
  */
 function kartenplatz() {
   const platz = finde('[data-einfuehrung="stapel-karte"]');
-  const stapel = platz?.parentElement;
-  if (!stapel?.querySelector('.tagesmenu-card-top')) return null;
-  if (!anfang.has(stapel)) anfang.set(stapel, stapel.dataset.gestimmt);
-  return platz;
+  return platz?.parentElement.querySelector('.tagesmenu-card-top') ? platz : null;
 }
 
 // Die runden Knöpfe schweben über dem Rezept: Je enger der Rahmen, desto weniger von dessen Text steht scharf neben dem Knopf
@@ -41,16 +39,31 @@ const KNOPF_RAND = 4;
 // „Meine Auswahl“ hat nur, wessen Rolle die Funktion „Testmodus Tagesmenü“ hat (Tagesmenu.js)
 const mitAuswahl = ({ currentUser }) => currentUser.tagesmenuTestmode !== false;
 
+/**
+ * Ein Übungs-Wisch der obersten Karte in eine Richtung ('rechts', 'links' oder 'hoch'). Der Satz sagt, was diese Richtung bedeutet.
+ * Es zählt nur sie: Nach einem Wisch in eine andere liegt die Karte wieder da, und der Schritt bleibt stehen.
+ */
+const uebt = (text, richtung, geduld) => ({
+  text,
+  geste: 'wischen',
+  richtung,
+  uebung: true,
+  ziel: kartenplatz,
+  // Die Berührung gehört dem Stapel, in dem die Karte liegt
+  bedienbar: (ziel) => ziel.parentElement,
+  ereignis: GEUEBT,
+  trifft: (stelle, ereignis) => ereignis.detail === richtung,
+  rand: 4,
+  geduld,
+});
+
+// Nach einer Übung liegt die Karte sofort wieder da. Fehlt sie im ersten Schritt, kommt sie auch für die nächsten nicht mehr
+const KARTE_LIEGT_DA = 600;
+
 const SCHRITTE = [
-  {
-    text: 'atelierStapel',
-    geste: 'wischen',
-    ziel: kartenplatz,
-    // Die Berührung gehört dem Stapel, in dem die Karte liegt
-    bedienbar: (ziel) => ziel.parentElement,
-    erledigt: (ziel) => ziel.parentElement.dataset.gestimmt !== anfang.get(ziel.parentElement),
-    rand: 4,
-  },
+  uebt('atelierParken', 'rechts'),
+  uebt('atelierArchivieren', 'links', KARTE_LIEGT_DA),
+  uebt('atelierKochen', 'hoch', KARTE_LIEGT_DA),
   {
     text: 'atelierAuswahl',
     wenn: mitAuswahl,

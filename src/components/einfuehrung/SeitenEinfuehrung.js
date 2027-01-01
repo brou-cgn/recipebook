@@ -8,6 +8,7 @@ import { formatiereZahl } from '../../i18n/format';
 import { fuelleText } from '../../i18n/texte';
 import einfuehrungTexte from '../../i18n/texte/einfuehrung';
 import sperreSeite, { NUR_GEHALTEN, STUMM } from './sperre';
+import { beendeUebung, beginneUebung } from './uebung';
 
 // Abstand des Rahmens zur hervorgehobenen Stelle
 const RAND = 8;
@@ -224,6 +225,8 @@ function lageImBild({ breite, hoehe, stelle }) {
  *
  * Die Handgriffe sind echt: Die Seite sortiert, filtert und speichert wie sonst auch. Die Einführung sieht ihr nur zu und erkennt an der
  * Seite selbst, dass ein Schritt erledigt ist. Deshalb braucht sie keine eigenen Knöpfe und kein eigenes Wissen über die Daten.
+ * Zwei Ausnahmen, beide am Schritt angegeben: ein Tipp, der nur zählt (`ohneWirkung`), und eine Übung, bei der die Seite nichts
+ * speichert (`uebung`).
  *
  * Von einem Schritt zum nächsten blendet sie über (`data-blende`): Die erledigte Stelle schließt sich, Rahmen und Karte blenden aus,
  * und an der nächsten Stelle blendet alles wieder ein. Der abgedunkelte Grund bleibt dabei stehen. Wer am Gerät weniger Bewegung
@@ -235,9 +238,9 @@ function lageImBild({ breite, hoehe, stelle }) {
  * - `ziel()`: das Element, das hervorgehoben wird, oder null, solange es fehlt. Fehlt es länger als `geduld` (Standard 2,5 s), entfällt
  *   der Schritt.
  * - `erledigt(ziel)`: an der Seite abgelesen, in jedem Bild geprüft. Oder `ereignis`: der Name eines Ereignisses an der Stelle
- *   (`change` einer Auswahl, `click` auf einen Knopf); `trifft(element)` grenzt ein, wo in der Stelle es zählt (ein Reiter der Leiste,
- *   nicht der Rand dazwischen). Ein Ereignis zählt auch, wenn es die Stelle selbst wegnimmt (das Kreuz eines Fensters, das sofort
- *   schließt); der Rahmen blendet dann gleich aus.
+ *   (`change` einer Auswahl, `click` auf einen Knopf); `trifft(element, ereignis)` grenzt ein, wo in der Stelle es zählt (ein Reiter
+ *   der Leiste, nicht der Rand dazwischen) oder welches (die Richtung eines Wischs). Ein Ereignis zählt auch, wenn es die Stelle
+ *   selbst wegnimmt (das Kreuz eines Fensters, das sofort schließt); der Rahmen blendet dann gleich aus.
  * - `verlaesst`: Der Handgriff führt von der Seite weg oder öffnet ein Fenster über ihr (nur mit `ereignis`). Mit ihm ist die
  *   Einführung zu Ende, sofort: Die Seite, auf der sie weiterginge, steht danach nicht mehr da. Nur als letzter Schritt sinnvoll.
  * - `geste`: 'tippen' (Standard), 'wischen' oder 'halten' (langes Drücken). Bei beiden zeigt ein Punkt, was der Finger tut, und ein
@@ -260,6 +263,9 @@ function lageImBild({ breite, hoehe, stelle }) {
  *   Berührung oder gehaltener Knopf. So beginnt eine Vorschau an dem Knopf, um den es geht, ohne dass er schon auslöst, und so
  *   zeigt die Einführung einen Knopf, dessen echter Tipp veröffentlichte, aus der App herausführte oder mitten in ihr wegführte
  *   (regeln.md R12).
+ * - `uebung`: Der Handgriff ist eine Übung: Die Seite führt ihn aus wie immer, speichert aber nichts (regeln.md R12, die Wische im
+ *   Kochatelier). Solange der Schritt seine Stelle zeigt, trägt das Element, das die Berührung bekommt, dafür ein Attribut; die
+ *   Seite liest es und meldet, was geübt wurde (uebung.js). Der Schritt wartet auf diese Meldung: `ereignis: GEUEBT`.
  * - `bild`: Statt einer Stelle der Seite zeigt der Schritt ein Bildschirmfoto dessen, was außerhalb der App folgt (regeln.md R11):
  *   `{ src, breite, hoehe, alt, stelle: { x, y, w, h } }`, die Maße in Pixeln des Fotos, `alt` ein Schlüssel der Texte. Das Foto
  *   steht scharf über der abgedunkelten Seite, der Rahmen liegt um `stelle`, und ein Tipp darauf führt weiter. Kein `ziel` nötig.
@@ -290,10 +296,10 @@ export default function SeitenEinfuehrung({ schritte: anfangs, eigeneTexte, onEn
   const wurzelRef = useRef(null);
   // Was der Takt unten wissen muss, ohne dass React neu zeichnet. `kam`: Ein Tipp ohne Wirkung ist gefallen (die Sperre merkt ihn sich).
   // `rollt`: Die Seite holt die Stelle gerade in die Mitte, so lange lässt sie sich nicht bedienen. `knoepfe`: die runden Knöpfe, die
-  // fest über der Seite stehen
+  // fest über der Seite stehen. `uebung`: Die Stelle trägt gerade das Zeichen, dass die Seite dort nichts speichert (uebung.js)
   const lauf = useRef({
     index: 0, name: '', ziel: null, innerhalb: null, bedienbar: null, markiert: false, geste: 'tippen', ohneWirkung: false, kam: false,
-    rollt: false, knoepfe: [],
+    rollt: false, knoepfe: [], uebung: false,
   });
   // Was die Karte gerade zeigt: Die nächste Stelle blendet erst ein, wenn ihr Satz dasteht
   const gezeichnet = useRef({ index: -1, name: '' });
@@ -374,7 +380,16 @@ export default function SeitenEinfuehrung({ schritte: anfangs, eigeneTexte, onEn
       if (naechster?.ring && !naechster.bild) macheKartePlatz(naechster, naechster.ziel(), false);
     };
 
+    // Eine Übung gilt nur, solange die Einführung ihre Stelle zeigt. Tritt sie zurück, ist die Seite frei, und was das Mitglied
+    // dann tut, speichert sie wie immer
+    const uebe = (an) => {
+      if (!l.bedienbar || l.uebung === an) return;
+      (an ? beginneUebung : beendeUebung)(l.bedienbar);
+      l.uebung = an;
+    };
+
     const loese = () => {
+      uebe(false);
       if (l.bedienbar && l.markiert) l.bedienbar.removeAttribute('data-zum-dialog');
       l.bedienbar = null;
       l.markiert = false;
@@ -420,12 +435,14 @@ export default function SeitenEinfuehrung({ schritte: anfangs, eigeneTexte, onEn
       // Tab erreicht neben „Überspringen“ auch die Stelle selbst (hooks/useDialog.js)
       l.markiert = !l.bedienbar.hasAttribute('data-zum-dialog');
       if (l.markiert) l.bedienbar.setAttribute('data-zum-dialog', '');
+      uebe(Boolean(schritt.uebung));
       // In einem Foto führt der Tipp auf die Stelle weiter. Einen Tipp ohne Wirkung sieht nur die Sperre, sie hält ihn an
       const ereignis = schritt.ereignis || (schritt.bild && 'click');
       if (ereignis && !schritt.ohneWirkung) {
         const merke = (ereignis) => {
           // Rollt die Seite die Stelle erst in die Mitte, ist sie noch geschlossen: Ein Tipp dorthin zählt nicht
-          if (l.rollt || !l.bedienbar?.contains(ereignis.target) || (schritt.trifft && !schritt.trifft(ereignis.target))) return;
+          const anDerStelle = !l.rollt && l.bedienbar?.contains(ereignis.target);
+          if (!anDerStelle || (schritt.trifft && !schritt.trifft(ereignis.target, ereignis))) return;
           ereignisKam = true;
           // Führt der Handgriff von der Seite weg, gibt es kein nächstes Bild mehr, in dem sich das Ende melden ließe
           if (schritt.verlaesst) {
@@ -570,6 +587,7 @@ export default function SeitenEinfuehrung({ schritte: anfangs, eigeneTexte, onEn
         if (vor !== tritt) {
           tritt = vor;
           setZurueckgetreten(vor);
+          uebe(!vor && Boolean(schritt.uebung));
           // Die Wartezeit auf die Stelle beginnt neu, sobald die Einführung wieder dran ist
           if (!vor) seit = jetzt;
         }

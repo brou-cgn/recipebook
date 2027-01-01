@@ -196,7 +196,7 @@ Alles unter `src/components/einfuehrung/`, wo kein anderer Ordner dasteht.
 
 ### Welcher Tipp ist echt (R12)
 
-Für jede Stelle steht im Plan, was ihr Tipp in der Einführung tut. Es gibt drei Arten:
+Für jede Stelle steht im Plan, was ihr Tipp in der Einführung tut. Es gibt vier Arten:
 
 - **Echt**: was auf der Seite bleibt und sich mit einem Tipp zurücknehmen lässt (Favorit, Portionen, sortieren,
   filtern), und der letzte Handgriff einer Folge, der woandershin führt (der Kochmodus, eine Kachel).
@@ -209,6 +209,13 @@ Für jede Stelle steht im Plan, was ihr Tipp in der Einführung tut. Es gibt dre
   sagt, was der Knopf sonst tut, und endet mit „Tippe darauf, und es geht weiter.“, im letzten Schritt mit „Tippe
   darauf, und die Einführung ist zu Ende.“ Führt der Tipp aus der App hinaus, zeigt die Einführung davor an seinen
   Bildschirmfotos, was dort kommt (R11, unten).
+- **Eine Übung** (`uebung`): Der Handgriff läuft wie immer, die Seite speichert aber nichts. So die drei Wische im
+  Kochatelier (01.01.2027: „Im Atelier sollen die Swipes das Ergebnis nicht speichern“): Die Karte fliegt hinaus
+  und liegt danach wieder oben. Das ist die Art für einen Handgriff, den man üben muss, um ihn zu verstehen, und
+  dessen Ergebnis am Konto oder an geteilten Daten hängen bliebe (eine Stimme, ein Rezept in einer Liste). Der Satz
+  sagt, dass nichts gespeichert wird, und was der Handgriff sonst bedeutet. Nicht zu speichern ist Sache der Seite:
+  Sie fragt beim Beginn des Handgriffs `istUebung` und meldet mit `meldeUebung`, was geübt wurde
+  (`src/components/einfuehrung/uebung.js`; Vorbild `src/components/kochatelier/Stapel.js`).
 
 Gewählt hat er Knopf für Knopf, und zweimal anders als vorgeschlagen: Am Schloss und an „Ablauf planen“ zählt der
 Tipp nur. Wo zwei Arten möglich sind, stellst du sie deshalb im Plan zur Wahl, statt eine zu setzen. Sieh vorher am
@@ -255,7 +262,8 @@ es sich nicht prüfen.
 
 An der laufenden App im Handyformat gegen die Emulatoren, nicht am Film.
 
-- Jeden Schritt selbst gehen, auch: Ein Tipp neben die Stelle bewirkt nichts. Dazu die Bildschirme
+- Jeden Schritt selbst gehen, auch: Ein Tipp neben die Stelle bewirkt nichts. Dass eine Übung nichts speichert,
+  prüfst du an den Daten der Emulatoren, nicht am Bild (`regeln.md`, R12, „Prüfen“). Dazu die Bildschirme
   `<seite>-einfuehrung-<schritt>` mit `scripts/screenshots/run.sh` fotografieren und ansehen
   (`SEITEN_EINFUEHRUNGEN` in `scripts/screenshots/capture.js`). Ein Probe-Tipp gehört nicht knapp neben
   „Überspringen“: Der Browser zieht einen Finger-Tipp auf den nächsten Knopf.
@@ -282,8 +290,8 @@ An der laufenden App im Handyformat gegen die Emulatoren, nicht am Film.
 
 ### Abgeben
 
-- Bilder der Schritte. Dazu in wenigen Zeilen, welche Handgriffe wirklich etwas ändern (eine Stimme im Atelier, ein
-  Rezept in einer Liste) und was nicht geprüft ist (iPhone, Safari).
+- Bilder der Schritte. Dazu in wenigen Zeilen, welche Handgriffe wirklich etwas ändern (ein Favorit am Rezept, ein
+  Rezept in einer Liste), welche nur üben, und was nicht geprüft ist (iPhone, Safari).
 - **Der Eigentümer prüft am eigenen Handy.** Damit eine Einführung dabei wiederkommt, tippt er (oder ein
   Moderator) in den persönlichen Daten auf „Intro erneut anzeigen“ (R9): Sein Konto vergisst, was es gesehen hat,
   und jede Einführung erscheint beim nächsten Öffnen ihrer Seite noch einmal. Sag es ihm bei der Abgabe dazu, und

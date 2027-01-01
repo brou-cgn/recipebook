@@ -51,13 +51,15 @@ die Rolle Bearbeiten hat im echten Projekt die Küche mit der unteren Leiste, da
 oder Scan (Frage 3). Skill und Fahrplan sind in `main` seit PR #4109 (01.01.2027, Merge 5f215a9a), geöffnet auf
 sein „Ja, öffnen und mergen“. Ablaufplan 8 dazu hat er am selben Tag freigegeben („Ja, so bauen“; „Mein Netzwerk“ als
 „Eigene kurze Folge“, Frage 32), und er ist gebaut und geprüft: zwei Schritte mehr auf „Chefkoch & mehr“ und die
-Folge `chefkoch-netzwerk`. Stand: PR #4110 vom 01.01.2027, geöffnet auf sein „Ja, öffnen und mergen“. Am iPhone
-abgenommen ist das nicht (Frage 33). Am selben Tag kam sein Wunsch zum Kochatelier: In der Einführung sollen die
+Folge `chefkoch-netzwerk`. In `main` seit PR #4110 (01.01.2027, Merge a80a324d), geöffnet auf sein „Ja, öffnen und
+mergen“. Am iPhone abgenommen ist das nicht (Frage 33). Am selben Tag kam sein Wunsch zum Kochatelier: In der Einführung sollen die
 Wische nichts speichern, es sollen drei sein, je Richtung einer, und besser erklärt. Ablaufplan 9 dazu hat er am
-selben Tag freigegeben („Vor dem Wisch, so bauen“, „Dieselbe Karte kommt zurück“, Frage 34); in PR #4110 ist davon
-nichts gebaut, das Atelier bekommt einen eigenen Pull Request. Im selben Dialog hat er zum Kochbuch gewählt: „Auch
-nicht speichern“ (die Wahl der Liste soll in der Einführung kein Rezept in eine Liste legen); dazu gehört ein
-eigener Ablaufplan 10, der ihm noch vorzulegen ist (Frage 35).
+selben Tag freigegeben („Vor dem Wisch, so bauen“, „Dieselbe Karte kommt zurück“, Frage 34), und er ist gebaut und
+geprüft: Abschnitt „Einführung in der App“, „Ablaufplan 9“ („Gebaut“, „Anders als im Plan“) und „Geprüft am
+Kochatelier“. Stand: auf dem Branch `claude/youthful-babbage-2ubqjl`, noch kein Pull Request (Frage 37). Am iPhone
+abgenommen ist es nicht (Frage 36). Im selben Dialog hat er zum Kochbuch gewählt: „Auch nicht speichern“ (die Wahl
+der Liste soll in der Einführung kein Rezept in eine Liste legen). Ablaufplan 10 dazu liegt ihm seit dem 01.01.2027
+zur Freigabe vor (Frage 35); gebaut ist davon nichts.
 Daneben stehen Technik und Skill für aufgenommene Filme, es gibt zwei, Kochbuch und Kochmodus, beide nicht
 abgenommen; ob sie weiterlaufen, ist offen, Frage 9).
 
@@ -141,7 +143,10 @@ aber nie hinter die untere Leiste; bedienen lässt sich weiter nur die Stelle se
 (01.01.2027) kann ein Schritt statt einer Stelle der Seite ein Bildschirmfoto zeigen (`bild`, R11), einen Tipp
 zählen, ohne dass er bei der Seite ankommt (`ohneWirkung`), und die Liste nennen, in der seine Stelle steht
 (`innerhalb`): unten, „Ablaufplan 2“, „Gebaut“. Das Menü oben rechts ist keine Seite der unteren Leiste, zählt in
-`seiten.js` aber wie eine: Ist es offen, ist seine Einführung dran.
+`seiten.js` aber wie eine: Ist es offen, ist seine Einführung dran. Seit den Wischen im Kochatelier (01.01.2027)
+kann ein Schritt eine Übung sein (`uebung`): Die Einführung kennzeichnet seine Stelle, die Seite speichert dann
+nicht und meldet, was geübt wurde (`uebung.js`; unten, „Ablaufplan 9“, „Gebaut“). Das ist die einzige Stelle, an
+der eine Seite von der Einführung weiß.
 
 **Sätze einrichten (R6, gebaut am 31.12.2026):** Einstellungen › Allgemein › Onboarding, „Sätze der Einführungen“
 (`src/components/einstellungen/EinfuehrungTexte.js`), je Seite, Schritt und Sprache ein Feld; leer heißt Vorgabe.
@@ -251,7 +256,7 @@ Blende weich ein- und ausblendet oder springen lässt.
 |---|---|---|
 | Kochbuch | Vom Eigentümer genannt (R5): Sortier-Pille („Neue Rezepte“; kam zuletzt kein Rezept dazu, „Nach Bewertung“), eine Kachel nach rechts wischen, das freigelegte Symbol antippen und eine Liste wählen, Such-Knopf, Filter-Pille („Italienische Küche“, sonst die erste freie). Seit dem 01.01.2027 vor dem Such-Knopf, ebenfalls von ihm genannt: der runde Knopf für ein neues Rezept (Ablaufplan 5). Am Ende seit demselben Tag, auch von ihm: neben die Suche tippen (sie schließt sich) und den Such-Knopf halten (der Filter ist gelöst), Ablaufplan 7 | gebaut am 31.12.2026, zweimal ergänzt am 01.01.2027 (PR #4104, #4106), nicht abgenommen |
 | Küche (Startseite) | Vorschlag von Claude: im ersten Karussell, in dem mehr Kacheln stehen, als nebeneinander passen, nach links wischen; dann die untere Leiste, ein Tipp auf einen Bereich führt dorthin und beendet die Einführung. Seit dem 01.01.2027 davor, vom Eigentümer genannt: das Plus an „Meine Kochideen“, der Tipp zählt nur (Ablaufplan 6) | gebaut am 31.12.2026, das Plus am 01.01.2027; nicht abgenommen |
-| Kochatelier | Vorschlag von Claude: die oberste Karte des Stapels wischen (die Stimme ist echt); „Meine Auswahl“ öffnen und mit demselben Knopf wieder schließen (nur mit der Funktion „Testmodus Tagesmenü“); den Filter öffnen, das beendet die Einführung. „Zum Tagesmenü“ bleibt außen vor. Die frühere Einführung hinter demselben Testmodus (Willkommen, Kategorien, Wisch-Training) ist seit dem 01.01.2027 entfernt (R7) | gebaut am 31.12.2026, nicht abgenommen |
+| Kochatelier | Die drei Wische hat der Eigentümer am 01.01.2027 genannt (Ablaufplan 9): die oberste Karte nach rechts, nach links und nach oben wischen, als Übung, gespeichert wird nichts. Weiter Vorschlag von Claude: „Meine Auswahl“ öffnen und mit demselben Knopf wieder schließen (nur mit der Funktion „Testmodus Tagesmenü“); den Filter öffnen, das beendet die Einführung. „Zum Tagesmenü“ bleibt außen vor. Die frühere Einführung hinter demselben Testmodus (Willkommen, Kategorien, Wisch-Training) ist seit dem 01.01.2027 entfernt (R7) | gebaut am 31.12.2026, die Wische neu am 01.01.2027; nicht abgenommen |
 | Festtafel | Vorschlag von Claude: der Favoriten-Knopf (nur die Favoriten zeigen), derselbe Knopf noch einmal (wieder alle), dann ein Menü antippen; das öffnet es und beendet die Einführung. Seit dem 01.01.2027 vor dem Menü, vom Eigentümer genannt: der runde Knopf für ein neues Menü (Ablaufplan 5). Auf der leeren Festtafel ein einziger Schritt: derselbe Knopf, der Tipp öffnet dort das Formular | gebaut am 31.12.2026, ergänzt am 01.01.2027 (PR #4104), nicht abgenommen |
 | Chefkoch & mehr | Vorschlag von Claude: „Mein Kochbuch“ antippen (die Zeitleiste öffnet sich, der Rahmen reicht dann bis zu ihrem ersten Eintrag), noch einmal antippen (sie schließt sich), dann das eigene Profil antippen; das öffnet die persönlichen Daten und beendet die Einführung. Seit dem 01.01.2027 vor dem Profil, vom Eigentümer genannt: die Kacheln „Meine Küchenstars“ und „Meine Mise en Place“, der Tipp zählt nur; die Kachel „Mein Netzwerk“ als eigene Folge mit einem Schritt, nur mit der Funktion (Ablaufplan 8) | gebaut am 31.12.2026, erweitert am 01.01.2027 nach dem freigegebenen Ablaufplan 8, nicht abgenommen |
 | Menü oben rechts (drei Striche) | Vom Eigentümer genannt (01.01.2027): nur „Kurzbefehl installieren“, mit seinen Bildschirmfotos. Fünf Schritte: der Eintrag, drei Bilder mit markiertem Knopf, der echte Tipp auf den Eintrag; siehe „Ablaufplan 2“ | gebaut am 01.01.2027 nach dem freigegebenen Ablaufplan 2, mit seinen Fotos vom selben Tag (PR #4102); nicht abgenommen |
@@ -679,7 +684,7 @@ entschieden hat und was anders gebaut ist, steht am Ende.
   wenn die Rolle die Funktion hat (Benutzerverwaltung, Funktionen nach Berechtigung), und erst nach der Rückkehr aus
   den persönlichen Daten.
 
-**Ablaufplan 9: drei Übungs-Wische im Kochatelier (freigegeben am 01.01.2027).**
+**Ablaufplan 9: drei Übungs-Wische im Kochatelier (freigegeben und gebaut am 01.01.2027).**
 Sein Wunsch vom selben Tag (`regeln.md`, R12): „Im Atelier sollen die Swipes das Ergebnis nicht speichern. Es soll 3
 Swipes geben, je 1 in jede Richtung und besser erklärt werden, was das Ergebnis bedeutet.“ Gelesen: in der Einführung
 des Kochateliers; außerhalb speichert jeder Wisch wie bisher. Gelesen am Code (`src/components/kochatelier/`,
@@ -728,6 +733,72 @@ des Kochateliers; außerhalb speichert jeder Wisch wie bisher. Gelesen am Code (
   - Dieselbe Folge, kein neuer Name am Profil: Wer die Einführung des Ateliers schon gesehen hat, sieht die neue
     erst nach „Intro erneut anzeigen“ (R8, R9); das sind bisher nur Konten im Testmodus.
 - **Hier nicht prüfbar:** iPhone und Safari, der Wisch mit echtem Finger.
+- **Gebaut (01.01.2027):** Die Folge des Ateliers hat sechs Schritte: `atelierParken`, `atelierArchivieren`,
+  `atelierKochen` (je ein Übungs-Wisch, `uebt` in `src/components/einfuehrung/atelier.js`), `atelierAuswahl`,
+  `atelierZurueck`, `atelierFilter`; ohne „Meine Auswahl“ vier. Der frühere Schritt `atelierStapel` ist entfernt. Die
+  Sätze stehen im Wortlaut des Plans in `src/i18n/texte/einfuehrung.js`, auch auf Englisch und Französisch.
+  Die Übung: Ein Schritt mit `uebung` lässt `SeitenEinfuehrung.js` an seiner Stelle `data-einfuehrung-uebung` setzen,
+  solange er dran ist. Der Stapel (`src/components/kochatelier/Stapel.js`) fragt, sobald der Finger aufsetzt, ob der
+  Wisch eine Übung ist (`istUebung`); ist er es, stimmt er nicht ab, legt dieselbe Karte wieder oben hin und meldet
+  die Richtung (`meldeUebung`, `src/components/einfuehrung/uebung.js`). Der Schritt wartet auf die Meldung seiner
+  Richtung. Ohne Einführung fehlt das Attribut, und der Stapel tut, was er immer tat. Sichtprüfung:
+  `atelier-einfuehrung-parken`, `-archivieren`, `-kochen`, `-auswahl`, `-zurueck`, `-filter`; sie räumt danach
+  nichts mehr weg, weil nichts gespeichert wird.
+- **Anders als im Plan:**
+  - Die zurückkehrende Karte blendet kurz ein (0,25 s, nur Deckkraft; mit „Bewegung reduzieren“ steht sie sofort
+    da). Ohne das sähe ein Wisch, der zählt, genauso aus wie einer, der nicht gezählt hat. Anfassen lässt sie sich
+    sofort.
+  - Ob ein Wisch eine Übung ist, entscheidet sich beim Aufsetzen des Fingers, nicht beim Loslassen: Wer während des
+    Flugs der Karte „Überspringen“ antippt oder mit dem dritten Wisch die Übung beendet, stimmt mit diesem Wisch
+    nicht ab.
+  - Ist der Stapel einen Augenblick leer (zwischen zwei Übungen liegt die Karte kurz nicht da), wartet der Schritt
+    auf sie (`geduld`), statt übersprungen zu werden.
+  - Die Sichtprüfung setzt den Finger im oberen Viertel des Stapels auf: In seiner Mitte liegt am kleinen Handy die
+    Karte mit dem Satz, und ein Wisch, der auf ihr beginnt, bewegt nichts. Das ist auch am Handy so: Gewischt wird
+    über dem Satz, dort zeigt es der Punkt.
+
+**Ablaufplan 10: „Liste wählen“ im Kochbuch als Übung (zur Freigabe vorgelegt am 01.01.2027).**
+Seine Antwort vom 01.01.2027 im Auswahl-Dialog zu Ablaufplan 9, auf die Frage, ob auch im Kochbuch die Wahl der
+Liste in der Einführung nichts speichern soll: „Auch nicht speichern“ (`regeln.md`, R12). Gelesen am Code
+(`src/components/RecipeCard.js`, `src/components/einfuehrung/kochbuch.js`). Gebaut ist nichts.
+
+- **Beginn und wer den Schritt sieht:** unverändert. Er ist Schritt 3 der Einführung des Kochbuchs und kommt nur
+  für Mitglieder mit mindestens einer eigenen Liste. Die Kachel ist wie bisher ein Rezept, das nicht privat ist und
+  in keiner eigenen Liste liegt.
+- **Schritt 2, Kachel wischen:** unverändert („Wische die Kachel nach rechts.“). Der Wisch deckt nur das Symbol
+  auf, gespeichert wird dabei nichts.
+- **Schritt 3 heute:** Hervorgehoben ist das Symbol unter der Kachel. Der Tipp öffnet die Auswahl des Handys mit
+  den eigenen Listen, und die Wahl legt das Rezept wirklich in die Liste.
+- **Schritt 3 neu, Weg A (empfohlen): Die Auswahl öffnet sich, gespeichert wird nichts.** Hervorgehoben bleibt das
+  Symbol. Der Tipp öffnet die Auswahl wie immer, das Mitglied wählt eine seiner Listen, und es geht weiter. Das
+  Rezept liegt danach in keiner Liste. Satz: „Tippe auf das Symbol und wähle eine deiner Listen. Zum Üben,
+  gespeichert wird nichts: So legst du später ein Rezept hinein.“ Das ist dieselbe Art wie die Wische im Atelier
+  (eine Übung, `regeln.md`, R12).
+- **Weg B: Der Tipp zählt nur.** Die Auswahl öffnet sich nicht. Satz: „Hinter diesem Symbol wählst du eine deiner
+  Listen für das Rezept. Tippe darauf, und es geht weiter.“ Das Mitglied sieht seine Listen nicht und übt den
+  Handgriff nicht. Ob sich die Auswahl des Handys am iPhone sicher zurückhalten lässt, ist hier nicht prüfbar.
+- **Ende:** unverändert. Die Kachel bleibt nach dem Schritt verschoben stehen wie heute (Tech-Check P85), und die
+  Einführung geht zum runden Knopf weiter.
+- **Zur Entscheidung:**
+  1. Weg A oder Weg B. Empfohlen ist A: Das Mitglied sieht seine eigenen Listen und macht den Handgriff einmal
+     wirklich, und es bleibt nichts zurück.
+  2. Der Favorit an der Rezeptansicht. Sein Tipp macht das Rezept in der Einführung wirklich zum Favoriten des
+     Kontos; er hatte das am 01.01.2027 mit Ablaufplan 3 so freigegeben (ein Tipp nimmt es zurück). Nach seinen
+     zwei Antworten zum Atelier und zum Kochbuch ist es die einzige weitere Stelle, die Claude gefunden hat, an der
+     ein Handgriff einer Einführung am Konto etwas hinterlässt (Sortierung, Filter und Portionen sind nur die
+     Ansicht; nicht bis ins Letzte nachgeprüft). Empfohlen: Der Tipp zählt nur, wie an den Nachbarknöpfen (Schloss,
+     Teilen). Satz: „Mit diesem Knopf merkst du dir das Rezept als Favorit. Tippe darauf, und es geht weiter.“ Der
+     Stern leuchtet in der Einführung dann nicht auf. Die andere Wahl: so lassen.
+- **Was es nach sich zieht:**
+  - Das Kochbuch muss wie das Atelier wissen, dass eine Übung läuft (dieselbe Mechanik, kein neuer Baustein).
+  - Der Satz ändert sich in drei Sprachen. Ein eigener Satz, den er in den Einstellungen für diesen Schritt
+    eingetragen hat, gilt weiter und sagt dann nichts vom Üben.
+  - Dieselbe Folge, kein neuer Name am Profil: Wer die Einführung des Kochbuchs kennt, sieht die Änderung erst
+    nach „Intro erneut anzeigen“.
+  - Nicht Teil des Plans: Die Einkaufsliste trägt beim Öffnen fehlende Umrechnungen in die Einstellungen ein, auch
+    in der Einführung. Das steht seit dem 01.01.2027 als Befund A25 im Tech-Check („Als Befund eintragen“).
+- **Hier nicht prüfbar:** die Auswahl des Handys am iPhone. Sie gehört dem Handy und liegt über der Einführung; ob
+  sie nach der Wahl sauber schließt und der nächste Schritt gleich dasteht, zeigt nur sein Durchgang.
 
 **Ablaufplan 2: Einführung am Menü mit seinen Bildschirmfotos (freigegeben und gebaut am 01.01.2027).**
 Plan 1 vom selben Tag (ein Schritt auf dem Eintrag, die Bilder nur als Wissen für den Satz) hat er nicht freigegeben:
@@ -838,12 +909,27 @@ beginnt. Am Bild: `kueche-einfuehrung-karussell`, `kueche-einfuehrung-leiste`, h
 
 **Geprüft am Kochatelier** (31.12.2026, ebenso; am 01.01.2027 erneut, seit die frühere Einführung entfernt ist): Der
 Tipp auf den Reiter „Atelier“ der unteren Leiste öffnet das Atelier sofort, und die Einführung beginnt mit der
-obersten Karte; davor kommt nichts mehr, auch im Testmodus nicht. Ein Tipp auf die Karte
-öffnet kein Rezept, ein Tipp auf die Leiste wechselt nicht, ein zu kurzer Wisch stimmt nicht ab; der Wisch nach
-rechts parkt das Rezept wirklich und bringt Schritt 2; „Meine Auswahl“ zeigt es, eine Kachel dort lässt sich nicht
-antippen; derselbe Knopf schließt sie; der Tipp auf den Filter öffnet ihn, und das Atelier gilt als gesehen. Am Bild:
-`atelier-einfuehrung-stapel`, `-auswahl`, `-zurueck`, `-filter`, hell und dunkel. Nur per Test, nicht am Gerät: die
-zwei Schritte ohne „Testmodus Tagesmenü“.
+obersten Karte; davor kommt nichts mehr, auch im Testmodus nicht. Ein Tipp auf die Leiste wechselt nicht; in
+„Meine Auswahl“ lässt sich eine Kachel nicht antippen.
+
+Seit den Übungs-Wischen (Ablaufplan 9, 01.01.2027) an der laufenden App gegen die Emulatoren, 466 Prüfungen ohne
+Fehler: als Admin (sechs Schritte) und in der Rolle Bearbeiten mit den Schaltern, die er genannt hat, ohne „Meine
+Auswahl“ (vier Schritte); in 393 × 793 und 320 × 568, hell und dunkel; auf Englisch und Französisch (nur hell).
+- Schritt 1 steht mit dem Satz „Zum Üben, gespeichert wird nichts. …“, der Punkt zeigt nach rechts; Rahmen und
+  Karte mit dem Satz stehen in jedem Schritt ganz im Bild, auch mit den längeren Sätzen bei 320 px.
+- Ein Tipp auf die Karte öffnet kein Rezept, ein Tipp in die Kopfzeile bewirkt nichts, ein Wisch, der auf der Karte
+  mit dem Satz beginnt, bewegt nichts.
+- Ein Wisch in eine andere Richtung als die verlangte (je Schritt probiert) und ein zu kurzer lassen den Schritt
+  stehen, dieselbe Karte liegt wieder oben. Der verlangte bringt den nächsten Schritt, dieselbe Karte blendet ein.
+- Nach den drei Übungen hat das Konto keine Stimme (`recipeSwipeFlags`, an den Daten des Emulators gelesen),
+  dieselbe Karte liegt oben, „Meine Auswahl“ ist leer und schließt mit demselben Knopf.
+- Der Tipp auf den Filter öffnet ihn, die Einführung ist zu Ende, das Atelier gilt als gesehen. Derselbe Wisch
+  nach rechts speichert danach („geparkt“), und die nächste Karte rückt nach.
+- „Überspringen“ nach der ersten Übung: nichts gespeichert; der nächste Wisch nach links speichert („archiviert“).
+
+Am Bild: `atelier-einfuehrung-parken`, `-archivieren`, `-kochen`, `-auswahl`, `-zurueck`, `-filter`, hell und
+dunkel. Nur per Test, nicht an der laufenden App: „Bewegung reduzieren“ und ein Stapel mit einer einzigen Karte.
+Nicht prüfbar: iPhone und Safari, der Wisch mit echtem Finger.
 
 **Geprüft an der Festtafel** (31.12.2026, ebenso): In Schritt 1 und 2 öffnet ein Tipp auf eine Kachel kein Menü
 und ein Tipp auf den Knopf für ein neues Menü kein Formular; der Favoriten-Knopf zeigt „Meine Festtafel“ (das
@@ -1133,12 +1219,11 @@ Safari-Tab ist, solange Safaris Leisten eingeblendet sind). Das prüft der Eigen
   kommt gleich die Leiste. Der Tipp auf die Leiste führt in einen anderen Bereich; hat das Mitglied dessen
   Einführung noch nicht gesehen, beginnt sie dort sofort (eine neue Person sieht also Küche und Kochbuch
   hintereinander, zusammen elf Schritte).
-- Kochatelier: Der Wisch ist eine echte Stimme, das Rezept steht danach in „Meine Auswahl“ (geparkt, archiviert
-  oder Kandidat). Wessen Rolle die Funktion „Testmodus Tagesmenü“ nicht hat, bekommt zwei statt vier Schritte (Karte
-  und Filter). Ist das Atelier leer, kommt die Einführung nicht und gilt nicht als gesehen; sie kommt, sobald Karten
-  da sind. Seit die frühere Einführung entfernt ist (01.01.2027, R7), erklärt in der Einführung nur noch der Satz
-  des ersten Schritts die drei Richtungen („nach rechts parken, nach links archivieren, nach oben kochen“); die
-  FAQ erklärt sie weiter (`public/FAQ.md`, `faq-kochatelier`). Nirgends mehr steht, was die Übungskarten dazu
+- Kochatelier: Die drei Wische sind seit dem 01.01.2027 eine Übung (Ablaufplan 9): Gespeichert wird nichts, „Meine
+  Auswahl“ ist danach leer, und der Satz in Schritt 4 sagt deshalb „später“. Wessen Rolle die Funktion „Testmodus
+  Tagesmenü“ nicht hat, bekommt vier statt sechs Schritte (die drei Wische und den Filter). Ist das Atelier leer,
+  kommt die Einführung nicht und gilt nicht als gesehen; sie kommt, sobald Karten da sind. Jede Richtung hat jetzt
+  ihren eigenen Satz; die FAQ erklärt sie weiter (`public/FAQ.md`, `faq-kochatelier`). Nirgends mehr steht, was die Übungskarten dazu
   an Zahlen nannten: Geparktes kommt nach 30 Tagen wieder, ein Match gilt 7 Tage, das Tagesmenü zeigt höchstens
   6 Rezepte. Soll das bleiben, gehört es in die Sätze der Einführung (einrichtbar, R6) oder in die FAQ.
 - Kochbuch und Festtafel: Der Tipp auf den runden Knopf zählt nur. Wer wirklich ein Rezept oder Menü anlegen will,
@@ -1271,7 +1356,7 @@ Auswahl der Stellen für diese vier Seiten nachholen, wie bei Rezeptansicht und 
 | | Rezept wieder aus einer Liste nehmen | Dieselbe Auswahl noch einmal | echt | nein, solange die App dort nichts meldet (Tech-Check P85) |
 | Festtafel (4 Schritte) | nichts Wesentliches | Marken „Privates Menü“ und Favorit sind Anzeige | | nein |
 | | zu prüfen | Schritt 1 filtert auf Favoriten. Wer noch keinen hat, sieht dann eine leere Liste mit Hinweis; wie ein Menü Favorit wird, zeigt keine Einführung | | an der App ansehen; wenn es stört, den Stern in der Menüansicht zeigen (unten) |
-| Kochatelier (4 Schritte) | Fenster des Filters | Der letzte Schritt öffnet den Filter und endet; das Mitglied steht allein im Fenster. Nach R12 (neuer als diese Einführung) zeigte ein weiterer Schritt das Fenster, der Satz darunter | Fenster | **ja**: an R12 angleichen; vorher ansehen, ob das Fenster ein Kreuz hat |
+| Kochatelier (6 Schritte) | Fenster des Filters | Der letzte Schritt öffnet den Filter und endet; das Mitglied steht allein im Fenster. Nach R12 (neuer als diese Einführung) zeigte ein weiterer Schritt das Fenster, der Satz darunter | Fenster | **ja**: an R12 angleichen; vorher ansehen, ob das Fenster ein Kreuz hat |
 | | Knopf „Zum Tagesmenü“ | Zeigt die gemeinsamen Kandidaten; steht erst da, wenn es einen gibt | echt | **ja**, als eigene Folge (unten, „Kochatelier: Tagesmenü“) |
 | | Tipp auf die Karte | Öffnet das Rezept, „Zurück“ führt in den Stapel | führt weg | eher nicht als Schritt (dieselbe Stelle wie das Wischen); gehört in den Satz des ersten Schritts |
 | | Im Filter: die aktive Liste noch einmal antippen | Zeigt die Kandidaten aller Listen | echt | nein: Sonderfall |
@@ -1584,9 +1669,15 @@ kämen dann aus dem Fahrplan.
     wenn die Rolle die Funktion hat. Was beim Bauen anders wurde als im Plan, steht dort („Anders als im Plan“).
 34. **Ablaufplan 9 freigeben** (drei Übungs-Wische im Kochatelier, nichts gespeichert). Beantwortet am 01.01.2027
     im Auswahl-Dialog: „Vor dem Wisch, so bauen“; „Dieselbe Karte kommt zurück“; zum Kochbuch „Auch nicht
-    speichern“.
-35. **Ablaufplan 10 freigeben** (Kochbuch: Die Wahl der Liste legt in der Einführung kein Rezept in eine Liste).
-    Noch vorzulegen; er folgt aus seiner Antwort „Auch nicht speichern“ vom 01.01.2027.
+    speichern“. Gebaut am selben Tag.
+35. **Ablaufplan 10 freigeben** (Kochbuch: Die Wahl der Liste legt in der Einführung kein Rezept in eine Liste;
+    dazu die Frage, ob auch der Favorit an der Rezeptansicht nichts speichern soll). Vorgelegt am 01.01.2027 als
+    Auswahlfrage; er folgt aus seiner Antwort „Auch nicht speichern“ vom selben Tag. Offen.
+36. **Übungs-Wische im Kochatelier abnehmen** (Ablaufplan 9, gebaut am 01.01.2027): nach „Intro erneut anzeigen“
+    das Atelier öffnen und die drei Wische gehen; danach in „Meine Auswahl“ nachsehen, dass dort nichts steht. Was
+    beim Bauen dazukam, steht dort („Anders als im Plan“). Erst nach Merge und Deploy am Handy zu sehen.
+37. **Pull Request für die Übungs-Wische?** Gefragt am 01.01.2027 als Auswahlfrage, empfohlen: öffnen und mergen.
+    Offen. Bis dahin liegt der Bau nur auf dem Branch `claude/youthful-babbage-2ubqjl`.
 
 ## Nebenbefunde
 

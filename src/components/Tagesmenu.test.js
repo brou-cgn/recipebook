@@ -6,6 +6,7 @@ import { updateRecipe } from '../utils/recipeFirestore';
 import { addRecipeToGroup, removeRecipeFromGroup } from '../utils/groupFirestore';
 import { setzeFavorit } from '../utils/userFavorites';
 import { aktuellerHinweis } from '../utils/hinweis';
+import { GEUEBT, beendeUebung, beginneUebung } from './einfuehrung/uebung';
 
 let mockActiveFlagsValue = {};
 let mockAllMembersFlagsValue = {};
@@ -292,18 +293,96 @@ describe('Tagesmenu – swipe card consistency', () => {
     );
   });
 
-  test('der Stapel zählt mit, wie oft abgestimmt wurde: Daran liest die Einführung der Seite ab, dass eine Karte gewischt ist', async () => {
-    await act(async () => { renderMenu(); });
-    const stapel = document.querySelector('[data-einfuehrung="stapel"]');
-    expect(stapel).toHaveAttribute('data-gestimmt', '0');
-    // Der Platz der obersten Karte steht fest, während sie selbst wegfliegt
-    expect(stapel.querySelector('[data-einfuehrung="stapel-karte"]')).toBeInTheDocument();
+  describe('in der Einführung der Seite ist der Wisch eine Übung (einfuehrung/uebung.js, Ablaufplan 9)', () => {
+    const { setRecipeSwipeFlag } = require('../utils/recipeSwipeFlags');
+    const stapel = () => document.querySelector('[data-einfuehrung="stapel"]');
+    const oben = () => document.querySelector('.tagesmenu-card-top');
+    const gemeldet = jest.fn();
 
-    const topCard = document.querySelector('.tagesmenu-card-top');
-    swipeLeft(topCard);
-    expect(stapel).toHaveAttribute('data-gestimmt', '0');
-    finishSwipeAnimation(topCard);
-    expect(stapel).toHaveAttribute('data-gestimmt', '1');
+    beforeEach(() => window.addEventListener(GEUEBT, gemeldet, true));
+    afterEach(() => window.removeEventListener(GEUEBT, gemeldet, true));
+
+    test('der Platz der obersten Karte steht fest, während sie selbst wegfliegt: Dorthin zeigt die Einführung', async () => {
+      await act(async () => { renderMenu(); });
+      expect(stapel().querySelector('[data-einfuehrung="stapel-karte"]')).toBeInTheDocument();
+    });
+
+    test.each([
+      ['rechts', swipeRight],
+      ['links', swipeLeft],
+      ['hoch', swipeUp],
+    ])('nach %s: Es wird nicht abgestimmt, der Stapel meldet die Richtung, und dieselbe Karte liegt wieder oben', async (richtung, wische) => {
+      await act(async () => { renderMenu(); });
+      beginneUebung(stapel());
+      const karte = oben();
+      wische(karte);
+      expect(gemeldet).not.toHaveBeenCalled();
+      finishSwipeAnimation(karte);
+
+      expect(setRecipeSwipeFlag).not.toHaveBeenCalled();
+      expect(gemeldet.mock.calls.map(([ereignis]) => ereignis.detail)).toEqual([richtung]);
+      expect(oben()).toHaveTextContent('Rezept 1');
+      // Ein neues Element, das einblendet, statt aufzuspringen
+      expect(oben()).not.toBe(karte);
+      expect(oben()).toHaveClass('tagesmenu-card--zurueck');
+      expect(document.querySelectorAll('.tagesmenu-card')).toHaveLength(3);
+    });
+
+    test('jede weitere Übung blendet die Karte neu ein', async () => {
+      await act(async () => { renderMenu(); });
+      beginneUebung(stapel());
+      const erste = oben();
+      swipeRight(erste);
+      finishSwipeAnimation(erste);
+      const zweite = oben();
+      swipeLeft(zweite);
+      finishSwipeAnimation(zweite);
+
+      expect(oben()).not.toBe(zweite);
+      expect(oben()).toHaveTextContent('Rezept 1');
+      expect(gemeldet.mock.calls.map(([ereignis]) => ereignis.detail)).toEqual(['rechts', 'links']);
+      expect(setRecipeSwipeFlag).not.toHaveBeenCalled();
+    });
+
+    test('was als Übung begann, stimmt nicht ab, auch wenn die Einführung endet, während die Karte noch fliegt', async () => {
+      await act(async () => { renderMenu(); });
+      beginneUebung(stapel());
+      const karte = oben();
+      swipeLeft(karte);
+      beendeUebung(stapel());
+      finishSwipeAnimation(karte);
+
+      expect(setRecipeSwipeFlag).not.toHaveBeenCalled();
+      expect(oben()).toHaveTextContent('Rezept 1');
+    });
+
+    test('nach der Einführung stimmt derselbe Wisch wieder ab, und die nächste Karte rückt nach', async () => {
+      await act(async () => { renderMenu(); });
+      beginneUebung(stapel());
+      swipeLeft(oben());
+      finishSwipeAnimation(oben());
+      beendeUebung(stapel());
+      gemeldet.mockClear();
+
+      const karte = oben();
+      swipeLeft(karte);
+      finishSwipeAnimation(karte);
+
+      expect(setRecipeSwipeFlag).toHaveBeenCalledWith('user1', 'list1', 'r1', 'archiv', expect.anything());
+      expect(gemeldet).not.toHaveBeenCalled();
+      expect(oben()).toHaveTextContent('Rezept 2');
+      expect(oben()).not.toHaveClass('tagesmenu-card--zurueck');
+    });
+
+    test('ohne Einführung trägt der Stapel kein Zeichen der Übung: Jeder Wisch stimmt ab', async () => {
+      await act(async () => { renderMenu(); });
+      const karte = oben();
+      swipeUp(karte);
+      finishSwipeAnimation(karte);
+
+      expect(setRecipeSwipeFlag).toHaveBeenCalledWith('user1', 'list1', 'r1', 'kandidat', expect.anything());
+      expect(gemeldet).not.toHaveBeenCalled();
+    });
   });
 
   test('swipe metadata includes all list member ids for calculated flag updates', async () => {

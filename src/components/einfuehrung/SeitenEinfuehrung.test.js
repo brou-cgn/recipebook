@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { act, fireEvent, screen } from '@testing-library/react';
 import SeitenEinfuehrung from './SeitenEinfuehrung';
+import { GEUEBT, istUebung, meldeUebung } from './uebung';
 import { renderWithProviders } from '../../test-utils';
 
 // Eine kleine Seite mit dem, was die Einführung des Kochbuchs antrifft: ein Knopf zum Tippen, eine Kachel zum Wischen, eine Auswahl
@@ -1418,5 +1419,70 @@ describe('ein Schritt mit Bildschirmfoto: was außerhalb der App folgt (regeln.m
     vor(2600);
     expect(karte()).toHaveTextContent('Schritt 3 von 3');
     expect(foto()).toBeNull();
+  });
+});
+
+describe('eine Übung: Die Seite führt den Handgriff aus, speichert aber nichts (regeln.md R12)', () => {
+  const UEBUNG = 'data-einfuehrung-uebung';
+  const kachel = () => document.getElementById('kachel');
+  const melde = (was) => act(() => { meldeUebung(kachel(), was); });
+  const UEBEN = {
+    text: 'atelierParken',
+    geste: 'wischen',
+    uebung: true,
+    ziel: kachel,
+    ereignis: GEUEBT,
+    trifft: (stelle, ereignis) => ereignis.detail === 'rechts',
+  };
+
+  test('solange der Schritt seine Stelle zeigt, trägt sie das Zeichen der Übung; andere Schritte setzen es nicht', () => {
+    oeffne([TIPPEN, UEBEN]);
+    expect(document.querySelector(`[${UEBUNG}]`)).toBeNull();
+    fireEvent.click(document.getElementById('pille'));
+    vor(1000);
+    expect(karte()).toHaveTextContent('Schritt 2 von 2');
+    expect(kachel()).toHaveAttribute(UEBUNG);
+    expect(istUebung(kachel())).toBe(true);
+  });
+
+  test('es zählt nur die Meldung, die der Schritt erwartet; mit ihr ist die Übung vorbei, noch ehe es weitergeht', () => {
+    oeffne([UEBEN, TIPPEN]);
+    melde('links');
+    vor(1000);
+    expect(karte()).toHaveTextContent('Schritt 1 von 2');
+    expect(kachel()).toHaveAttribute(UEBUNG);
+
+    melde('rechts');
+    vor(50);
+    expect(kachel()).not.toHaveAttribute(UEBUNG);
+    vor(1000);
+    expect(karte()).toHaveTextContent('Schritt 2 von 2');
+  });
+
+  test('nach „Überspringen“ übt die Seite nicht mehr: Was dann geschieht, speichert sie wie immer', () => {
+    const { unmount } = oeffne([UEBEN]);
+    expect(kachel()).toHaveAttribute(UEBUNG);
+    fireEvent.click(screen.getByRole('button', { name: 'Überspringen' }));
+    expect(onEnde).toHaveBeenCalledWith('uebersprungen');
+    // Die App nimmt die Einführung danach vom Bildschirm (app/Hauptapp.js)
+    const stelle = kachel();
+    unmount();
+    expect(stelle).not.toHaveAttribute(UEBUNG);
+  });
+
+  test('tritt die Einführung hinter ein Fenster der App zurück, ist die Seite frei und übt nicht; danach wieder', () => {
+    oeffne([UEBEN]);
+    const fenster = document.createElement('div');
+    fenster.setAttribute('role', 'dialog');
+    fenster.setAttribute('aria-modal', 'true');
+    document.body.appendChild(fenster);
+    vor(300);
+    expect(wurzel()).toHaveAttribute('hidden');
+    expect(kachel()).not.toHaveAttribute(UEBUNG);
+
+    fenster.remove();
+    vor(300);
+    expect(wurzel()).not.toHaveAttribute('hidden');
+    expect(kachel()).toHaveAttribute(UEBUNG);
   });
 });
