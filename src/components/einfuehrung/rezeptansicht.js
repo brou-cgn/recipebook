@@ -13,8 +13,8 @@ import schliesstFenster from './fenster';
  *
  * Ein Fenster der App öffnet sich echt, und der Schritt danach zeigt es und schließt es über sein Kreuz
  * (.claude/skills/onboarding-videos/regeln.md, R12). Wo der echte Tipp veröffentlichte, etwas aus der App herausgäbe oder mitten in der Einführung wegführte (Schloss, Teilen,
- * Bearbeiten, eigene Version), zählt er nur (`ohneWirkung`). Echt bleiben Favorit und Portionen, sie lassen sich mit einem Tipp
- * zurücknehmen, und der Kochmodus am Ende der ersten Folge.
+ * Bearbeiten, eigene Version), zählt er nur (`ohneWirkung`); seit dem 01.01.2027 auch am Favoriten, weil der echte am Konto hängen
+ * bliebe. Echt bleiben die Portionen, sie ändern nur die Ansicht, und der Kochmodus am Ende der ersten Folge.
  *
  * Welche Schritte es gibt, liest `wenn` an der Seite ab: ob das Rezept schon Favorit ist, ob es Portionen hat, welchen runden Knopf
  * die Rolle hat. Das geht, weil jede Folge wartet, bis die Seite dasteht (`bereit`).
@@ -77,19 +77,14 @@ const oeffnet = (text, name, fenster) => ({
 /** Das Fenster steht hell und scharf im Rahmen und schließt über sein Kreuz (fenster.js). Ohne den Knopf `name` gibt es kein Fenster */
 const schliesst = (text, name, fenster) => schliesstFenster(text, gibtEs(name), fenster);
 
-/** Der Tipp zählt nur: Der echte gäbe das Rezept heraus, veröffentlichte es oder führte aus der Rezeptansicht weg */
+/** Der Tipp zählt nur: Der echte gäbe das Rezept heraus, veröffentlichte es, merkte es am Konto oder führte aus der Rezeptansicht weg */
 const zaehltNur = (text, ziel) => ({ text, wenn: () => Boolean(ziel()), ziel, ereignis: 'click', ohneWirkung: true, rand: KNOPF_RAND });
 
 // Vor dem Kochen, am ersten geöffneten Rezept
 const SCHRITTE = [
-  {
-    text: 'rezeptFavorit',
-    // Ist das Rezept schon Favorit, nähme der Tipp es wieder heraus
-    wenn: () => favorit()?.getAttribute('aria-pressed') === 'false',
-    ziel: favorit,
-    erledigt: (ziel) => ziel.getAttribute('aria-pressed') === 'true',
-    rand: KNOPF_RAND,
-  },
+  // Der Tipp zählt nur (seit dem 01.01.2027, „Ablaufplan 10“): Der echte machte das Rezept zum Favoriten des Kontos. Wer es schon
+  // als Favorit hat, kennt den Knopf und bekommt den Schritt nicht
+  { ...zaehltNur('rezeptFavorit', favorit), wenn: () => favorit()?.getAttribute('aria-pressed') === 'false' },
   {
     text: 'rezeptPortionen',
     wenn: gibtEs('portionen'),

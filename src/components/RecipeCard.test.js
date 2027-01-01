@@ -3,6 +3,7 @@ import { render, fireEvent, screen, within } from '@testing-library/react';
 import RecipeCard from './RecipeCard';
 import { SpracheProvider } from '../contexts/SpracheContext';
 import { aktuellerHinweis, schliesseHinweis } from '../utils/hinweis';
+import { GEUEBT, beendeUebung, beginneUebung } from './einfuehrung/uebung';
 
 const mockRecipeImageCarousel = jest.fn();
 
@@ -202,6 +203,55 @@ describe('RecipeCard – Markierung für die Einführung des Kochbuchs', () => {
     ['ein Rezept, das schon in einer eigenen Liste liegt, nähme die Auswahl wieder heraus', {}, [{ ...liste, recipeIds: ['r1'] }]],
   ])('nicht markiert: %s', (_warum, recipe, privateLists) => {
     expect(huelle(recipe, privateLists)).not.toHaveAttribute('data-einfuehrung');
+  });
+});
+
+describe('RecipeCard – die Wahl der Liste als Übung in der Einführung des Kochbuchs', () => {
+  const listen = [{ id: 'l1', name: 'Meine Liste', recipeIds: [] }, { id: 'l2', name: 'Feste', recipeIds: [] }];
+  const zeige = () => {
+    const befehle = { onAddToPrivateList: jest.fn(), onRemoveFromPrivateList: jest.fn(), onMoveRecipeToPublic: jest.fn() };
+    const { container } = render(<RecipeCard recipe={{ id: 'r1', title: 'Test' }} onClick={jest.fn()} privateLists={listen} {...befehle} />);
+    // Die Einführung kennzeichnet, was die Berührung bekommt: die Fläche um die unsichtbare Auswahl (einfuehrung/kochbuch.js)
+    const stelle = container.querySelector('.recipe-card-list-reveal-button');
+    const auswahl = container.querySelector('.recipe-card-list-reveal-select');
+    const gemeldet = jest.fn();
+    stelle.addEventListener(GEUEBT, (ereignis) => gemeldet(ereignis.detail));
+    return { ...befehle, stelle, auswahl, gemeldet };
+  };
+  const waehle = (auswahl, liste) => fireEvent.change(auswahl, { target: { value: liste } });
+
+  test('in der Übung legt die Wahl das Rezept in keine Liste und meldet sich bei der Einführung', () => {
+    const { stelle, auswahl, gemeldet, onAddToPrivateList, onRemoveFromPrivateList, onMoveRecipeToPublic } = zeige();
+    beginneUebung(stelle);
+    waehle(auswahl, 'l2');
+
+    expect(onAddToPrivateList).not.toHaveBeenCalled();
+    expect(onRemoveFromPrivateList).not.toHaveBeenCalled();
+    expect(onMoveRecipeToPublic).not.toHaveBeenCalled();
+    expect(gemeldet).toHaveBeenCalledTimes(1);
+    expect(gemeldet).toHaveBeenCalledWith('l2');
+    // Die Auswahl steht wieder auf ihrem Platzhalter, wie nach jeder Wahl
+    expect(auswahl).toHaveValue('');
+  });
+
+  test('ist die Übung vorbei, legt dieselbe Wahl das Rezept wirklich in die Liste', () => {
+    const { stelle, auswahl, gemeldet, onAddToPrivateList } = zeige();
+    beginneUebung(stelle);
+    waehle(auswahl, 'l1');
+    beendeUebung(stelle);
+    waehle(auswahl, 'l1');
+
+    expect(onAddToPrivateList).toHaveBeenCalledTimes(1);
+    expect(onAddToPrivateList).toHaveBeenCalledWith('l1', 'r1');
+    expect(gemeldet).toHaveBeenCalledTimes(1);
+  });
+
+  test('ohne Einführung meldet die Kachel nichts und speichert wie immer', () => {
+    const { auswahl, gemeldet, onAddToPrivateList } = zeige();
+    waehle(auswahl, 'l1');
+
+    expect(onAddToPrivateList).toHaveBeenCalledWith('l1', 'r1');
+    expect(gemeldet).not.toHaveBeenCalled();
   });
 });
 

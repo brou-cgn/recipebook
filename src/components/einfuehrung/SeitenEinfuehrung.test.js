@@ -661,7 +661,7 @@ test('bei einem Schritt zum Halten bewirkt ein kurzer Tipp nichts, langes Drück
 
 test('eine Auswahl unter einem Symbol: Bedient wird die Auswahl, fertig ist der Schritt, wenn sie sich ändert', () => {
   oeffne([WAEHLEN, TIPPEN]);
-  expect(karte()).toHaveTextContent('Tippe auf das Symbol und wähle eine deiner Listen für das Rezept.');
+  expect(karte()).toHaveTextContent('Tippe auf das Symbol und wähle eine deiner Listen.');
   // Tab erreicht neben „Überspringen“ auch die Stelle (hooks/useDialog.js)
   expect(document.getElementById('symbol-rahmen')).toHaveAttribute('data-zum-dialog');
 

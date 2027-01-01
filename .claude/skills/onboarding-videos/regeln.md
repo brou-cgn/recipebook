@@ -550,10 +550,14 @@ ihn übermittelt hat; nachprüfen lässt er sich von hier aus nicht.
     Fenster zeigt. Ohne Einführung bleibt jedes Fenster, wie die App es sonst zeigt.
   - Die Karte mit dem Satz hat eine Kopfzeile: links „Schritt x von y“, rechts „Überspringen“.
   - Am Schloss, an „Ablauf planen“, an „Uhrzeiten festlegen“, an Teilen und am runden Knopf zählt der Tipp nur: Er
-    kommt bei der Seite nicht an, es öffnet sich nichts, und der Satz erklärt den Knopf.
+    kommt bei der Seite nicht an, es öffnet sich nichts, und der Satz erklärt den Knopf. Seit dem 01.01.2027 auch am
+    Favoriten der Rezeptansicht: Der Stern leuchtet in der Einführung nicht auf, am Konto steht kein Favorit.
   - Im Kochatelier ist der Wisch in der Einführung eine Übung: drei Schritte, je Richtung einer, und jeder Satz
     sagt vor dem Wisch, was die Richtung bedeutet. Die Karte fliegt hinaus wie immer, dann liegt dieselbe Karte
     wieder oben. Gespeichert wird nichts, und der erste Satz sagt das („Zum Üben, gespeichert wird nichts.“).
+  - Im Kochbuch ist die Wahl der Liste in der Einführung eine Übung: Der Tipp auf das Symbol öffnet die Auswahl des
+    Handys mit den eigenen Listen wie immer, das Mitglied wählt eine, und das Rezept liegt danach in keiner Liste.
+    Der Satz sagt das („Zum Üben, gespeichert wird nichts: So legst du später ein Rezept hinein.“).
 - **Deutung**:
   - Zum Fenster (01.01.2027): Gesagt hat er es zu drei Fenstern der Rezeptansicht. Gelesen ist es für jedes Fenster,
     das eine Einführung öffnet, also auch für die Einkaufsliste am Menü.
@@ -596,9 +600,11 @@ ihn übermittelt hat; nachprüfen lässt er sich von hier aus nicht.
     sobald der Finger aufsetzt: Wer mitten im Wisch „Überspringen“ antippt, stimmt mit diesem Wisch nicht ab.
   - Zum Kochbuch (01.01.2027): Auch dort soll die Einführung nichts speichern; die Wahl der Liste legte das Rezept
     bis dahin wirklich hinein. Nach Ablaufplan 10 (Tracker) ist der Schritt eine Übung: Die Auswahl des Handys
-    öffnet sich wie immer, das Mitglied wählt eine Liste, das Rezept landet in keiner.
+    öffnet sich wie immer, das Mitglied wählt eine Liste, das Rezept landet in keiner. Gebaut am selben Tag.
   - Zum Favoriten (01.01.2027): Der Tipp zählt nur, wie an den Nachbarknöpfen; der Stern leuchtet in der Einführung
-    nicht auf.
+    nicht auf. Gebaut am selben Tag. Von Claude dabei beibehalten, von ihm nicht eigens bestätigt: Wer das Rezept
+    schon als Favorit hat, bekommt den Schritt weiterhin nicht (so stand es im freigegebenen Ablaufplan 3; neu ist
+    nur der Grund: Er kennt den Knopf).
   - Daraus gelesen, von ihm nicht so allgemein gesagt: Eine Einführung hinterlässt am Konto und an geteilten Daten
     nichts, was das Mitglied nicht wollte (eine Stimme, ein Rezept in einer Liste, ein Favorit). Gesagt hat er es
     zu diesen drei Stellen, jedes Mal gefragt. Eine weitere Stelle, an der ein Handgriff einer Einführung am Konto
@@ -628,7 +634,8 @@ ihn übermittelt hat; nachprüfen lässt er sich von hier aus nicht.
   `schliesst`, `zaehltNur`), Küche, Kochbuch und Festtafel `ohneWirkung` am Knopf zum Anlegen (`kueche.js`,
   `kochbuch.js`, `festtafel.js`), die Menüansicht beides (`menueansicht.js`), „Chefkoch & mehr“ `ohneWirkung` an den
   Kacheln „Meine Küchenstars“, „Meine Mise en Place“ und „Mein Netzwerk“ (`chefkoch.js`: `zeigtKachel`). Welche Folge
-  was nutzt, steht im Tracker bei den Ablaufplänen 3 bis 8.
+  was nutzt, steht im Tracker bei den Ablaufplänen 3 bis 8. Seit dem 01.01.2027 zählt auch der Tipp am Favoriten nur
+  (`rezeptansicht.js`: `zaehltNur('rezeptFavorit', …)`, Ablaufplan 10).
   Das Fenster als Stelle: Den Schritt, der ein Fenster zeigt und schließt, baut jede Einführung mit
   `schliesstFenster` (`src/components/einfuehrung/fenster.js`), so die Rezeptansicht und die Menüansicht. Die Stelle
   ist die Karte des Fensters, bedienbar ist nur das Kreuz (`bedienbar`), und es trägt den Ring (`ring`). Ein weiteres
@@ -647,6 +654,10 @@ ihn übermittelt hat; nachprüfen lässt er sich von hier aus nicht.
   `src/components/kochatelier/Stapel.js`, die Schritte `atelier.js` (`uebt`). Ein weiterer Handgriff, der in einer
   Einführung nichts speichern soll, nutzt dasselbe; die Seite entscheidet, was „nicht speichern“ für sie heißt, die
   Einführung kennt weiter keine Daten.
+  Die zweite Übung ist die Wahl der Liste im Kochbuch (Ablaufplan 10): Schritt `kochbuchListe` in `kochbuch.js`, die
+  Seite ist die Kachel (`src/components/RecipeCard.js`, `handleNativeSelectChange`). Der Schritt wartet auf die
+  Meldung der Kachel (`GEUEBT`), nicht auf die Wahl selbst (`change`): Sonst ginge er auch dann weiter, wenn die
+  Kachel gespeichert hätte, und die Übung wäre schon beendet, wenn die Kachel danach fragt.
 - **Prüfen**: In der laufenden App am Handy. Nach einem Tipp, der nur zählt, ist nichts geschehen: kein Fenster,
   kein Formular, kein Link, nichts veröffentlicht, kein Plan am Menü. Ein Fenster öffnet sich, im Fenster lässt sich
   nur das Kreuz antippen, und nach dem Schließen ist nichts gespeichert (kein Kochdatum, keine Bewertung, keine
@@ -656,6 +667,11 @@ ihn übermittelt hat; nachprüfen lässt er sich von hier aus nicht.
   den drei Wischen keine Stimme des Kontos (`recipeSwipeFlags`), „Meine Auswahl“ ist leer, und dieselbe Karte liegt
   oben. Ein Wisch in die falsche Richtung und ein zu kurzer lassen den Schritt stehen. Nach dem Ende der Einführung
   und nach „Überspringen“ mitten in der Übung speichert derselbe Wisch wieder, und die nächste Karte rückt nach.
+  Im Kochbuch liegt nach der Wahl in jeder eigenen Liste, was vorher darin lag (`recipeIds` der Listen); am
+  Favoriten steht am Konto kein Favorit (`favoriteRecipes`), und der Stern zeigt weiter „kein Favorit“. Nach der
+  Einführung legt dieselbe Wahl das Rezept in die Liste, und der Stern merkt es. Die Sichtprüfung räumt dafür nicht
+  mehr auf, sie vergleicht: Hat eine Einführung Liste oder Favoriten geändert, scheitert ihr Bildschirm
+  (`bleibtUnberuehrt` in `scripts/screenshots/capture.js`).
   Am Bild (Bildschirme `…-einkauf-zu` der Rezeptansicht und der Menüansicht, `…-kochtagebuch-zu`, `…-bewerten-zu` der
   Sichtprüfung, hell und dunkel): Das Fenster steht ganz im Bild, hell und scharf, der Ring liegt um das Kreuz, und
   die Karte mit dem Satz steht darunter, nicht darauf. Die Testdaten der Sichtprüfung haben je einen Eintrag; den schweren Fall zeigt nur eine

@@ -218,7 +218,9 @@ Für jede Stelle steht im Plan, was ihr Tipp in der Einführung tut. Es gibt vie
   einfacher Knopf wie der Favorit braucht keine Übung, dort zählt der Tipp nur). Der Satz
   sagt, dass nichts gespeichert wird, und was der Handgriff sonst bedeutet. Nicht zu speichern ist Sache der Seite:
   Sie fragt beim Beginn des Handgriffs `istUebung` und meldet mit `meldeUebung`, was geübt wurde
-  (`src/components/einfuehrung/uebung.js`; Vorbild `src/components/kochatelier/Stapel.js`).
+  (`src/components/einfuehrung/uebung.js`; Vorbilder `src/components/kochatelier/Stapel.js` und die Wahl der Liste
+  in `src/components/RecipeCard.js`). Der Schritt wartet auf diese Meldung (`ereignis: GEUEBT`), nie auf das
+  Ereignis des Handgriffs selbst (`change`, `click`): Sonst ginge er auch weiter, wenn die Seite gespeichert hat.
 
 Gewählt hat er Knopf für Knopf, und zweimal anders als vorgeschlagen: Am Schloss und an „Ablauf planen“ zählt der
 Tipp nur. Wo zwei Arten möglich sind, stellst du sie deshalb im Plan zur Wahl, statt eine zu setzen. Sieh vorher am

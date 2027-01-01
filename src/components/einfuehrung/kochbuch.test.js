@@ -1,4 +1,5 @@
 import { schritteFuer } from './seiten';
+import { GEUEBT } from './uebung';
 
 const kochbuchSchritte = (kontext) => schritteFuer('kochbuch', kontext);
 
@@ -133,10 +134,15 @@ describe('Liste wählen', () => {
 
   test('hebt das Symbol der aufgedeckten Kachel hervor; bedient wird die Auswahl, die darüber liegt', () => {
     seite(html(true));
-    const { ziel, bedienbar, ereignis } = schritt('kochbuchListe');
+    const { ziel, bedienbar } = schritt('kochbuchListe');
     expect(ziel()).toHaveClass('recipe-card-list-reveal-icon');
     expect(bedienbar(ziel())).toContainElement(document.querySelector('select'));
-    expect(ereignis).toBe('change');
+  });
+
+  test('die Wahl ist eine Übung (Ablaufplan 10): Der Schritt wartet auf die Meldung der Kachel, nicht auf die Wahl selbst', () => {
+    // Auf `change` zu warten hieße: Der Schritt ginge auch weiter, wenn die Kachel das Rezept wirklich in die Liste gelegt hätte
+    expect(schritt('kochbuchListe')).toMatchObject({ uebung: true, ereignis: GEUEBT });
+    expect(schritt('kochbuchListe').trifft).toBeUndefined();
   });
 
   test('ohne aufgedeckte Kachel gibt es die Stelle nicht', () => {
