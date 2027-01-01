@@ -117,6 +117,8 @@ ihn übermittelt hat; nachprüfen lässt er sich von hier aus nicht.
   erklärt. Der Schritt soll genauso aufgebaut sein, wie der Erklärungsschritt für Rezept bearbeiten in der
   Rezeptdetailansicht“. Den Ablaufplan 5 dazu hat er am selben Tag im Auswahl-Dialog freigegeben: im Kochbuch „Vor
   der Suche, so bauen“, auf der Festtafel „Vor „Menü öffnen“, so bauen“.
+  Kurz darauf, am selben Tag, um einen Punkt für die Küche, mit einem Bildschirmfoto der Seite: „Erstelle auf dieser
+  Seite ebenfalls einen Schritt im bestehenden Video für den Klick auf das + im Kochideenkarussell“.
 - **Heißt**: Ein Video erklärt genau eine Seite der App und nur das, was dort zu sehen und zu tun ist. Es führt
   nicht über mehrere Seiten (kein Weg „vom Rezept in den Kochmodus“), und es ist kurz. Für das Kochbuch hat er die
   vier Punkte selbst genannt; sie sind der Inhalt von `kochbuch`. Nennt er für eine Seite nur einen Punkt (im Menü
@@ -138,7 +140,7 @@ ihn übermittelt hat; nachprüfen lässt er sich von hier aus nicht.
     „Menüübersicht“ die Festtafel.
   - Nennt er für eine Seite, die schon eine Einführung hat, einen weiteren Knopf, den es dort längst gibt, kommt
     dessen Schritt in die bestehende Folge („um einen Schritt“), nicht in eine eigene: Die ist für neue Funktionen
-    (R8). Wer die Seite schon kennt, sieht ihn deshalb erst nach „Intro erneut anzeigen“ (R9).
+    (R8). Für die Küche hat er es am selben Tag so gesagt: „im bestehenden Video“. Wer die Seite schon kennt, sieht ihn deshalb erst nach „Intro erneut anzeigen“ (R9).
   - Das Video beginnt auf der Seite; der Weg dorthin liegt vor der Aufnahme (`vorher` im Drehbuch). Führt ein Knopf
     der Seite woandershin („neues Rezept“, „Kochmodus beenden“), ist er der letzte Handgriff, und die neue Seite
     steht nur als Schlussbild da. Erklärt wird sie in ihrem eigenen Video.
