@@ -56,6 +56,7 @@ function RecipeRating({ recipeId, ratingAvg, ratingCount, currentUser, onOpenMod
         className="recipe-rating-detail-summary"
         onClick={onOpenModal}
         title={t('bewerten')}
+        data-einfuehrung="rezept-bewerten"
         aria-label={count > 0 ? t('zusammenfassung', { schnitt: formatRatingAvg(avg, sprache), anzahl: count }) : t('jetztBewerten')}
       >
         <span className={`rating-heart-icon ${userRating !== null ? 'filled' : 'empty'}`}>{renderHeartIcon(userRating !== null)}</span>

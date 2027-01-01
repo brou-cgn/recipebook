@@ -62,6 +62,7 @@ export default function RundeKnoepfe({
           onClick={beschreibt ? onVersionDescribeContinue : () => onEdit(recipe)}
           onHalten={rechte.versionDurchHalten && !beschreibt ? () => onCreateVersion(recipe) : undefined}
           data-zum-dialog={version.zumDialog}
+          data-einfuehrung="rezept-bearbeiten"
           style={style}
         >
           {beschreibt ? version.symbol : <KnopfSymbol icon={icon('editRecipe')} alt={tAllgemein('bearbeiten')} {...SYMBOL} />}
@@ -73,6 +74,7 @@ export default function RundeKnoepfe({
           beschriftung={tAnsicht('eigeneVersion')}
           onClick={beschreibt ? onVersionDescribeContinue : () => onCreateVersion(recipe)}
           data-zum-dialog={version.zumDialog}
+          data-einfuehrung="rezept-version"
           style={style}
         >
           {beschreibt ? version.symbol : <VersionsSymbol zustand="neu" />}

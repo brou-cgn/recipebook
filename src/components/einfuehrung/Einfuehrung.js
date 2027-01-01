@@ -1,7 +1,12 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import SeitenEinfuehrung from './SeitenEinfuehrung';
-import { schritteFuer } from './seiten';
+import { istBereit, schritteFuer } from './seiten';
 import { getEinfuehrungTexte } from '../../utils/einfuehrungSaetze';
+
+// So oft sieht eine Folge nach, ob ihre Seite schon dasteht
+const BEREIT_ALLE_MS = 150;
+// So lange wartet sie darauf. Steht die Seite dann nicht da (kein Netz), gibt sie auf, statt weiter nachzusehen
+const BEREIT_GEDULD_MS = 10000;
 
 /**
  * Lädt die Fotos einer Folge (Schritte mit `bild`, SeitenEinfuehrung.js), bevor sie beginnt: Sonst stünde mitten in der Folge eine
@@ -33,7 +38,7 @@ function useFotos(schritte) {
 }
 
 /**
- * Eine Folge. Welche Schritte es gibt, steht fest, sobald sie beginnt.
+ * Eine Folge, sobald feststeht, dass sie etwas zu zeigen hat. Welche Schritte es gibt, steht fest, sobald sie beginnt.
  *
  * @param {object} props
  * @param {string} props.name - Name der Folge (folgen.js)
@@ -41,13 +46,13 @@ function useFotos(schritte) {
  * @param {object} props.eigeneTexte
  * @param {function('fertig'|'uebersprungen'|'leer'): void} props.onEnde
  */
-function Folge({ name, kontext, eigeneTexte, onEnde }) {
+function Lauf({ name, kontext, eigeneTexte, onEnde }) {
   const [schritte] = useState(() => schritteFuer(name, kontext));
   const fotos = useFotos(schritte);
   const leer = schritte.length === 0 || fotos === 'fehlt';
   const gemeldet = useRef(false);
 
-  // Hat die Rolle nichts von dem, was die Folge zeigt, gibt es nichts zu sehen: wie bei einer Folge, die keine ihrer Stellen fand.
+  // Gibt es inzwischen keinen ihrer Schritte mehr, gibt es nichts zu sehen: wie bei einer Folge, die keine ihrer Stellen fand.
   // Ebenso, wenn eins ihrer Fotos nicht lädt: Sie gilt dann nicht als gesehen und kommt nach dem nächsten Start der App wieder
   useEffect(() => {
     if (!leer || gemeldet.current) return;
@@ -59,9 +64,58 @@ function Folge({ name, kontext, eigeneTexte, onEnde }) {
 }
 
 /**
- * Die Einführung einer Seite, nachgeladen, sobald eine ihrer Folgen dran ist (app/Hauptapp.js). Sie beginnt, sobald feststeht, welche
- * Sätze in den Einstellungen anders eingerichtet sind: Sonst stünde erst die Vorgabe da und dann der eigene Satz. Folgt auf eine Folge
- * gleich die nächste (regeln.md R8), bleiben die Sätze geladen, und sie beginnt ohne Pause.
+ * Eine Folge. Sie wartet, bis ihre Seite dasteht (`bereit` der Seite, seiten.js): Die Rezeptansicht zeigt ihre Knöpfe erst, wenn ihre
+ * Symbole geladen sind, und `wenn` der Schritte liest an der Seite ab, was es dort gibt. Dann sieht sie nach, ob es für dieses
+ * Mitglied überhaupt einen Schritt gibt. Gibt es keinen (die Rolle hat nichts davon, oder an diesem Rezept fehlt die Stelle),
+ * meldet sie „leer“, ohne die Sätze aus den Einstellungen zu laden: Das kostete sonst bei jedem geöffneten Rezept einen Lesezugriff.
+ * „Leer“ meldet sie auch, wenn die Seite nach zehn Sekunden nicht dasteht.
+ *
+ * @param {object} props
+ * @param {string} props.name - Name der Folge (folgen.js)
+ * @param {object} props.kontext - für `wenn` der Schritte (seiten.js)
+ * @param {?object} props.eigeneTexte - null, solange sie nicht geladen sind
+ * @param {function(): void} props.onBrauchtTexte - die Folge hat etwas zu zeigen
+ * @param {function('fertig'|'uebersprungen'|'leer'): void} props.onEnde
+ */
+function Folge({ name, kontext, eigeneTexte, onBrauchtTexte, onEnde }) {
+  const [laeuft, setLaeuft] = useState(false);
+  const entschieden = useRef(false);
+  const kontextRef = useRef(kontext);
+  useEffect(() => {
+    kontextRef.current = kontext;
+  });
+
+  // Nach dem Zeichnen, nie währenddessen: Öffnet derselbe Handgriff Seite und Einführung, steht die Seite erst dann im Dokument
+  useEffect(() => {
+    if (entschieden.current) return undefined;
+    let zeit = 0;
+    const seit = Date.now();
+    const pruefe = () => {
+      const bereit = istBereit(name);
+      if (!bereit && Date.now() - seit < BEREIT_GEDULD_MS) {
+        zeit = window.setTimeout(pruefe, BEREIT_ALLE_MS);
+        return;
+      }
+      entschieden.current = true;
+      if (!bereit || schritteFuer(name, kontextRef.current).length === 0) {
+        onEnde('leer');
+        return;
+      }
+      setLaeuft(true);
+      onBrauchtTexte();
+    };
+    pruefe();
+    return () => window.clearTimeout(zeit);
+  }, [name, onBrauchtTexte, onEnde]);
+
+  return laeuft && eigeneTexte ? <Lauf name={name} kontext={kontext} eigeneTexte={eigeneTexte} onEnde={onEnde} /> : null;
+}
+
+/**
+ * Die Einführung einer Seite, nachgeladen, sobald eine ihrer Folgen dran ist (app/Hauptapp.js). Eine Folge beginnt, sobald ihre Seite
+ * dasteht und feststeht, welche Sätze in den Einstellungen anders eingerichtet sind: Sonst stünde erst die Vorgabe da und dann der
+ * eigene Satz. Geladen werden die Sätze erst für die erste Folge, die etwas zu zeigen hat. Folgt auf eine Folge gleich die nächste
+ * (regeln.md R8), bleiben sie geladen, und sie beginnt ohne Pause.
  *
  * @param {object} props
  * @param {string} props.folge - Name der Folge, die dran ist (folgen.js)
@@ -72,8 +126,11 @@ function Folge({ name, kontext, eigeneTexte, onEnde }) {
  */
 export default function Einfuehrung({ folge, currentUser, listen, menues, onEnde }) {
   const [eigeneTexte, setEigeneTexte] = useState(null);
+  const [gebraucht, setGebraucht] = useState(false);
+  const brauchtTexte = useCallback(() => setGebraucht(true), []);
 
   useEffect(() => {
+    if (!gebraucht) return undefined;
     let aktiv = true;
     getEinfuehrungTexte().then((texte) => {
       if (aktiv) setEigeneTexte(texte);
@@ -81,8 +138,16 @@ export default function Einfuehrung({ folge, currentUser, listen, menues, onEnde
     return () => {
       aktiv = false;
     };
-  }, []);
+  }, [gebraucht]);
 
-  if (!eigeneTexte) return null;
-  return <Folge key={folge} name={folge} kontext={{ currentUser, listen, menues }} eigeneTexte={eigeneTexte} onEnde={onEnde} />;
+  return (
+    <Folge
+      key={folge}
+      name={folge}
+      kontext={{ currentUser, listen, menues }}
+      eigeneTexte={eigeneTexte}
+      onBrauchtTexte={brauchtTexte}
+      onEnde={onEnde}
+    />
+  );
 }

@@ -23,7 +23,10 @@ Auswahl-Dialog vom selben Tag; abgenommen ist sie nicht. Als Nächstes kommen Re
 Auftrag vom 01.01.2027): Zuerst bestätigt er die Stellen, die Claude ihm als Auswahl vorlegt, dann folgt je
 Einführung ein Ablaufplan zur Freigabe; Abschnitt „Einführung in der App“, „Stellen zur Auswahl“, und Frage 20.
 Gewählt hat er am selben Tag: am Rezept neun Stellen, am Menü vier. Die Ablaufpläne 3 und 4 dazu hat er am 01.01.2027
-freigegeben (Frage 21); gebaut wird zuerst die Rezeptansicht.
+freigegeben (Frage 21). Die Rezeptansicht ist am selben Tag gebaut, drei kurze Folgen an drei geöffneten Rezepten:
+Abschnitt „Einführung in der App“, „Ablaufplan 3“ („Gebaut“, „Anders als im Plan“) und „Geprüft an der
+Rezeptansicht“. In `main` ist sie noch nicht (Branch `claude/clever-hawking-25xu1k`, noch kein PR), abgenommen auch
+nicht (Frage 22). Als Nächstes folgt die Menüansicht nach Ablaufplan 4.
 Daneben stehen
 Technik und Skill für aufgenommene Filme, es gibt zwei, Kochbuch und Kochmodus, beide nicht abgenommen; ob sie
 weiterlaufen, ist offen, Frage 9).
@@ -121,7 +124,8 @@ ist sie zu Ende und steht die Seite noch offen da, folgt die nächste, jede mit 
 bekommt so nur, was dazugekommen ist, und wer neu ist, alles nacheinander. „Überspringen“ erledigt alles, was auf der
 Seite gerade ansteht. Eine Folge, von der die Rolle nichts hat (`wenn` an jedem Schritt) oder die keine ihrer Stellen
 findet, gilt nicht als gesehen und ist beim nächsten Start der App wieder dran; bis dahin kommt die nächste Folge
-der Seite an die Reihe. Heute hat keine Seite eine weitere Folge: Die Mechanik ist für die nächste Funktion da.
+der Seite an die Reihe. Seit dem 01.01.2027 hat die Rezeptansicht als erste Seite mehrere Folgen (unten,
+„Ablaufplan 3“); die anderen Seiten haben nur ihre eigene.
 
 Eine weitere Folge braucht: ihre Schritte in der Datei der Seite unter `folgen` (Name `<seite>-<funktion>`),
 denselben Namen in `src/components/einfuehrung/folgen.js` (dort entscheidet sich die Reihenfolge; ein Test hält beide
@@ -134,6 +138,14 @@ Was daraus folgt: Vier der fünf Seiten enden mit einem Handgriff, der von der S
 gleich im Anschluss, sondern sobald die Seite wieder frei dasteht; im Kochbuch, sobald die Suche zu ist. Eine
 Folge, die auf der Seite endet, lässt die nächste sofort folgen. Hat eine Rolle die Funktion einer Folge nicht,
 lädt die App die Einführung bei ihr einmal je Start umsonst nach, wenn sie die Seite öffnet.
+
+An einem geöffneten Rezept oder Menü gilt das seit dem 01.01.2027 je Öffnen (`besuch` in
+`src/app/useSeitenEinfuehrung.js`; `regeln.md`, R8): Ist dort eine Folge der Seite gelaufen, folgt am selben Rezept
+keine weitere von ihr, auch wenn sie auf der Seite endet; die nächste beginnt am nächsten geöffneten (dasselbe noch
+einmal zu öffnen zählt). Und eine Folge, die an diesem Rezept keine ihrer Stellen fand, versucht es am nächsten
+wieder, nicht erst nach dem nächsten Start der App. Dafür lädt die App die Einführung dort bei jedem Öffnen nach,
+solange eine Folge der Seite aussteht; die Sätze aus den Einstellungen liest sie erst, wenn eine Folge wirklich
+einen Schritt hat.
 
 **Geprüft an den Folgen** (01.01.2027, Chromium im Handyformat mit Berührung, gegen die Emulatoren, mit einer
 Probe-Folge am Kochbuch, die nicht im Repo steht): Ein Konto, das das Kochbuch kennt, bekommt nur die neue Folge
@@ -206,7 +218,7 @@ Blende weich ein- und ausblendet oder springen lässt.
 | Festtafel | Vorschlag von Claude: der Favoriten-Knopf (nur die Favoriten zeigen), derselbe Knopf noch einmal (wieder alle), dann ein Menü antippen; das öffnet es und beendet die Einführung. Auf der leeren Festtafel ein einziger Schritt: der Knopf für ein neues Menü, der Tipp öffnet das Formular | gebaut am 31.12.2026, nicht abgenommen |
 | Chefkoch & mehr | Vorschlag von Claude: „Mein Kochbuch“ antippen (die Zeitleiste öffnet sich, der Rahmen reicht dann bis zu ihrem ersten Eintrag), noch einmal antippen (sie schließt sich), dann das eigene Profil antippen; das öffnet die persönlichen Daten und beendet die Einführung | gebaut am 31.12.2026, nicht abgenommen |
 | Menü oben rechts (drei Striche) | Vom Eigentümer genannt (01.01.2027): nur „Kurzbefehl installieren“, mit seinen Bildschirmfotos. Fünf Schritte: der Eintrag, drei Bilder mit markiertem Knopf, der echte Tipp auf den Eintrag; siehe „Ablaufplan 2“ | gebaut am 01.01.2027 nach dem freigegebenen Ablaufplan 2, mit seinen Fotos vom selben Tag (PR #4102); nicht abgenommen |
-| Rezeptansicht | Auftrag des Eigentümers vom 01.01.2027 („Rezeptdetailansicht“). Von ihm gewählt am 01.01.2027 (unten, „Stellen zur Auswahl“): Schloss (veröffentlichen), Favorit, Einkaufsliste, Kochtagebuch, Bewerten, Teilen, Portionen, runder Knopf (Bearbeiten oder eigene Version), Kochmodus. Ablaufplan 3 (unten): drei kurze Folgen, von ihm freigegeben am 01.01.2027 | in Arbeit |
+| Rezeptansicht | Auftrag des Eigentümers vom 01.01.2027 („Rezeptdetailansicht“). Von ihm gewählt am 01.01.2027 (unten, „Stellen zur Auswahl“): Schloss (veröffentlichen), Favorit, Einkaufsliste, Kochtagebuch, Bewerten, Teilen, Portionen, runder Knopf (Bearbeiten oder eigene Version), Kochmodus. Ablaufplan 3 (unten): drei kurze Folgen, von ihm freigegeben am 01.01.2027 | gebaut am 01.01.2027 nach dem freigegebenen Ablaufplan 3 (Branch `claude/clever-hawking-25xu1k`, noch kein PR); nicht abgenommen |
 | Menüansicht (ein geöffnetes Menü der Festtafel) | Auftrag des Eigentümers vom 01.01.2027 („Menüdetailansicht“). Von ihm gewählt am 01.01.2027 (unten, „Stellen zur Auswahl“): Einkaufsliste, „Uhrzeiten festlegen“, „Ablauf planen“, Teilen. Ablaufplan 4 (unten): eine Folge am eigenen Menü, von ihm freigegeben am 01.01.2027; folgt nach der Rezeptansicht | nicht gebaut |
 
 **Stellen zur Auswahl: Rezeptansicht und Menüansicht (vorgelegt und von ihm gewählt am 01.01.2027).**
@@ -284,7 +296,7 @@ kann eine Einführung ihre Seite nur mit dem letzten Handgriff (R3). Vier der ge
 veröffentlicht werden soll, und Teilen gibt einen Link aus der App heraus. Drei der vier Stellen am Menü gibt es nur
 am eigenen.
 
-**Ablaufplan 3: Einführungen der Rezeptansicht (freigegeben am 01.01.2027).**
+**Ablaufplan 3: Einführungen der Rezeptansicht (freigegeben und gebaut am 01.01.2027).**
 Aus seinen neun Stellen. Vorschlag von Claude: keine einzelne Einführung, sondern drei kurze Folgen. Neun Stellen vor
 dem ersten Blick ins Rezept sind nicht „kurz“ (R3), und das Schloss gibt es nur am eigenen Rezept, das nicht
 veröffentlicht ist. Er hat den Plan am 01.01.2027 im Auswahl-Dialog freigegeben: „Ja, so bauen“. Was er dazu gewählt
@@ -353,16 +365,55 @@ hat, steht unter „Entschieden“; Folge 3 steht unten schon so, wie er sie gew
     veröffentlichte (Schloss).
   - Einführungen hängen aneinander: Der letzte Tipp von Folge 1 öffnet den Kochmodus, der später eine eigene
     Einführung bekommen soll.
-  - Es bleibt etwas zurück: Der Favorit bleibt gesetzt, geänderte Portionen stehen in einem geöffneten Menü.
-  - 13 neue Sätze in drei Sprachen, alle einrichtbar (R6); die Liste in Einstellungen › Allgemein wächst um drei
-    Gruppen.
-  - Startdateien: zuletzt 2,0 kB unter der Grenze der CI. Die Schritte laden nach; in den Start kommt nur, wann die
-    Ansicht offen dasteht. Wird nach dem Bauen gemessen.
+  - Es bleibt etwas zurück: Der Favorit bleibt gesetzt, geänderte Portionen stehen in einem geöffneten Menü. Erst
+    beim Prüfen gesehen: Jede geöffnete Einkaufsliste trägt Umrechnungen, die ihr fehlen, ohne Werte in die Tabelle
+    der Einstellungen ein, auch in der Einführung (unten, „Geprüft an der Rezeptansicht“).
+  - 14 neue Sätze in drei Sprachen, alle einrichtbar (R6); in Einstellungen › Allgemein stehen sie unter
+    „Rezeptansicht“. Geplant waren 13, der vierzehnte kam beim Bauen dazu (unten, „Anders als im Plan“).
+  - Startdateien: vor dem Bauen 2,0 kB unter der Grenze der CI. Die Schritte laden nach; in den Start kommt nur,
+    wann die Ansicht offen dasteht. Gemessen nach dem Bauen: 350,2 kB, 1,8 kB unter der Grenze (unten,
+    „Startdateien“).
 - **Testen am eigenen Handy:** „Intro erneut anzeigen“, dann ein Rezept öffnen (Folge 1), danach noch eines
   (Folge 2). Folge 3 braucht ein eigenes Rezept, das nicht veröffentlicht ist. Ist das geöffnete Rezept schon
   Favorit, fehlt Schritt 1, wie auf seinem Bildschirmfoto.
 - **Hier nicht prüfbar:** iPhone und Safari; seine eingerichteten Symbole (die Testdaten tragen die Vorgaben); das
   Teilen-Menü des iPhones, das die Einführung aber auch nicht öffnet.
+- **Gebaut (01.01.2027):** die Seite `rezeptansicht` mit den Folgen `rezeptansicht`, `rezeptansicht-danach` und
+  `rezeptansicht-veroeffentlichen` (`src/components/einfuehrung/rezeptansicht.js`, Reihenfolge in `folgen.js`). Die
+  Stellen tragen `data-einfuehrung` (`rezept-…`): die Knopfzeile (`rezeptansicht/Aktionszeile.js`, `RecipeRating.js`),
+  die Portionen (`Portionswahl.js`), der Kochmodus (`Rezeptbilder.js`), die runden Knöpfe (`RundeKnoepfe.js`). Die
+  Mechanik kann dafür Neues:
+  - `Hauptapp.js` nennt die Rezeptansicht als offene Seite. Nicht im Kochmodus (dann fehlt die Kopfzeile der App),
+    nicht hinter den Einstellungen, einem Profil oder einem Formular, und nicht, wenn das Rezept aus dem Ablauf eines
+    Menüs geöffnet ist. Es nennt auch das geöffnete Rezept oder Menü (`besuch`): `useSeitenEinfuehrung.js` lässt
+    daran je Öffnen eine Folge der Seite laufen und merkt sich je Öffnen, welche Folge dort nichts fand (`regeln.md`,
+    R8).
+  - Eine Seite kann `bereit()` haben (`seiten.js`): Ihre Folgen warten, bis sie dasteht, höchstens zehn Sekunden
+    (`Einfuehrung.js`). Die Rezeptansicht steht da, sobald ihre Knopfzeile zu sehen ist und die Favoriten gelesen
+    sind (`rezept-aktionen`); vorher stünde ein Favorit noch als keiner da. Erst dann liest `wenn` an der Seite ab,
+    welche Schritte es gibt. Hat eine Folge am Rezept keinen Schritt, meldet sie das, ohne die Sätze aus den
+    Einstellungen zu laden: Sonst kostete jedes geöffnete Rezept einen Lesezugriff.
+  - Ein Tipp, der nur zählt (`ohneWirkung`), kommt bei der Seite auch nicht als Berührung oder gehaltener Knopf an
+    (`sperre.js`, Antwort `STUMM`): Der runde Knopf hört auf langes Drücken und hätte sonst trotzdem ausgelöst.
+  - Ein Ereignis zählt auch, wenn es die Stelle selbst wegnimmt: Das Kreuz verschwindet mit seinem Fenster.
+  - Bildschirme der Sichtprüfung: `rezeptansicht-einfuehrung-favorit`, `-portionen`, `-einkauf`, `-einkauf-zu`,
+    `-kochmodus`; `rezeptansicht-danach-einfuehrung-kochtagebuch`, `-kochtagebuch-zu`, `-bewerten`, `-bewerten-zu`,
+    `-teilen`, `-bearbeiten`; `rezeptansicht-fremd-einfuehrung-version` (Rolle Edit am fremden Rezept);
+    `rezeptansicht-lesen-einfuehrung-teilen` (Rolle Read am Rezept mit Freigabe-Link);
+    `rezeptansicht-veroeffentlichen-einfuehrung-schloss` (die Suppe der Testdaten, dafür nicht veröffentlicht).
+- **Anders als im Plan** (beim Bauen von Claude entschieden, von ihm nicht abgenommen; Frage 22):
+  1. Am runden Knopf heißt es „Hier änderst du das Rezept. …“, nicht „dein Rezept“: Den Knopf hat, wer das Rezept
+     direkt ändern darf, also auch ein Admin am Rezept eines anderen.
+  2. Portionen: Im Rahmen steht die Zeile „Zutaten für“ samt den ersten vier Zutaten, damit man sieht, was der Tipp
+     umrechnet. Bedienen lassen sich nur Minus und Plus; ein Tipp auf die Zahl zählt nicht. Die ganze Zutatenliste
+     reichte bei einem langen Rezept und am iPhone SE bis unter die runden Knöpfe am unteren Rand, die dann scharf
+     mitten im Rahmen standen.
+  3. Ein vierzehnter Satz. Wer nur lesen oder kommentieren darf, hat keinen runden Knopf; an einem Rezept mit
+     Freigabe-Link ist „Teilen“ (dort der Knopf, der den Link weitergibt) sein letzter Schritt. Dort endet der Satz
+     mit „… Tippe darauf, und die Einführung ist zu Ende.“ statt mit „… und es geht weiter.“ (`regeln.md`, R12).
+  4. Nach Folge 2 am eigenen, nicht veröffentlichten Rezept kommt das Schloss nicht gleich, sondern beim nächsten
+     Öffnen eines solchen Rezepts: je geöffnetem Rezept eine Folge, auch wenn sie auf dem Rezept endet (`regeln.md`,
+     R8). Der Plan sagte dazu nur, dass die beiden anderen Folgen vorgehen.
 
 **Ablaufplan 4: Einführung der Menüansicht (freigegeben am 01.01.2027).**
 Aus seinen vier Stellen, eine Folge. Er hat den Plan am 01.01.2027 im Auswahl-Dialog freigegeben: „Ja, so bauen“.
@@ -559,6 +610,38 @@ fünf anderen Einführungen (unverändert). Aufgefallen: Die Karte mit dem Satz 
 dessen Mitte; in Schritt 3 liegen die Zeilen „Über diesen Kurzbefehl“ dahinter, Kopf und Knopf der Seite bleiben
 frei. Im dunklen Design steht das helle Foto hell über der dunklen App.
 
+**Geprüft an der Rezeptansicht** (01.01.2027, ebenso): 237 Prüfungen in zwei Läufen, alle bestanden. Der erste Lauf
+(120) geht als Admin am eigenen Rezept alle drei Folgen im Format des iPhone 13 und die ersten beiden am iPhone SE
+mit 16 Zutaten. Folge 1 beginnt am geöffneten Rezept mit dem Favoriten; ein Tipp auf den Knopf daneben bewirkt
+nichts, der Tipp auf den Favoriten ist echt. Portionen: Der Rahmen reicht von der Zeile „Zutaten für“ bis zur
+vierten Zutat und endet über den runden Knöpfen, auch am iPhone SE, wo die Zeile umbricht; ein Tipp auf die Zahl
+zählt nicht, der auf + rechnet um (aus 250 g werden 312 1/2 g). Die Einkaufsliste öffnet sich echt; Tipps auf die
+anderen Knöpfe des Fensters (21 versucht) bewirken nichts, und nach dem Kreuz ist keine Liste gespeichert. Der Tipp
+auf den Kochmodus startet ihn und beendet die Folge; zurück aus dem Kochmodus beginnt am selben Rezept keine weitere.
+Folge 2 beginnt am nächsten geöffneten Rezept: Kochtagebuch und Bewertung öffnen sich echt, „Speichern“ lässt sich
+nicht bedienen, nach dem Kreuz ist nichts eingetragen; der Tipp auf „Teilen“ legt keinen Link an, und am runden
+Knopf öffnet weder der Tipp noch langes Drücken etwas (auch das lange Drücken zählt als der Tipp). In der Probe war
+das „nächste“ Rezept dasselbe, noch einmal geöffnet. Folge 3 beginnt nicht am öffentlichen Rezept, sondern am
+eigenen, das nicht alle sehen; der Tipp aufs Schloss fragt nicht nach und veröffentlicht nichts,
+nach der Einführung fragt das Schloss wie immer. Ist das Rezept schon Favorit, beginnt Folge 1 mit den Portionen
+(vier Schritte). „Überspringen“ erledigt alle drei Folgen und lässt den Favoriten stehen.
+
+Der zweite Lauf (117) geht, was ein Mitglied ohne Admin-Rechte sieht. Rolle „Bearbeiten“ am fremden Rezept mit
+Freigabe-Link: „Teilen“ ist der Knopf zum Link, der Tipp gibt ihn nicht weiter (nach der Einführung schon), am Ende
+steht „eigene Version“, und der Tipp legt kein Rezept an. Rolle „Lesen“: Alle fünf Handgriffe der ersten Folge
+gelingen; die zweite endet an „Teilen“ mit dem Satz für das Ende, ohne Freigabe-Link nach dem Kreuz der Bewertung
+(vier Schritte). Am iPhone SE: das Schloss, und auf Englisch und Französisch alle Sätze der drei Folgen am eigenen
+Rezept (je zwölf), die Karte jedes Mal ganz im Bild und nicht über dem Rahmen. Nur im Test, nicht an der laufenden
+App: ein Rezept, das ein anderes verlinkt (die Einkaufsliste fragt dort zuerst nach den Portionen). Am Bild: die 14
+Bildschirme aus „Gebaut“ und je ein Bild der sechs anderen Einführungen (unauffällig), hell und dunkel.
+
+Aufgefallen: Jede geöffnete Einkaufsliste trägt Umrechnungen, die ihr fehlen, ohne Werte in die Tabelle der
+Einstellungen ein (`src/components/rezeptansicht/EinkaufsDialoge.js`; beim Prüfen eine Zeile), auch in der
+Einführung. Wer die Tabelle nicht ändern darf (Rolle „Lesen“), löst stattdessen eine abgewiesene Schreibanfrage aus,
+die nur in der Konsole steht, mit und ohne Einführung gleich. Und die Probe verlor „gesehen“, als sie die App im
+selben Augenblick neu lud, in dem der letzte Schritt getippt war: Das Speichern braucht den Augenblick danach (wie
+oben beim Menü); eine Probe wartet deshalb nach dem letzten Handgriff, bevor sie neu lädt.
+
 **Vorher und nachher** (31.12.2026, `scripts/screenshots/run.sh`, Handy hell, Handy dunkel, Desktop hell): `kochbuch`,
 `kochbuch-karte-aufgedeckt`, `startseite`, `kochatelier-stapel`, `festtafel`, `chefkoch` und `chefkoch-zeitleiste`
 sind Bildpunkt für Bildpunkt gleich wie vor den Einführungen (Commit `cb9845e`): Ohne Einführung sehen die Seiten
@@ -580,7 +663,10 @@ lag, steht als P88 im Tech-Check. Seit die frühere Einführung des Ateliers ent
 Test-Schalter dem Knopf gewichen ist und die Schritte weich überblenden (R9, R10), sind es 349,8 kB, also 2,2 kB
 unter der Grenze. Mit der Einführung am Menü (01.01.2027) sind es 350,0 kB, 2,0 kB unter der Grenze: Am Start kam
 wenig dazu (der Header meldet, ob das Menü offen ist, und `Hauptapp.js` fragt danach); die Schritte, die neuen Arten
-von Schritt und die Fotos laden erst mit der Einführung. Vergleichbar mit der Grenze ist nur
+von Schritt und die Fotos laden erst mit der Einführung. Mit den Einführungen der Rezeptansicht (01.01.2027) sind es
+350,2 kB, 1,8 kB unter der Grenze: Am Start kam dazu, wann die Rezeptansicht offen dasteht, welches Rezept oder Menü
+geöffnet ist und was die Einführung sich je Öffnen merkt (`Hauptapp.js`, `useSeitenEinfuehrung.js`, `folgen.js`);
+Schritte und Sätze laden erst mit der Einführung. Vergleichbar mit der Grenze ist nur
 ein Build mit den Platzhaltern der CI (`.github/workflows/ci.yml`, Schritt „Build“): Ohne sie fällt er 0,6 kB
 kleiner aus. So kam am 01.01.2027 zuerst die falsche Zahl 349,0 kB in diesen Tracker und in die Nachricht des
 Commits 020d4f98e.
@@ -591,7 +677,10 @@ das Auswahlfenster der Listen, das dem Handy gehört, und der untere Rand auf Ge
 Karte des Ateliers soll über der unteren Leiste enden). Für die Einführung am Menü außerdem: der echte Tipp am
 iPhone (der Schlüssel in der Zwischenablage, der Wechsel zu iCloud und in die Kurzbefehle-App, die Rückkehr in die
 App), ob die Fotos dort scharf und ganz im Bild stehen, und wie die Knöpfe auf einem englischen oder französischen
-iPhone heißen. Das prüft der Eigentümer im Testmodus.
+iPhone heißen. Für die Rezeptansicht außerdem: die Knopfzeile mit seinen eingerichteten Symbolen (die Testdaten
+tragen die Vorgaben), ein Rezept mit hellem Foto oder nur mit Kategoriebild (der Knopf des Kochmodus trägt dort ein
+anderes Symbol; geprüft ist das dunkle Foto der Testdaten) und das Teilen-Menü des iPhones, das die Einführung aber
+nicht öffnet. Das prüft der Eigentümer im Testmodus.
 
 **Was die Einführungen nach sich ziehen:**
 
@@ -628,6 +717,16 @@ iPhone heißen. Das prüft der Eigentümer im Testmodus.
   Aufforderung), braucht es neue (oben, „Neue Fotos einbauen“). Ohne Netz für die Fotos beginnt sie nicht und kommt
   nach dem nächsten Start der App wieder. Der erste Tipp auf den Eintrag löst nichts aus: die einzige Stelle, an der
   ein Handgriff in einer Einführung nicht wirkt (`regeln.md`, R5 und R11).
+- Rezeptansicht: Die drei Folgen kommen an drei geöffneten Rezepten (dasselbe noch einmal zu öffnen zählt). Ein neues
+  Mitglied steht also an seinen ersten Rezepten jedes Mal in einer Einführung und muss sie gehen oder überspringen,
+  bevor es das Rezept liest; „Überspringen“ erledigt alle drei auf einmal. Echt sind der Favorit (er bleibt
+  gesetzt), die Portionen und der Kochmodus (das Mitglied steht danach im Kochmodus). Einkaufsliste, Kochtagebuch
+  und Bewertung öffnen sich echt, bedienen lässt sich dort nur das Kreuz. „Teilen“, der runde Knopf und das Schloss
+  lösen nichts aus: Wer dort wirklich teilen, ändern oder veröffentlichen will, tippt nach der Einführung noch
+  einmal. Die zweite Folge endet je nach Rolle und Rezept anders: am runden Knopf (Bearbeiten oder eigene Version),
+  an „Teilen“ oder mit dem Kreuz der Bewertung. Das Schloss kommt erst am nächsten eigenen Rezept, das nicht alle
+  sehen, wenn die beiden anderen Folgen gelaufen sind; wer nie ein solches Rezept hat, sieht die Folge nie. Aus dem
+  Ablauf eines Menüs geöffnet, bekommt ein Rezept keine Einführung.
 - „Überspringen“ steht auf jeder Karte. Ein Tipp knapp daneben löst es auch aus (im Versuch 9 px darunter): Der
   Browser zieht einen Finger-Tipp auf den nächsten Knopf. Wer danebentippt, kann eine Einführung also ungewollt
   beenden; sie gilt dann als gesehen.
@@ -736,6 +835,12 @@ entdeckt. Hier nicht aufnehmbar: Kurzbefehl einrichten, App auf den Home-Bildsch
 21. **Ablaufpläne 3 (Rezeptansicht) und 4 (Menüansicht) freigeben.** Beantwortet am 01.01.2027 im Auswahl-Dialog:
     beide „Ja, so bauen“. Anders als vorgeschlagen zählt der Tipp am Schloss und an „Ablauf planen“ nur (Abschnitt
     „Einführung in der App“, je „Entschieden“; `regeln.md`, R12).
+22. **Rezeptansicht abnehmen** (gebaut am 01.01.2027): am eigenen iPhone durchgehen, was hier nicht prüfbar ist
+    (Abschnitt „Einführung in der App“, „Nicht geprüft“). Dazu drei Rezepte nacheinander öffnen, als drittes ein
+    eigenes, das nicht veröffentlicht ist; nach „Intro erneut anzeigen“ kommen auf dem Weg dorthin zuerst die
+    Einführungen der Küche und des Kochbuchs. Und bestätigen oder ändern, was Claude beim Bauen entschieden hat
+    („Ablaufplan 3“, „Anders als im Plan“): „das Rezept“ statt „dein Rezept“ am runden Knopf, der Rahmen an den
+    Portionen, der vierzehnte Satz, das Schloss erst am nächsten Rezept.
 
 ## Nebenbefunde
 

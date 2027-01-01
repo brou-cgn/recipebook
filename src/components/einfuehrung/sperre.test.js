@@ -1,5 +1,5 @@
 import { fireEvent } from '@testing-library/react';
-import sperreSeite from './sperre';
+import sperreSeite, { STUMM } from './sperre';
 
 let stelle;
 let daneben;
@@ -75,6 +75,33 @@ test('Tasten: Tab und Escape immer, alles andere nur auf der Stelle', () => {
   fireEvent.keyDown(daneben, { key: 'Escape' });
   fireEvent.keyDown(stelle, { key: 'Enter' });
   expect(gehoert).toEqual(['keydown@daneben', 'keydown@daneben', 'keydown@stelle']);
+});
+
+describe('stumm: Die Seite sieht das Ereignis nicht, der Browser behält es', () => {
+  beforeEach(() => {
+    oeffne();
+    oeffne = sperreSeite((ereignis) => (stelle.contains(ereignis.target) ? STUMM : false));
+  });
+
+  test('die Berührung kommt bei der Seite nicht an, ist aber nicht verworfen: Der Browser macht noch einen Klick daraus', () => {
+    // dispatchEvent meldet true, solange niemand die Berührung verworfen hat
+    expect(fireEvent.touchStart(stelle, { touches: [{ clientX: 10, clientY: 10 }] })).toBe(true);
+    expect(fireEvent.touchEnd(stelle, { touches: [] })).toBe(true);
+    expect(gehoert).toEqual([]);
+  });
+
+  test('ebenso Zeiger, Maus und Tasten: Ein gehaltener Knopf merkt nichts davon', () => {
+    expect(fireEvent.pointerDown(stelle)).toBe(true);
+    expect(fireEvent.mouseDown(stelle)).toBe(true);
+    expect(fireEvent.keyDown(stelle, { key: 'Enter' })).toBe(true);
+    expect(gehoert).toEqual([]);
+  });
+
+  test('daneben bleibt alles angehalten und verworfen', () => {
+    expect(fireEvent.touchStart(daneben, { touches: [{ clientX: 10, clientY: 10 }] })).toBe(false);
+    expect(fireEvent.mouseDown(daneben)).toBe(false);
+    expect(gehoert).toEqual([]);
+  });
 });
 
 test('das Mausrad scrollt die Seite nicht, auch nicht über der Stelle', () => {

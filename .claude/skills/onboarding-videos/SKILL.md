@@ -60,7 +60,11 @@ nach `regeln.md`, die kleinste Änderung, dann zeigen. Anders ist:
   `scripts/screenshots/capture.js`). Ein Probe-Tipp gehört nicht knapp neben „Überspringen“: Der Browser zieht einen
   Finger-Tipp auf den nächsten Knopf. Geh die Schritte auch im Format eines kleinen Handys (iPhone SE): Steht die
   Stelle in einem Menü oder einer Liste, die über der Seite liegt, ragt der Rahmen sonst über deren Kanten, oder
-  die Liste schneidet die Stelle an (dafür nennt der Schritt sie mit `innerhalb`).
+  die Liste schneidet die Stelle an (dafür nennt der Schritt sie mit `innerhalb`). Geh sie auch in den Rollen, die
+  Mitglieder wirklich haben, und an einem fremden Rezept oder Menü, nicht nur als Admin am eigenen der Testdaten:
+  Dort fehlen Knöpfe, eine Folge endet an einem anderen Schritt (dessen Satz dann das Ende ansagen muss, R12), und
+  ein echter Handgriff kann an den Rechten scheitern. An der Rezeptansicht fiel so erst beim Prüfen auf, dass für
+  die Rolle „Lesen“ der Schritt „Teilen“ der letzte ist.
 - **Abgeben**: Bilder der Schritte. Dazu in wenigen Zeilen, welche Handgriffe wirklich etwas ändern (eine Stimme
   im Atelier, ein Rezept in einer Liste) und was nicht geprüft ist (iPhone, Safari).
 - **Der Eigentümer prüft am eigenen Handy.** Damit eine Einführung dabei wiederkommt, tippt er (oder ein
@@ -92,7 +96,9 @@ vermisst, einen zweiten Plan.
 
 - Sieh dir die Seite vorher an, im Code und an der laufenden App im Handyformat, in der Rolle Edit (`regeln.md`,
   R1): was dort steht, was ein Tipp wirklich bewirkt (speichert er etwas, kostet er einen KI-Aufruf, verlässt er die
-  Seite) und was es nur mit bestimmten Daten gibt (zweites Foto, mehrere Versionen, eigenes oder fremdes Rezept).
+  Seite; auch was er nebenbei schreibt: Jede geöffnete Einkaufsliste trägt fehlende Umrechnungen in die
+  Einstellungen ein) und was es nur mit bestimmten Daten gibt (zweites Foto, mehrere Versionen, eigenes oder fremdes
+  Rezept).
   Sieh sie in den Zuständen an, die ein Mitglied wirklich hat, nicht nur in dem der Testdaten: am eigenen Rezept,
   das nicht veröffentlicht ist, am veröffentlichten, am fremden, am schon gemerkten. Am 01.01.2027 fehlte so das
   Schloss („Rezept veröffentlichen“) in der Auswahl, und er musste es nachtragen: Das eigene Rezept der Testdaten

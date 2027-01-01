@@ -28,6 +28,7 @@ function PrivatZeichen({ rechte, befehle }) {
       disabled={befehle.veroeffentlicht}
       title={tAnsicht('rezeptVeroeffentlichen')}
       aria-label={tAnsicht('rezeptVeroeffentlichen')}
+      data-einfuehrung="rezept-veroeffentlichen"
     >
       {symbol}
     </button>
@@ -46,6 +47,7 @@ function FavoritKnopf({ istFavorit, onClick }) {
       title={beschriftung}
       aria-label={beschriftung}
       aria-pressed={istFavorit}
+      data-einfuehrung="rezept-favorit"
     >
       <KnopfSymbol
         icon={istFavorit ? icon('menuFavoritesButtonActive') || <StarIcon /> : icon('menuFavoritesButton')}
@@ -59,6 +61,9 @@ function FavoritKnopf({ istFavorit, onClick }) {
 
 /**
  * Knöpfe unter dem Rezeptbild, auf allen Breiten: Favorit, Einkaufsliste, Kochdatum, Drucken, Folgen, Bewerten, Teilen.
+ *
+ * `data-einfuehrung` sind die Stellen der Einführung (components/einfuehrung/rezeptansicht.js). Die Zeile selbst trägt es erst, wenn
+ * die Favoriten gelesen sind: Vorher stünde ein Favorit noch als keiner da, und die Einführung zeigte den falschen Schritt.
  *
  * @param {object} props
  * @param {object} props.recipe
@@ -80,7 +85,11 @@ export default function Aktionszeile({
   const { icon, geladen } = useButtonIcons();
 
   return (
-    <div className="mobile-action-buttons" style={{ visibility: geladen ? 'visible' : 'hidden' }}>
+    <div
+      className="mobile-action-buttons"
+      style={{ visibility: geladen ? 'visible' : 'hidden' }}
+      data-einfuehrung={befehle.favoritenGelesen ? 'rezept-aktionen' : undefined}
+    >
       {(recipe.isPrivate || !rechte.oeffentlich) && currentUser?.id === recipe.authorId && (
         <PrivatZeichen rechte={rechte} befehle={befehle} />
       )}
@@ -91,6 +100,7 @@ export default function Aktionszeile({
         onClick={onEinkaufsliste}
         title={tAnsicht('einkaufslisteAnzeigen')}
         aria-label={tAnsicht('einkaufslisteOeffnen')}
+        data-einfuehrung="rezept-einkaufsliste"
       >
         <KnopfSymbol icon={icon('shoppingList')} alt={tAnsicht('einkaufsliste')} className="shopping-list-icon-img" />
       </button>
@@ -101,6 +111,7 @@ export default function Aktionszeile({
           onClick={onKochdatum}
           title={tAnsicht('kochdatumErfassen')}
           aria-label={tAnsicht('kochdatumErfassen')}
+          data-einfuehrung="rezept-kochtagebuch"
         >
           <KnopfSymbol icon={icon('cookDate')} alt={tAnsicht('kochdatum')} className="cook-date-icon-img" />
         </button>
@@ -125,12 +136,18 @@ export default function Aktionszeile({
         onOpenModal={onBewertung}
       />
       {rechte.oeffentlich && rechte.freigeben && !recipe.shareId && (
-        <Button onClick={teilen.teile} loading={teilen.legtAn} title={tAnsicht('rezeptTeilen')}>
+        <Button onClick={teilen.teile} loading={teilen.legtAn} title={tAnsicht('rezeptTeilen')} data-einfuehrung="rezept-teilen">
           {teilen.legtAn ? tAnsicht('teilenLaeuft') : tAnsicht('teilen')}
         </Button>
       )}
       {recipe.shareId && (
-        <button type="button" className="share-copy-url-button" onClick={teilen.gibLinkWeiter} title={tAnsicht('linkKopierenTitel')}>
+        <button
+          type="button"
+          className="share-copy-url-button"
+          onClick={teilen.gibLinkWeiter}
+          title={tAnsicht('linkKopierenTitel')}
+          data-einfuehrung="rezept-teilen"
+        >
           {teilen.kopiert ? '✓' : <KnopfSymbol icon={icon('copyLink')} alt={tAnsicht('linkKopieren')} className="copy-link-icon-img" />}
         </button>
       )}

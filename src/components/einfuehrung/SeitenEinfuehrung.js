@@ -7,7 +7,7 @@ import { useSprache, useTexte } from '../../contexts/SpracheContext';
 import { formatiereZahl } from '../../i18n/format';
 import { fuelleText } from '../../i18n/texte';
 import einfuehrungTexte from '../../i18n/texte/einfuehrung';
-import sperreSeite from './sperre';
+import sperreSeite, { STUMM } from './sperre';
 
 // Abstand des Rahmens zur hervorgehobenen Stelle
 const RAND = 8;
@@ -25,6 +25,9 @@ const KARTE_ABSTAND = 16;
 const RAND_IM_BILD = 6;
 // Was nur ein Tipp auslöst: Bei einem Schritt zum Wischen kommt es nicht an, sonst öffnete ein Tipp auf die Kachel das Rezept
 const NUR_TIPP = new Set(['click', 'dblclick', 'auxclick', 'contextmenu', 'keydown']);
+// Was einem Klick vorausgeht. Bei einem Tipp, der nur zählt, sieht die Seite auch davon nichts: Ein Knopf, der auf langes Drücken
+// hört (components/RunderKnopf.js), löste sonst trotzdem aus. Der Browser behält die Ereignisse und macht den Klick daraus
+const VOR_DEM_KLICK = new Set(['touchstart', 'pointerdown', 'pointerup', 'mousedown', 'mouseup', 'keydown']);
 const LEISTEN = { oben: '[data-scrollbalken-leiste="oben"]', unten: '[data-scrollbalken-leiste="unten"]' };
 
 const wenigerBewegung = () => Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches);
@@ -139,7 +142,8 @@ function lageImBild({ breite, hoehe, stelle }) {
  *   der Schritt.
  * - `erledigt(ziel)`: an der Seite abgelesen, in jedem Bild geprüft. Oder `ereignis`: der Name eines Ereignisses an der Stelle
  *   (`change` einer Auswahl, `click` auf einen Knopf); `trifft(element)` grenzt ein, wo in der Stelle es zählt (ein Reiter der Leiste,
- *   nicht der Rand dazwischen).
+ *   nicht der Rand dazwischen). Ein Ereignis zählt auch, wenn es die Stelle selbst wegnimmt (das Kreuz eines Fensters, das sofort
+ *   schließt); der Rahmen blendet dann gleich aus.
  * - `verlaesst`: Der Handgriff führt von der Seite weg oder öffnet ein Fenster über ihr (nur mit `ereignis`). Mit ihm ist die
  *   Einführung zu Ende, sofort: Die Seite, auf der sie weiterginge, steht danach nicht mehr da. Nur als letzter Schritt sinnvoll.
  * - `geste`: 'tippen' (Standard) oder 'wischen'. Beim Wischen zeigt ein Punkt die Bewegung, und ein Tipp löst nichts aus.
@@ -152,8 +156,10 @@ function lageImBild({ breite, hoehe, stelle }) {
  * - `rand`, `rund`: Abstand des Rahmens und ob er ein Kreis ist.
  * - `innerhalb(ziel)`: die Liste, in der die Stelle steht, wenn die Liste über der Seite liegt und selbst scrollt (das aufgeklappte
  *   Menü). Die Einführung holt die Stelle in ihr ganz ins Bild, und der Rahmen reicht nicht über ihre Kanten hinaus.
- * - `ohneWirkung`: Der Tipp auf die Stelle zählt, kommt bei der Seite aber nicht an (nur mit `ereignis: 'click'`). So beginnt eine
- *   Vorschau an dem Knopf, um den es geht, ohne dass er schon auslöst.
+ * - `ohneWirkung`: Der Tipp auf die Stelle zählt, kommt bei der Seite aber nicht an (nur mit `ereignis: 'click'`), auch nicht als
+ *   Berührung oder gehaltener Knopf. So beginnt eine Vorschau an dem Knopf, um den es geht, ohne dass er schon auslöst, und so
+ *   zeigt die Einführung einen Knopf, dessen echter Tipp veröffentlichte, aus der App herausführte oder mitten in ihr wegführte
+ *   (regeln.md R12).
  * - `bild`: Statt einer Stelle der Seite zeigt der Schritt ein Bildschirmfoto dessen, was außerhalb der App folgt (regeln.md R11):
  *   `{ src, breite, hoehe, alt, stelle: { x, y, w, h } }`, die Maße in Pixeln des Fotos, `alt` ein Schlüssel der Texte. Das Foto
  *   steht scharf über der abgedunkelten Seite, der Rahmen liegt um `stelle`, und ein Tipp darauf führt weiter. Kein `ziel` nötig.
@@ -219,6 +225,8 @@ export default function SeitenEinfuehrung({ schritte: anfangs, eigeneTexte, onEn
     let ereignisKam = false;
     let lauscht = null;
     let gezeigt = false;
+    // Der Handgriff hat die Stelle selbst weggenommen: Es gibt nichts mehr, woran man seine Wirkung ansehen könnte
+    let stelleWeg = false;
 
     const loese = () => {
       if (l.bedienbar && l.markiert) l.bedienbar.removeAttribute('data-zum-dialog');
@@ -251,6 +259,7 @@ export default function SeitenEinfuehrung({ schritte: anfangs, eigeneTexte, onEn
       seit = jetzt;
       fertigAm = 0;
       ereignisKam = false;
+      stelleWeg = false;
       setIndex(zu);
     };
 
@@ -320,7 +329,7 @@ export default function SeitenEinfuehrung({ schritte: anfangs, eigeneTexte, onEn
       if (seit === null) seit = jetzt;
 
       if (fertigAm) {
-        const nachklang = nachklangVon(schritt);
+        const nachklang = stelleWeg ? AUSBLENDEN_MS : nachklangVon(schritt);
         if (jetzt - fertigAm >= nachklang) {
           gehe(l.index + 1, jetzt);
           return;
@@ -340,8 +349,10 @@ export default function SeitenEinfuehrung({ schritte: anfangs, eigeneTexte, onEn
 
       // Zuerst, ob der Schritt getan ist: Öffnet der Handgriff selbst ein Fenster (der Such-Knopf die Suche), zählt er, bevor das
       // Fenster unten als fremd gilt. Sonst träte die Einführung zurück und wartete verdeckt hinter der offenen Suche.
-      if (!tritt && l.ziel?.isConnected && (ereignisKam || schritt.erledigt?.(l.ziel))) {
-        zeige(schritt);
+      // Ein Ereignis zählt auch, wenn die Stelle mit ihm verschwunden ist: Sonst wartete der Schritt auf ein Kreuz, das es nicht mehr gibt
+      if (!tritt && (ereignisKam || (l.ziel?.isConnected && schritt.erledigt?.(l.ziel)))) {
+        stelleWeg = !l.ziel?.isConnected;
+        if (!stelleWeg) zeige(schritt);
         fertigAm = jetzt;
         // Bis es weitergeht, lässt sich nichts bedienen, auch die erledigte Stelle nicht
         loese();
@@ -404,10 +415,10 @@ export default function SeitenEinfuehrung({ schritte: anfangs, eigeneTexte, onEn
       if (ereignis.target.closest?.('.undo-snackbar')) return true;
       const { bedienbar, geste, ohneWirkung } = lauf.current;
       if (!bedienbar?.contains(ereignis.target)) return false;
-      // Ein Tipp ohne Wirkung: Die Seite bekommt den Klick nicht, die Einführung zählt ihn
-      if (ohneWirkung && ereignis.type === 'click') {
-        lauf.current.kam = true;
-        return false;
+      // Ein Tipp ohne Wirkung: Die Seite bekommt weder den Klick noch, was ihm vorausgeht; die Einführung zählt den Klick
+      if (ohneWirkung) {
+        if (ereignis.type === 'click') lauf.current.kam = true;
+        return VOR_DEM_KLICK.has(ereignis.type) ? STUMM : false;
       }
       return !(geste === 'wischen' && NUR_TIPP.has(ereignis.type));
     });

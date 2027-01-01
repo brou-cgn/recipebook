@@ -8,8 +8,11 @@
  *
  * Der Name einer Folge steht am Profil, sobald jemand sie gesehen hat (`einfuehrungenGesehen`, höchstens 50 Einträge, firestore.rules).
  * Er bleibt deshalb, wie er ist, und wird nie neu vergeben, auch wenn es die Folge nicht mehr gibt.
+ *
+ * Die Rezeptansicht hat mehr Stellen, als eine kurze Einführung fasst: Ihre Folgen teilen sie auf, und je geöffnetem Rezept läuft
+ * eine (app/useSeitenEinfuehrung.js).
  */
-const WEITERE = {};
+const WEITERE = { rezeptansicht: ['rezeptansicht-danach', 'rezeptansicht-veroeffentlichen'] };
 
 /**
  * @param {string} seite - Schlüssel aus seiten.js

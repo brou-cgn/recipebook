@@ -107,10 +107,13 @@ export default function Hauptapp({ anmeldung, startlinks, weiterImKochbuch, onSt
 
   // Welche Seite mit einer Einführung gerade offen dasteht (components/einfuehrung/seiten.js). Jede beginnt erst, wenn ihre Seite geladen
   // ist. Die des Kochbuchs gilt dem Kochbuch selbst, nicht einer Liste oder den saisonalen Rezepten in derselben Ansicht. Das Menü
-  // oben rechts hat seine eigene: Solange es offen ist, steht die Seite darunter nicht frei da.
+  // oben rechts hat seine eigene: Solange es offen ist, steht die Seite darunter nicht frei da. Die Rezeptansicht steht nicht da,
+  // solange sie den Kochmodus zeigt (dann fehlt die Kopfzeile der App) oder aus dem Ablauf eines Menüs geöffnet ist.
   const [menueOffen, setMenueOffen] = useState(false);
+  const [headerVisible, setHeaderVisible] = useState(true);
   const offeneSeite = [
     ['menue', menueOffen],
+    ['rezeptansicht', nav.selectedRecipe && !nav.isSettingsOpen && !nav.profil && !nav.formularOffen && headerVisible && !rezepte.ablaufWeg.weg],
     ['kueche', aufStartseite && startBereit],
     ['kochbuch', nav.kochbuchSichtbar && currentView === 'recipes' && !filter.activePrivateListId && daten.recipesLoaded],
     ['festtafel', nav.bereichSichtbar && currentView === 'menus' && daten.menusLoaded],
@@ -118,10 +121,11 @@ export default function Hauptapp({ anmeldung, startlinks, weiterImKochbuch, onSt
     ['chefkoch', nav.bereichSichtbar && currentView === 'kueche' && !nav.isKuechePersonalDataOpen],
   ].find(([, offen]) => offen)?.[0] ?? null;
   const testmodus = useOnboardingTestmodus();
-  const einfuehrung = useSeitenEinfuehrung({ currentUser, aendereNutzer, testmodus, seite: offeneSeite });
+  const einfuehrung = useSeitenEinfuehrung({
+    currentUser, aendereNutzer, testmodus, seite: offeneSeite, besuch: nav.selectedRecipe?.id || nav.selectedMenu?.id,
+  });
 
   const headerRef = useRef(null);
-  const [headerVisible, setHeaderVisible] = useState(true);
   const [sucheOffen, setSucheOffen] = useState(false);
   const oeffneSuche = () => {
     // Auf dem Handy über den ganzen Bildschirm, am Rechner in der Kopfzeile

@@ -162,7 +162,8 @@ ihn übermittelt hat; nachprüfen lässt er sich von hier aus nicht.
   Eigentümer am selben Tag freigegeben hat (Tracker, „Ablaufplan 2“; Plan 1 ohne die Bilder nicht), mit den Fotos
   des geänderten Kurzbefehls (R11).
   Rezeptansicht und Menüansicht: Stellen am 01.01.2027 zur Auswahl vorgelegt und von ihm gewählt, die Ablaufpläne 3
-  und 4 am selben Tag freigegeben (Tracker). Wie weit der Bau ist, steht dort.
+  und 4 am selben Tag freigegeben (Tracker). Die Rezeptansicht ist am 01.01.2027 nach Ablaufplan 3 gebaut, drei
+  Folgen in `src/components/einfuehrung/rezeptansicht.js`. Wie weit die Menüansicht ist, steht im Tracker.
 - **Prüfen**: Jede Einblendung nennt etwas, das auf dieser einen Seite liegt. Die Seite wechselt höchstens mit dem
   letzten Handgriff. Der Lauf nennt die Länge und warnt über 30 Sekunden.
 
@@ -243,7 +244,7 @@ ihn übermittelt hat; nachprüfen lässt er sich von hier aus nicht.
     Einführung zurück.
 - **Umgesetzt**: `src/components/einfuehrung/` (`SeitenEinfuehrung.js` führt durch die Schritte, `sperre.js` sperrt
   den Rest der Seite, je Seite eine Datei mit ihren Schritten: `kueche.js`, `kochbuch.js`, `festtafel.js`,
-  `atelier.js`, `chefkoch.js`, `menue.js`), Sätze in
+  `atelier.js`, `chefkoch.js`, `menue.js`, `rezeptansicht.js`), Sätze in
   `src/i18n/texte/einfuehrung.js`. Wer sie bekommt, entscheidet `src/app/useSeitenEinfuehrung.js`; „gesehen“ steht
   am Profil (`einfuehrungenGesehen`). Einstellungen › Allgemein hat „Einführungen für mich wieder zeigen“. Stand
   je Seite: Tracker, Abschnitt „Einführung in der App“.
@@ -328,6 +329,13 @@ ihn übermittelt hat; nachprüfen lässt er sich von hier aus nicht.
     stand auch, dass die zweite Folge beginnt, sobald man aus dem Kochmodus zurück ist). Führt der letzte Handgriff
     einer Folge weg, beginnt die nächste erst, wenn die Seite das nächste Mal geöffnet wird: am Rezept beim nächsten
     geöffneten Rezept, nicht bei der Rückkehr aus dem Kochmodus.
+  - Gebaut ist das am 01.01.2027 so (Deutung von Claude, aus „zwei Rezepte“): An einem geöffneten Rezept oder Menü
+    läuft je Öffnen höchstens eine Folge der Seite, auch wenn sie auf der Seite endet. Die zweite Folge des Rezepts
+    endet auf dem Rezept; das Schloss kommt trotzdem erst am nächsten geöffneten eigenen Rezept, das nicht
+    veröffentlicht ist. Dasselbe Rezept noch einmal zu öffnen zählt als nächstes.
+  - Findet eine Folge am geöffneten Rezept oder Menü keine ihrer Stellen (das Schloss am veröffentlichten Rezept),
+    gilt sie nicht als gesehen und versucht es am nächsten geöffneten wieder. Auf den übrigen Seiten versucht sie es
+    wie bisher erst nach dem nächsten Start der App.
   - Seit dem 01.01.2027 teilen Folgen auch eine Seite auf, die für eine Einführung zu viele Stellen hat (R3), nicht
     nur später dazugekommene Funktionen.
   - „Überspringen“ gilt allem, was auf der Seite gerade ansteht, nicht nur der laufenden Folge: Sonst begänne nach
@@ -340,12 +348,17 @@ ihn übermittelt hat; nachprüfen lässt er sich von hier aus nicht.
 - **Umgesetzt**: `src/components/einfuehrung/folgen.js` nennt je Seite die Namen ihrer Folgen in der Reihenfolge, in
   der sie laufen; die Folge der Seite heißt wie die Seite. Ihre Schritte stehen bei der Seite (`folgen` in ihrer
   Datei, `seiten.js`). `src/app/useSeitenEinfuehrung.js` nimmt die erste Folge der offenen Seite, die das Mitglied
-  noch nicht gesehen hat; „gesehen“ steht je Folge am Profil (`einfuehrungenGesehen`). Wie eine Folge für eine neue
-  Funktion entsteht: `SKILL.md`, „Zwei Arten von „Video““.
+  noch nicht gesehen hat; „gesehen“ steht je Folge am Profil (`einfuehrungenGesehen`). Es kennt das geöffnete Rezept
+  oder Menü (`besuch`, aus `src/app/Hauptapp.js`) und merkt sich je Öffnen, welche Seite dort schon eine Folge hatte
+  und welche Folge dort nichts fand. Die Rezeptansicht ist die erste Seite mit mehreren Folgen (`rezeptansicht`,
+  `rezeptansicht-danach`, `rezeptansicht-veroeffentlichen`). Wie eine Folge für eine neue Funktion entsteht:
+  `SKILL.md`, „Zwei Arten von „Video““.
 - **Prüfen**: In der laufenden App mit eingeschaltetem Testmodus, am Handy. Mit einem Konto, das die Seite kennt:
   Beim Öffnen der Seite erscheint nur die neue Folge. Nach „Intro erneut anzeigen“ (R9; so sieht es ein neues
   Mitglied): erst die Folge der Seite, danach die neue. Nach dem Ende oder nach „Überspringen“ kommt keine
-  von beiden wieder, auch nicht nach dem Neuladen.
+  von beiden wieder, auch nicht nach dem Neuladen. An der Rezeptansicht: Nach dem Ende einer Folge beginnt am selben
+  Rezept keine weitere, auch nicht bei der Rückkehr aus dem Kochmodus; die nächste beginnt am nächsten geöffneten
+  Rezept.
 
 ### R9 · Zum Testen: Der Knopf „Intro erneut anzeigen“ setzt zurück, was als gesehen gilt
 
@@ -476,13 +489,19 @@ ihn übermittelt hat; nachprüfen lässt er sich von hier aus nicht.
     stand so in den freigegebenen Plänen.
   - Der Satz eines Schritts, dessen Tipp nur zählt, sagt das: Er endet mit „Tippe darauf, und es geht weiter.“, im
     letzten Schritt mit „Tippe darauf, und die Einführung ist zu Ende.“
+  - Ist ein solcher Schritt je nach Rolle oder Rezept einmal der letzte und einmal nicht, hat er für beide Fälle
+    einen Satz. So an der Rezeptansicht „Teilen“: Wer keinen runden Knopf hat, liest dort „… und die Einführung ist
+    zu Ende.“ Diesen vierzehnten Satz hat Claude beim Bauen ergänzt (01.01.2027); abgenommen hat er ihn nicht.
   - Wo er vom Vorschlag abwich, musste der Satz mit: Die Sätze am Schloss und an „Ablauf planen“ hat Claude an
     seine Wahl angepasst (Tracker, Ablaufpläne 3 und 4); abgenommen hat er sie in dieser Fassung nicht.
 - **Umgesetzt**: Schritt mit `ohneWirkung` und Schritt mit `fenster` in `src/components/einfuehrung/SeitenEinfuehrung.js`.
-  Welche Folge was nutzt, steht im Tracker bei den Ablaufplänen 3 und 4.
+  Die Rezeptansicht nutzt beides seit dem 01.01.2027 (`src/components/einfuehrung/rezeptansicht.js`: `oeffnet`,
+  `schliesst`, `zaehltNur`). Welche Folge was nutzt, steht im Tracker bei den Ablaufplänen 3 und 4.
 - **Prüfen**: In der laufenden App am Handy. Nach einem Tipp, der nur zählt, ist nichts geschehen: kein Fenster,
   kein Formular, kein Link, nichts veröffentlicht, kein Plan am Menü. Ein Fenster öffnet sich, im Fenster lässt sich
-  nur das Kreuz antippen, und nach dem Schließen ist nichts gespeichert (kein Kochdatum, keine Bewertung).
+  nur das Kreuz antippen, und nach dem Schließen ist nichts gespeichert (kein Kochdatum, keine Bewertung, keine
+  Liste). Was ein Knopf schon beim Öffnen tut, tut er auch in der Einführung: Die Einkaufsliste trägt Umrechnungen,
+  die ihr fehlen, in die Tabelle der Einstellungen ein.
 
 ## Ausgangswerte
 

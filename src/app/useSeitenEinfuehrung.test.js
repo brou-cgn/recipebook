@@ -141,3 +141,84 @@ describe('kam zu einer Seite eine Funktion dazu, hat sie eine weitere Folge (reg
     expect(merkeEinfuehrungGesehen).toHaveBeenCalledWith('u1', ['kueche']);
   });
 });
+
+describe('am geöffneten Rezept oder Menü läuft je Besuch eine Folge der Seite (regeln.md R3 und R8)', () => {
+  const FOLGEN = ['rezeptansicht', 'rezeptansicht-danach', 'rezeptansicht-veroeffentlichen'];
+  const kennt = (...gesehen) => ({ ...MITGLIED, einfuehrungenGesehen: gesehen });
+  const amRezept = (besuch, args) => lage({ seite: 'rezeptansicht', besuch, ...args });
+
+  beforeEach(() => {
+    folgenVon.mockImplementation((seite) => (seite === 'rezeptansicht' ? FOLGEN : [seite]));
+  });
+
+  test('ist eine Folge zu Ende, folgt am selben Rezept keine weitere; die nächste beginnt am nächsten geöffneten', () => {
+    const { result, rerender } = starte(amRezept('r1'));
+    expect(result.current).toMatchObject({ seite: 'rezeptansicht', folge: 'rezeptansicht' });
+
+    act(() => result.current.beende('fertig'));
+    expect(merkeEinfuehrungGesehen).toHaveBeenCalledWith('u1', ['rezeptansicht']);
+    rerender(amRezept('r1', { currentUser: kennt('rezeptansicht') }));
+    expect(result.current).toMatchObject({ seite: null, folge: null });
+
+    rerender(amRezept('r2', { currentUser: kennt('rezeptansicht') }));
+    expect(result.current).toMatchObject({ seite: 'rezeptansicht', folge: 'rezeptansicht-danach' });
+  });
+
+  test('auch nicht nach dem Kochmodus: Das Rezept war die ganze Zeit geöffnet, nur stand seine Ansicht nicht da', () => {
+    const { result, rerender } = starte(amRezept('r1'));
+    act(() => result.current.beende('fertig'));
+    rerender(amRezept('r1', { seite: null, currentUser: kennt('rezeptansicht') }));
+    rerender(amRezept('r1', { currentUser: kennt('rezeptansicht') }));
+    expect(result.current.folge).toBeNull();
+  });
+
+  test('dasselbe Rezept noch einmal geöffnet ist ein neuer Besuch', () => {
+    const { result, rerender } = starte(amRezept('r1'));
+    act(() => result.current.beende('fertig'));
+    rerender(lage({ seite: null, currentUser: kennt('rezeptansicht') }));
+    rerender(amRezept('r1', { currentUser: kennt('rezeptansicht') }));
+    expect(result.current.folge).toBe('rezeptansicht-danach');
+  });
+
+  test('fand eine Folge an diesem Rezept keine ihrer Stellen, versucht sie es am nächsten wieder: gesehen ist sie nicht', () => {
+    const bisAufsSchloss = kennt('rezeptansicht', 'rezeptansicht-danach');
+    const { result, rerender } = starte(amRezept('r1', { currentUser: bisAufsSchloss }));
+    expect(result.current.folge).toBe('rezeptansicht-veroeffentlichen');
+
+    act(() => result.current.beende('leer'));
+    expect(result.current.folge).toBeNull();
+    expect(aendereNutzer).not.toHaveBeenCalled();
+    expect(merkeEinfuehrungGesehen).not.toHaveBeenCalled();
+
+    rerender(amRezept('r2', { currentUser: bisAufsSchloss }));
+    expect(result.current.folge).toBe('rezeptansicht-veroeffentlichen');
+  });
+
+  test('„Überspringen“ gilt allen Folgen der Seite, nicht nur der an diesem Rezept', () => {
+    const { result } = starte(amRezept('r1'));
+    act(() => result.current.beende('uebersprungen'));
+    expect(aendereNutzer).toHaveBeenCalledWith({ einfuehrungenGesehen: FOLGEN });
+    expect(merkeEinfuehrungGesehen).toHaveBeenCalledWith('u1', FOLGEN);
+  });
+
+  test('eine andere Seite über dem Rezept hat ihre eigene Folge, und was dort geschieht, ändert am Rezept nichts', () => {
+    const { result, rerender } = starte(amRezept('r1'));
+    act(() => result.current.beende('fertig'));
+
+    // Das Menü oben rechts, über dem geöffneten Rezept
+    rerender(amRezept('r1', { seite: 'menue', currentUser: kennt('rezeptansicht') }));
+    expect(result.current).toMatchObject({ seite: 'menue', folge: 'menue' });
+    act(() => result.current.beende('leer'));
+    expect(result.current.folge).toBeNull();
+
+    rerender(amRezept('r1', { currentUser: kennt('rezeptansicht') }));
+    expect(result.current.folge).toBeNull();
+  });
+
+  test('ohne geöffnetes Rezept oder Menü bleibt es wie bisher: Die nächste Folge beginnt gleich', () => {
+    const { result, rerender } = starte(amRezept(null));
+    act(() => result.current.beende('fertig'));
+    rerender(amRezept(null, { currentUser: kennt('rezeptansicht') }));
+    expect(result.current.folge).toBe('rezeptansicht-danach');
+  });
+});
