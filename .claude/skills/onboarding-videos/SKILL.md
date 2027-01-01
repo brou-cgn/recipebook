@@ -93,6 +93,10 @@ vermisst, einen zweiten Plan.
 - Sieh dir die Seite vorher an, im Code und an der laufenden App im Handyformat, in der Rolle Edit (`regeln.md`,
   R1): was dort steht, was ein Tipp wirklich bewirkt (speichert er etwas, kostet er einen KI-Aufruf, verlässt er die
   Seite) und was es nur mit bestimmten Daten gibt (zweites Foto, mehrere Versionen, eigenes oder fremdes Rezept).
+  Sieh sie in den Zuständen an, die ein Mitglied wirklich hat, nicht nur in dem der Testdaten: am eigenen Rezept,
+  das nicht veröffentlicht ist, am veröffentlichten, am fremden, am schon gemerkten. Am 01.01.2027 fehlte so das
+  Schloss („Rezept veröffentlichen“) in der Auswahl, und er musste es nachtragen: Das eigene Rezept der Testdaten
+  ist öffentlich.
 - Frag als Mehrfachauswahl (AskUserQuestion mit `multiSelect`), je Seite zuerst die Stellen, die du empfiehlst, und
   so markiert, dann die weiteren. Jede Antwort nennt die Stelle, wie sie in der App heißt, und was ihr Tipp bewirkt.
   Ein Aufruf fasst vier Fragen mit je vier Antworten.
