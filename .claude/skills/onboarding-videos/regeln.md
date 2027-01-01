@@ -107,6 +107,8 @@ ihn übermittelt hat; nachprüfen lässt er sich von hier aus nicht.
   Erweitert am 01.01.2027 um zwei weitere Seiten: „Jetzt erstelle Onboarding-Videos für die Rezeptdetailansicht und
   die Menüdetailansicht. Bevor du das machst, bitte erst einmal per Select-Antwort die Bereiche, Buttons etc., die du
   erklären würdest, und ich bestätige dir dann, was davon relevant ist.“
+  Gleich nach seiner Auswahl, mit einem Bildschirmfoto der Rezeptansicht an seinem iPhone (ein eigenes, nicht
+  veröffentlichtes Rezept): „Bitte auch Rezept veröffentlichen und Kochtagebuch am Rezept“
 - **Heißt**: Ein Video erklärt genau eine Seite der App und nur das, was dort zu sehen und zu tun ist. Es führt
   nicht über mehrere Seiten (kein Weg „vom Rezept in den Kochmodus“), und es ist kurz. Für das Kochbuch hat er die
   vier Punkte selbst genannt; sie sind der Inhalt von `kochbuch`. Nennt er für eine Seite nur einen Punkt (im Menü
@@ -135,6 +137,11 @@ ihn übermittelt hat; nachprüfen lässt er sich von hier aus nicht.
     und er bestätigt, was davon zählt; dann der Ablaufplan aus dem Bestätigten, den er vor dem Bauen freigibt (Skill,
     „Erst der Ablaufplan, dann bauen“). Die erste Stufe hat er für Rezeptansicht und Menüansicht verlangt. Gelesen
     ist sie für jede Seite, deren Punkte er nicht selbst nennt; die andere Lesart wäre: nur für diese beiden.
+  - „Rezept veröffentlichen“ ist das Schloss am Anfang der Knopfzeile: Es steht nur am eigenen Rezept, das nicht
+    alle sehen, und ein Tipp fragt nach, bevor er veröffentlicht. „Kochtagebuch am Rezept“ ist der Kalender-Knopf
+    („Kochdatum erfassen“): Sein Fenster heißt „Kochtagebuch“. Sein Bildschirmfoto zeigt beide; es trägt seinen
+    Vornamen und kommt nicht ins Repo. Welche Stellen er für die beiden Ansichten gewählt hat, steht im Tracker
+    („Stellen zur Auswahl“).
   - Reihenfolge in `kochbuch`: von oben nach unten auf der Seite (Karussell, Kachel, Lupe, neues Rezept), nicht die
     seiner Aufzählung. So bleibt nach dem Filtern nichts aufzuräumen.
   - „Links-Swipe“: In der App wischt man die Kachel nach rechts, das Symbol erscheint dann links (`RecipeCard.js`).
@@ -147,8 +154,8 @@ ihn übermittelt hat; nachprüfen lässt er sich von hier aus nicht.
   Einführung am Menü: `src/components/einfuehrung/menue.js`, gebaut am 01.01.2027 nach dem Ablaufplan 2, den der
   Eigentümer am selben Tag freigegeben hat (Tracker, „Ablaufplan 2“; Plan 1 ohne die Bilder nicht), mit den Fotos
   des geänderten Kurzbefehls (R11).
-  Rezeptansicht und Menüansicht: Stellen am 01.01.2027 zur Auswahl vorgelegt, noch nichts gebaut (Tracker, „Stellen
-  zur Auswahl“).
+  Rezeptansicht und Menüansicht: Stellen am 01.01.2027 zur Auswahl vorgelegt und von ihm gewählt, noch nichts gebaut
+  (Tracker, „Stellen zur Auswahl“).
 - **Prüfen**: Jede Einblendung nennt etwas, das auf dieser einen Seite liegt. Die Seite wechselt höchstens mit dem
   letzten Handgriff. Der Lauf nennt die Länge und warnt über 30 Sekunden.
 
