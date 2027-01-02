@@ -44,6 +44,11 @@ describe('wann die Einführung beginnen kann', () => {
     expect(istBereit('tagesmenue')).toBe(true);
   });
 
+  test('nicht, solange der Filter darüberliegt: Mit ihm endet die Einführung auch', () => {
+    seite(tagesmenue(kachel('Linsensuppe')), FILTER, '<div class="tagesmenu-filter-overlay" role="dialog"></div>');
+    expect(istBereit('tagesmenue')).toBe(false);
+  });
+
   test('die Kacheln der eigenen Auswahl (mit Überschrift) sind nicht das Tagesmenü', () => {
     seite(`<div class="tagesmenu-results-group"><div class="tagesmenu-results-tiles">${kachel('Linsensuppe')}</div></div>`);
     expect(istBereit('tagesmenue')).toBe(false);
@@ -107,13 +112,36 @@ describe('welche Schritte es gibt: Was die Seite nicht hat, entfällt (Ablaufpla
 });
 
 describe('die Kacheln: Der Tipp zählt nur', () => {
-  test('der Rahmen reicht von der ersten bis zur letzten Kachel, jede nimmt den Tipp', () => {
+  /** jsdom kennt keine Maße: die Reihen des Gitters, in denen die Kacheln stehen */
+  const inReihen = (jeReihe) => [...gitter().children].forEach((k, i) => {
+    Object.defineProperty(k, 'offsetTop', { configurable: true, value: Math.floor(i / jeReihe) * 180 });
+  });
+
+  test('der Rahmen reicht um alle Kacheln, jede nimmt den Tipp: auch wenn die letzte allein in ihrer Reihe steht', () => {
     seite(tagesmenue(kachel('Linsensuppe'), kachel('Thai-Curry'), kachel('Apfelkuchen')), FILTER);
+    inReihen(2);
     const s = schritt('tagesmenueKacheln');
     const ziel = s.ziel();
     expect(ziel).toBe(kachelNamens('Linsensuppe'));
-    expect(s.bis(ziel)).toBe(kachelNamens('Apfelkuchen'));
+    // Bis zur letzten Kachel reichte er nur über die linke Spalte
+    expect(s.bis(ziel)).toBe(gitter());
     expect(s.bedienbar(ziel)).toBe(gitter());
+  });
+
+  test('bei mehr als zwei Reihen reicht er um die ersten zwei: Darunter hat der Satz Platz', () => {
+    seite(tagesmenue(...['a', 'b', 'c', 'd', 'e'].map((name) => kachel(name))), FILTER);
+    inReihen(2);
+    const s = schritt('tagesmenueKacheln');
+    expect(s.bis(s.ziel())).toBe(kachelNamens('d'));
+    // Jede Kachel nimmt den Tipp, auch die darunter
+    expect(s.bedienbar(s.ziel())).toBe(gitter());
+  });
+
+  test('ebenso bei drei Kacheln je Reihe (mehr als sechs Kandidaten)', () => {
+    seite(tagesmenue(...['a', 'b', 'c', 'd', 'e', 'f', 'g'].map((name) => kachel(name))), FILTER);
+    inReihen(3);
+    const s = schritt('tagesmenueKacheln');
+    expect(s.bis(s.ziel())).toBe(kachelNamens('f'));
   });
 
   test('eine einzige Kachel steht allein im Rahmen', () => {

@@ -115,8 +115,9 @@ export default function Tagesmenu({
   // trotzdem, über dem Stapel, wo er später steht; er öffnet dann nichts (einfuehrung/nachbau.js, regeln.md R14)
   const nachbau = useNachbau('atelier-tagesmenue') && zeigt === 'stapel';
   // Nur in einer Liste mit mehreren: Allein und in „Für dich entdeckt“ stehen die eigenen Kandidaten da, und die Einführung
-  // spricht von den gemeinsamen. Solange der Filter offen ist, steht das Tagesmenü nicht frei da
-  useMelde('tagesmenue', zeigt === 'ergebnisse' && mehrere && gemeinsame.length > 0 && !filterOffen);
+  // spricht von den gemeinsamen. Auch unter dem offenen Filter: Mit ihm endet die Einführung, und begänne dann die des Ateliers,
+  // läge sie über ihm
+  useMelde('tagesmenue', zeigt === 'ergebnisse' && mehrere && gemeinsame.length > 0);
 
   const autorName = (authorId) => (authorId && allUsers.find(({ id }) => id === authorId)?.vorname) || '';
   const gefolgteHinter = (recipeId) => (describeActors(gefolgte[recipeId], autorName) ? gefolgte[recipeId] : null);

@@ -12,7 +12,8 @@ import { GEUEBT } from './uebung';
  * - Der Tipp auf den Filter ist echt: Er öffnet sich, und die Einführung ist zu Ende.
  *
  * Sie beginnt, wenn das Tagesmenü einer gemeinsamen Liste mit mindestens einer Kachel dasteht: Das meldet die Seite selbst
- * (Tagesmenu.js, gemeldet.js). Die Einführung des Ateliers (atelier.js) gilt dem Stapel.
+ * (Tagesmenu.js, gemeldet.js). Die Einführung des Ateliers (atelier.js) gilt dem Stapel. Liegt der Filter über dem Tagesmenü,
+ * wartet sie, bis er zu ist (`bereit`).
  *
  * Nicht jede Stelle gibt es immer: Die Auswahl fehlt an einem Rezept, das schon in der Zielliste liegt, „Zurück zum Swipestapel“
  * am Ende des Stapels, und der Filter, wenn es dort nichts zu filtern gibt. Ihr Schritt entfällt dann, und der letzte, der bleibt,
@@ -39,16 +40,30 @@ const zurueck = () => finde('[data-einfuehrung="atelier-zurueck"]');
 
 const filter = () => finde('[data-einfuehrung="atelier-filter"]');
 
+/** Der Filter liegt über der ganzen Seite (TagesmenuFilterOverlay.js) */
+const filterOffen = () => Boolean(document.querySelector('.tagesmenu-filter-overlay'));
+
 // Die runden Knöpfe schweben über den Kacheln: Je enger der Rahmen, desto weniger von ihnen steht scharf neben dem Knopf
 const KNOPF_RAND = 4;
 
 // Die Stellen stehen mit dem Tagesmenü da. Fehlt eine, kommt sie auch nicht mehr
 const STEHT_DA = 600;
 
+/**
+ * Bis wohin der Rahmen um die Kacheln reicht: um alle, bei mehr als zwei Reihen um die ersten zwei. Darunter hat der Satz Platz,
+ * sonst läge er am kleinen Handy auf der ersten Reihe. Eine einzelne Kachel steht allein im Rahmen.
+ */
+function bisKachel(erste) {
+  const kacheln = [...erste.parentElement.children];
+  if (kacheln.length < 2) return null;
+  const jeReihe = kacheln.filter((kachel) => kachel.offsetTop === erste.offsetTop).length;
+  // Die zweite Reihe ist voll, wenn es eine dritte gibt. Sonst das ganze Gitter: Die letzte Kachel einer halben Reihe steht links
+  return kacheln.length > 2 * jeReihe ? kacheln[2 * jeReihe - 1] : erste.parentElement;
+}
+
 const KACHELN = {
-  // Der Rahmen reicht von der ersten bis zur letzten Kachel, so weit sie über den runden Knöpfen zu sehen sind
   ziel: ersteKachel,
-  bis: (ziel) => (ziel.parentElement.lastElementChild === ziel ? null : ziel.parentElement.lastElementChild),
+  bis: bisKachel,
   // Jede Kachel im Rahmen nimmt den Tipp
   bedienbar: (ziel) => ziel.parentElement,
   ereignis: 'click',
@@ -103,4 +118,4 @@ const SCHRITTE = [
 ];
 
 // `bereich`: Name der Seite in i18n/texte/bereiche.js
-export default { bereich: 'tagesmenue', bereit: () => Boolean(ersteKachel()), schritte: SCHRITTE };
+export default { bereich: 'tagesmenue', bereit: () => Boolean(ersteKachel()) && !filterOffen(), schritte: SCHRITTE };

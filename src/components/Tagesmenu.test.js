@@ -3364,12 +3364,13 @@ describe('Tagesmenu – Zusammenspiel von Stapel, Kacheln und Listen (Tech-Check
       expect(gemeldet()).toBe(false);
     });
 
-    test('nicht, solange der Filter offen ist: Das Tagesmenü steht dann nicht frei da', async () => {
+    test('auch unter dem offenen Filter: Sonst begänne dort, wo diese Einführung endet, die des Ateliers', async () => {
       beideWollenAlles();
       await zeigeMit({ interactiveLists: [zuZweit, { ...zuZweit, id: 'list2', name: 'Zweite Liste' }] });
       expect(gemeldet()).toBe(true);
       fireEvent.click(knopf('Filter öffnen'));
-      expect(gemeldet()).toBe(false);
+      expect(document.querySelector('.tagesmenu-filter-overlay')).not.toBeNull();
+      expect(gemeldet()).toBe(true);
     });
 
     test('nicht ohne gemeinsame Kandidaten: Dann steht keine Kachel da', async () => {
