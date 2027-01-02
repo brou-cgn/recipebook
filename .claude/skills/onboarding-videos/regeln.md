@@ -166,6 +166,11 @@ ihn übermittelt hat; nachprüfen lässt er sich von hier aus nicht.
   gewählt: „Kochmodus erst am nächsten Rezept“). Dass der Satz an der Lasche das Schieben nennt, sie sich im Schritt
   selbst aber nicht schieben lässt: „So lassen“ (nicht gewählt: „Satz ohne das Schieben“, „Im Schritt schiebbar
   machen“).
+  Nach dem Bau von Teil 2 (Übung des Multikochmodus) am selben Tag im Auswahl-Dialog: zum Pull Request „Ja, öffnen
+  und mergen“ (nicht gewählt: „Nein, noch nicht“). Zum Fehler der Kochsitzung, der beim Prüfen auffiel (ein
+  startendes Gerät leert die Sitzung am Konto): „Als Befund eintragen“ (nicht gewählt: „Gleich beheben“, „Nichts
+  tun“). Womit es danach weitergeht: „Einkaufsliste“ (nicht gewählt: „Erst am iPhone abnehmen“, „App auf den
+  Home-Bildschirm“).
 - **Heißt**: Ein Video erklärt genau eine Seite der App und nur das, was dort zu sehen und zu tun ist. Es führt
   nicht über mehrere Seiten (kein Weg „vom Rezept in den Kochmodus“), und es ist kurz. Für das Kochbuch hat er die
   vier Punkte selbst genannt; sie sind der Inhalt von `kochbuch`. Nennt er für eine Seite nur einen Punkt (im Menü

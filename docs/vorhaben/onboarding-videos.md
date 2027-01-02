@@ -2475,16 +2475,19 @@ kämen dann aus dem Fahrplan.
     Schieben nennt, sie sich im Schritt aber nicht schieben lässt: „So lassen“ (nicht gewählt: „Satz ohne das
     Schieben“, „Im Schritt schiebbar machen“).
 57. **Pull Request für Teil 2 von Ablaufplan 13 (die Übung des Multikochmodus)?** Vorgelegt am 02.01.2027 als
-    Auswahlfrage, mit den Bildern der drei Schritte. Offen.
+    Auswahlfrage, mit den Bildern der drei Schritte. Beantwortet am selben Tag: „Ja, öffnen und mergen“ (nicht
+    gewählt: „Nein, noch nicht“).
 58. **Abnahme am iPhone: die Übung des Multikochmodus.** Offen. Sie erscheint nur, wenn seine Rolle den Schalter
     „parallel kochen“ hat (Benutzerverwaltung, Funktionen nach Berechtigung), und erst am nächsten Rezept nach der
     Folge des Kochmodus. Zu achten ist auf das Fenster unter dem Satz, den Tipp auf die Leiste und darauf, dass
     danach nur sein Rezept kocht.
 59. **Kochsitzung: Ein startendes Gerät leert die Sitzung am Konto. Was soll damit geschehen?** Vorgelegt am
-    02.01.2027 als Auswahlfrage (als Befund eintragen, gleich beheben, nichts tun); der Fund steht unter
-    „Nebenbefunde“. Offen.
-60. **Womit geht es nach der Übung des Multikochmodus weiter?** Vorgelegt am 02.01.2027 als Auswahlfrage
-    (Einkaufsliste, App auf den Home-Bildschirm, erst abnehmen). Offen.
+    02.01.2027 als Auswahlfrage; der Fund steht unter „Nebenbefunde“. Beantwortet am selben Tag: „Als Befund
+    eintragen“ (nicht gewählt: „Gleich beheben“, „Nichts tun“).
+60. **Womit geht es nach der Übung des Multikochmodus weiter?** Vorgelegt am 02.01.2027 als Auswahlfrage, mit der
+    Empfehlung, erst am iPhone abzunehmen (13 Folgen gebaut, keine abgenommen). Beantwortet am selben Tag:
+    „Einkaufsliste“ (nicht gewählt: „Erst am iPhone abnehmen“, „App auf den Home-Bildschirm“). Als Nächstes
+    bekommt er die Stellen der Einkaufsliste zur Auswahl.
 
 ## Nebenbefunde
 
