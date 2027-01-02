@@ -99,9 +99,11 @@ des Tagesmenüs“, Frage 72): die Kacheln, „…“ an der Kachel, „Zurück 
 Liste und für alle Listen. Ablaufplan 15 dazu hat er am 02.01.2027 freigegeben (Frage 73), mit einem Schritt am
 Filter. Gebaut und an der laufenden App geprüft ist er am selben Tag („Ablaufplan 15“, „Gebaut“, „Geprüft“). Seine
 sieben Sätze stehen im neuen Stil (nächster Absatz; „Ablaufplan 15“, „Die Sätze im neuen Stil“), von ihm so bestätigt
-(Fragen 78 und 79). In `main` mit PR #4120 vom 02.01.2027, geöffnet auf sein „Ja, öffnen und mergen“ vom selben Tag
-(Frage 74); am iPhone nicht abgenommen (Frage 75). Als Nächstes hat er „Rezept erstellen“ gewählt (Frage 77): Er
-bekommt zuerst die Stellen des Formulars zur Auswahl, gebaut ist davon nichts.
+(Fragen 78 und 79). In `main` mit PR #4120 vom 02.01.2027 (Merge 39dd4cec, v2.245.0), geöffnet auf sein „Ja, öffnen
+und mergen“ vom selben Tag (Frage 74); am iPhone nicht abgenommen (Frage 75).
+Als Nächstes hat er „Rezept erstellen“ gewählt (Frage 77). Das Formular ist am 02.01.2027 an der laufenden App
+angesehen, die Stellen liegen ihm zur Auswahl vor („Die Stellen des Rezeptformulars“, Frage 80); gebaut ist davon
+nichts.
 Daneben stehen Technik und Skill für aufgenommene Filme, es gibt zwei, Kochbuch und Kochmodus, beide nicht
 abgenommen; ob sie weiterlaufen, ist offen, Frage 9).
 
@@ -1817,6 +1819,54 @@ seiner Auswahl der Stellen (Frage 72). Freigegeben mit „Ja, so bauen“; zum F
     wenn jemand, der sie noch nicht kennt, aus dem Tagesmenü „Meine Auswahl“ öffnet (nur Rollen mit dieser Funktion).
 
 
+**Die Stellen des Rezeptformulars, zur Auswahl vorgelegt am 02.01.2027 (Frage 80).** Gewählt hat er „Rezept
+erstellen“ als nächste Einführung (Frage 77). Gebaut ist nichts.
+
+- **Am Code gelesen** (`RecipeForm.js`, `rezeptformular/`, `app/useRezeptformular.js`, `utils/recipeGroupContext.js`,
+  `public/FAQ.md`): Dasselbe Formular steht an vier Stellen: „Neues Rezept hinzufügen“, „Rezept bearbeiten“, „Eigene
+  Version erstellen“ und die Prüfung eines Imports.
+  - „Private Liste“: nur beim neuen Rezept und beim Import. Sie entscheidet, wer das Rezept sieht. Ohne Wahl („– Keine
+    (öffentlich) –“) ist es mit dem Speichern für alle im Kochbuch veröffentlicht, ohne Rückfrage; mit Wahl sehen es
+    nur die Mitglieder der Liste (und Admins), und die Mitglieder bekommen eine Mitteilung. Aus dem Kochbuch steht
+    „Keine“ da, vom Plus in der Küche und aus einer Liste deren Name. Jedes Mitglied hat ab der Registrierung zwei
+    Listen, das Feld steht also von Anfang an da.
+  - „Webimport“ und „Fotoscan“: nur beim neuen Rezept und nur mit der Berechtigung der Rolle. Der Webimport öffnet
+    ein Fenster für die Adresse, „Fotoscan“ die Fotoauswahl des Handys; danach liest eine KI das Rezept im
+    Hintergrund. Beide zählen auf ein Tageslimit; ist es erreicht, sind die Knöpfe aus.
+  - Zeile einer Zutat oder eines Schritts: Ein Swipe nach links legt den Papierkorb frei, erst der Tipp darauf
+    löscht, „Rückgängig“ holt die Zeile zurück. Am Griff rechts lässt sie sich verschieben. Langes Drücken bietet
+    „Als Überschrift formatieren“ an. „#“ in einer Zutat öffnet die Suche nach einem Rezept, das sie verlinkt.
+  - Runder Knopf rechts, „Rezept speichern“: Fehlen Titel, Speisekategorie, eine Zutat oder ein Schritt, springt das
+    Formular zum ersten fehlenden Feld und sagt es dort. Runder Knopf links, „Rezeptbearbeitung abbrechen“: schließt
+    ohne Rückfrage, „Eingaben verworfen“ lässt sich sechs Sekunden zurückholen.
+  - „Umformulieren“ steht erst da, wenn ein Schritt Text hat, am neuen Rezept also nie zu Beginn.
+- **An der laufenden App angesehen** (Chromium im Handyformat 393 × 793 und 320 × 568, ohne Einführung, Rolle
+  Bearbeiten, mit echten Berührungen): neues Rezept aus dem Kochbuch und aus der Küche, mit und ohne die beiden
+  Importe, eigenes Rezept bearbeiten, eigene Version eines fremden.
+  - Das neue Rezept beginnt mit einer leeren Zutat und einem leeren Schritt. Der Swipe geht auch an der leeren Zeile
+    und legt den Papierkorb frei; der Tipp darauf ließe wieder eine leere Zeile stehen, ohne „Rückgängig“ (so am
+    Code, an der leeren Zeile nicht getippt).
+  - Die erste Zutat liegt weit unten (gut 1000 px, bei 320 px gut 1200 px). Eine Einführung rollt dorthin (R13).
+  - Bei 320 px stehen „Webimport“ und „Fotoscan“ untereinander, sonst nebeneinander.
+  - Im echten Projekt trägt der Knopf unter Zutaten und Schritten ein Plus, „Speichern“ einen Haken, „Abbrechen“ ein
+    Kreuz (`scripts/ladeIcons.js`); in den Testdaten stehen dort Ersatzbilder.
+  - Nicht zu prüfen von hier: das lange Drücken in einem Eingabefeld am iPhone (Safari zeigt dort eigene Werkzeuge
+    zum Markieren) und die Tastatur.
+- **Empfohlen:** „Private Liste“, „Webimport“ und „Fotoscan“ als ein gemeinsamer Schritt, die Zeile einer Zutat, der
+  runde Knopf „Speichern“ (sein Satz nennt auch „Abbrechen“). „Private Liste“ war im Fahrplan nur „zur Wahl“; seit
+  feststeht, dass ein Rezept ohne Liste sofort für alle im Kochbuch steht, ist sie empfohlen.
+- **Weitere, nicht empfohlen:** „#“ in einer Zutat (Sonderfall, steht in der FAQ), „Umformulieren“ (am neuen Rezept
+  nicht da), „Bilder hinzufügen“ am Titel.
+- **Nicht vorgeschlagen:** Titel, Portionen, Kochdauer, Speisekategorie, Kulinarik, Schwierigkeit und Notizen (alle
+  beschriftet), das Plus unter den Zeilen (erklärt sich selbst), „Autor“, „Entwurf“ und „Import“ (nur Admin, R1),
+  „Änderungen beschreiben“ und die Wahl „Version oder neues Rezept?“ (nur bei der eigenen Version).
+- **Dazu gefragt:** wann die Einführung beginnt (nur beim neuen Rezept, empfohlen, weil es „Private Liste“ und die
+  Importe nur dort gibt; oder bei jedem ersten Öffnen), und wie sie den Swipe an der Zeile zeigt (echt an der leeren
+  Zeile, empfohlen; an einer Beispielzeile, die danach wieder verschwindet; oder „Tipp zählt nur“).
+- **Startbudget:** Das Formular lädt erst beim Öffnen, am Start käme nur dazu, wann die Einführung dran ist. Gemessen
+  wird beim Bau; Luft sind 0,8 kB (Tech-Check P88).
+
+
 **Ablaufplan 2: Einführung am Menü mit seinen Bildschirmfotos (freigegeben und gebaut am 01.01.2027).**
 Plan 1 vom selben Tag (ein Schritt auf dem Eintrag, die Bilder nur als Wissen für den Satz) hat er nicht freigegeben:
 „Erst ändern“, und zu den Bildern: „Baue die Screenshots in das Onboarding Video für Kurzbefehl installieren ein“. Aus
@@ -2647,7 +2697,9 @@ Vorschlag von davor. Als Nächstes hat er am 02.01.2027 „Rezept erstellen“ g
 | Kachel | Öffnet das Rezept | führt weg | nein |
 
 **6 · Rezept erstellen (Formular).** Beginnt beim ersten Öffnen des Formulars (neu, bearbeiten oder eigene Version).
-Wer es öffnet, will schreiben: kurz halten.
+Wer es öffnet, will schreiben: kurz halten. An der App angesehen und ihm zur Auswahl vorgelegt am 02.01.2027 (oben,
+„Die Stellen des Rezeptformulars“, Frage 80); die Tabelle darunter ist der Vorschlag von davor, am Code gelesen. Die
+beiden Import-Knöpfe heißen auf dem Formular „Webimport“ und „Fotoscan“.
 
 | Stelle | Was der Handgriff tut | Art | Empfehlung |
 |---|---|---|---|
@@ -3048,6 +3100,8 @@ kämen dann aus dem Fahrplan.
 79. **„Ziel-Sammlung“ oder „Ziel-Liste“ im Satz an der Kachel des Tagesmenüs?** Das Formular der App sagt
     „Ziel-Liste“, die Sätze sagen seit R16 „Sammlung“. Vorgelegt am 02.01.2027 als Auswahlfrage. Beantwortet am
     selben Tag: „Ziel-Sammlung“ (nicht gewählt: „Ziel-Liste“). `regeln.md`, R16.
+80. **Welche Stellen soll die Einführung des Rezeptformulars erklären?** Vorgelegt am 02.01.2027 als Mehrfachauswahl
+    („Die Stellen des Rezeptformulars“), dazu: wann sie beginnt und wie sie den Swipe an einer Zeile zeigt. Offen.
 
 ## Nebenbefunde
 
