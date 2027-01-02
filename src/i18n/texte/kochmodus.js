@@ -67,6 +67,7 @@ export default {
     verknuepfteRezepte: 'Verknüpfte Rezepte',
     zuletztGekocht: 'Zuletzt gekocht',
     suchHinweis: 'Such nach dem Rezept, das du dazunehmen willst.',
+    zumUeben: 'Zum Üben',
     laeuftImHintergrund: '„{titel}“ läuft im Hintergrund',
   },
   en: {
@@ -125,6 +126,7 @@ export default {
     verknuepfteRezepte: 'Linked recipes',
     zuletztGekocht: 'Recently cooked',
     suchHinweis: 'Search for the recipe you want to add.',
+    zumUeben: 'To practise',
     laeuftImHintergrund: '“{titel}” is running in the background',
   },
   fr: {
@@ -183,6 +185,7 @@ export default {
     verknuepfteRezepte: 'Recettes liées',
     zuletztGekocht: 'Cuisinées récemment',
     suchHinweis: 'Cherche la recette que tu veux ajouter.',
+    zumUeben: 'Pour t’exercer',
     laeuftImHintergrund: `«${NBSP}{titel}${NBSP}» continue en arrière-plan`,
   },
 };

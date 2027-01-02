@@ -63,6 +63,12 @@
   animation: add-recipe-sheet-in 0.22s ease-out;
 }
 
+/* In der Übung einer Einführung (`uebung`) bleibt über dem Fenster Platz für ihren Satz: auf einem kleinen Handy (320 × 568) gut
+   200 px. Die Liste rollt, wenn nicht alle Rezepte hineinpassen */
+.add-recipe-sheet--uebung {
+  max-height: min(62dvh, 640px);
+}
+
 @keyframes add-recipe-sheet-in {
   from { transform: translateY(24px); opacity: 0; }
   to   { transform: translateY(0);    opacity: 1; }

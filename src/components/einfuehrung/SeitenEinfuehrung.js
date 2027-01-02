@@ -10,6 +10,7 @@ import einfuehrungTexte from '../../i18n/texte/einfuehrung';
 import { verbergeNachbau, zeigeNachbau } from './nachbau';
 import sperreSeite, { NUR_GEHALTEN, STUMM } from './sperre';
 import { beendeUebung, beginneUebung } from './uebung';
+import { beendeUebungslauf, beginneUebungslauf } from './uebungslauf';
 
 // Abstand des Rahmens zur hervorgehobenen Stelle
 const RAND = 8;
@@ -270,6 +271,9 @@ function lageImBild({ breite, hoehe, stelle }) {
  * - `uebung`: Der Handgriff ist eine Übung: Die Seite führt ihn aus wie immer, speichert aber nichts (regeln.md R12, die Wische im
  *   Kochatelier). Solange der Schritt seine Stelle zeigt, trägt das Element, das die Berührung bekommt, dafür ein Attribut; die
  *   Seite liest es und meldet, was geübt wurde (uebung.js). Der Schritt wartet auf diese Meldung: `ereignis: GEUEBT`.
+ * - `uebungslauf`: Name einer Übung, die über mehrere Schritte läuft (im Kochmodus ein zweites Rezept dazunehmen und
+ *   zurückwechseln). Solange einer dieser Schritte dran ist, weiß die Seite davon und speichert nichts; endet die Einführung, räumt
+ *   sie auf (uebungslauf.js).
  * - `nachbau`: Name einer Stelle, die die Seite erst mit passenden Daten hat (der Knopf „Zum Tagesmenü“ im Kochatelier, regeln.md
  *   R14). Solange der Schritt dran ist, zeigt die Seite sie trotzdem, so wie sie später dasteht (nachbau.js); `ziel()` findet sie
  *   dann wie jede andere. Nur mit `ohneWirkung`: Ein Nachbau öffnet nichts.
@@ -336,6 +340,15 @@ export default function SeitenEinfuehrung({ schritte: anfangs, eigeneTexte, onEn
     zeigeNachbau(nachbau);
     return () => verbergeNachbau(nachbau);
   }, [nachbau]);
+
+  // Eine Übung über mehrere Schritte läuft, solange einer von ihnen dran ist, und endet mit der Einführung: auch nach
+  // „Überspringen“ (uebungslauf.js). Nennt der nächste Schritt dieselbe, läuft sie ohne Pause weiter
+  const uebungslauf = schritte[index]?.uebungslauf;
+  useEffect(() => {
+    if (!uebungslauf) return undefined;
+    beginneUebungslauf(uebungslauf);
+    return () => beendeUebungslauf(uebungslauf);
+  }, [uebungslauf]);
 
   // Der Takt: In jedem Bild steht der Rahmen dort, wo die Stelle gerade ist (die Seite scrollt, eine Kachel rutscht, die Tastatur
   // schiebt die Suche hoch), und die Einführung liest an der Seite ab, ob der Schritt erledigt ist.

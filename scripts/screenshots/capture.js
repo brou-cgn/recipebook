@@ -491,10 +491,10 @@ const EINFUEHRUNG_ITALIENISCH = 'rezept-aglio-olio';
 // Folge (folgen.js, regeln.md R8), gehört ihr Name dazu: Sonst begänne sie in jedem Bildschirm, der über die Seite führt.
 // Ebenso das Menü oben rechts: Seine Einführung läge sonst über dem Eintrag, den ein Bildschirm darin antippen will.
 // Die Rezeptansicht hat drei Folgen, je geöffnetem Rezept läuft eine; „Chefkoch & mehr“ hat eine für „Mein Netzwerk“. Der Kochmodus
-// hat seine eigene: Sonst läge sie über jedem Bildschirm, der ihn öffnet.
+// hat seine eigene: Sonst läge sie über jedem Bildschirm, der ihn öffnet. Und eine zweite für mehrere Rezepte zugleich.
 const EINFUEHRUNG_SEITEN = [
   'kueche', 'kochbuch', 'festtafel', 'atelier', 'chefkoch', 'chefkoch-netzwerk', 'menue',
-  'rezeptansicht', 'rezeptansicht-danach', 'rezeptansicht-veroeffentlichen', 'kochmodus', 'menueansicht',
+  'rezeptansicht', 'rezeptansicht-danach', 'rezeptansicht-veroeffentlichen', 'kochmodus', 'kochmodus-mehrere', 'menueansicht',
 ];
 /** Testmodus an, und nur diese eine Folge steht noch aus: die Einführung einer Seite oder eine ihrer weiteren Folgen */
 async function nurEinfuehrungVon(seite) {
@@ -671,6 +671,29 @@ const SEITEN_EINFUEHRUNGEN = {
     oeffne: oeffneKochmodus(EINFUEHRUNG_REZEPT.titel),
     schritte: ['karte', 'timer', 'lasche'],
     weiter: [(page) => wischeStelle(page, -240), (page) => page.locator('.step-timer-start-btn[data-zum-dialog]').click()],
+  },
+  // Mehrere Rezepte zugleich („Ablaufplan 13“, Folge `kochmodus-mehrere`), nur mit dem Schalter der Rolle. Eine Übung über alle
+  // drei Schritte (regeln.md R12): Der Knopf öffnet das Fenster, ein Rezept daraus kommt nach vorn, die Linsensuppe wartet in der
+  // Leiste. Gekocht hat das Testkonto nur die Linsensuppe, und die steht vorn: Im Fenster stehen drei Rezepte zum Üben. Ans Konto
+  // schreibt die Kochsitzung dabei nichts
+  'kochmodus-mehrere': {
+    davor: async () => {
+      await deleteDoc(`cookingSessions/${await accountUid()}`).catch(() => {});
+      await patchDoc('rolePermissions/admin', { parallelKochen: true });
+    },
+    oeffne: oeffneKochmodus(EINFUEHRUNG_REZEPT.titel),
+    schritte: ['dazu', 'waehlen', 'wechseln'],
+    weiter: [
+      (page) => page.locator('.cooking-mode-add-recipe[data-zum-dialog]').click(),
+      (page) => page.locator('.add-recipe-sheet-body[data-zum-dialog] .add-recipe-sheet-row').first().click(),
+    ],
+    danach: async () => {
+      await patchDoc('rolePermissions/admin', { parallelKochen: undefined });
+      const sitzung = await getDoc(`cookingSessions/${await accountUid()}`).catch(() => null);
+      const rezepte = sitzung?.fields?.recipes?.arrayValue.values || [];
+      await deleteDoc(`cookingSessions/${await accountUid()}`).catch(() => {});
+      if (rezepte.length > 0) throw new Error(`Die Übung hat die Kochsitzung am Konto geändert: ${JSON.stringify(rezepte)}`);
+    },
   },
   // Rezeptansicht, nach dem Kochen, am eigenen Rezept: Der letzte Tipp auf „Bearbeiten“ zählt nur, wie der auf „Teilen“
   'rezeptansicht-danach': {

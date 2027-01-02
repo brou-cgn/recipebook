@@ -39,6 +39,8 @@ const NO_TIMERS = {};
 const NO_ENTRIES = [];
 const TICK_MS = 1000;
 const NOTICE_MS = 6000;
+// So lange wartet das Ende einer Übung darauf, dass das eigene Rezept wieder vorn steht
+const UEBUNG_ENDE_MS = 2000;
 
 const anyRunning = (timers) =>
   Object.values(timers).some((steps) =>
@@ -206,6 +208,11 @@ function useCookingSessionStore({
   const [syncReady, setSyncReady] = useState(false);
   const lastSyncedRef = useRef('');
   const openFromSessionRef = useRef(null);
+  // Übung einer Einführung (components/einfuehrung/uebungslauf.js): der Stand der Sitzung bei ihrem Beginn, sonst null. Solange sie
+  // läuft, schreibt die Sitzung nichts auf das Gerät und nichts ans Konto, nimmt nichts von anderen Geräten an und zählt keinen
+  // Aufruf; danach steht sie wie vorher
+  const uebungRef = useRef(null);
+  const [uebt, setUebt] = useState(false);
   onOpenRecipeRef.current = onOpenRecipe;
   recipesRef.current = recipes;
 
@@ -400,6 +407,19 @@ function useCookingSessionStore({
     commitEntries(next);
   }, [commitEntries]);
 
+  // Die Übung ist vorbei: Die Sitzung steht wieder so da wie bei ihrem Beginn
+  const schliesseUebung = useCallback(() => {
+    const vorher = uebungRef.current;
+    if (!vorher) return;
+    clearTimeout(vorher.wartet);
+    uebungRef.current = null;
+    pendingEntriesRef.current = vorher.pending;
+    leftIdsRef.current = vorher.leftIds;
+    commitEntries(vorher.entries);
+    setNotice(null);
+    setUebt(false);
+  }, [commitEntries]);
+
   // Dieses Gerät zeigt das Rezept im Kochmodus vorn (useRezeptStand); gilt dann für alle Geräte
   const setActiveRecipe = useCallback((recipeId) => {
     frontIdRef.current = recipeId;
@@ -407,7 +427,9 @@ function useCookingSessionStore({
     setActiveId(recipeId);
     // Steht es wieder vorn, läuft es nicht mehr im Hintergrund
     setNotice((current) => (current?.recipe.id === recipeId ? null : current));
-  }, []);
+    // Nach einer Übung steht das eigene Rezept wieder vorn: Jetzt erst geht sein Eintrag, aus dem es Schritt und Portionen hat
+    if (uebungRef.current?.wartet && uebungRef.current.recipeId === recipeId) schliesseUebung();
+  }, [schliesseUebung]);
 
   // Das Rezept verlässt den Kochmodus auf diesem Gerät; nur löschen, wenn nicht schon ein anderes vorn steht
   const clearActiveRecipe = useCallback((recipeId) => {
@@ -432,8 +454,9 @@ function useCookingSessionStore({
     commitEntries(list);
     leftIdsRef.current.delete(parked.recipe.id);
     leftIdsRef.current.delete(nextRecipe.id);
-    setNotice({ recipe: parked.recipe });
-    openRecipe(nextRecipe, true);
+    // In einer Übung sagt die Einführung, wo das bisherige Rezept wartet, und das dazugenommene zählt nicht als aufgerufen
+    if (!uebungRef.current) setNotice({ recipe: parked.recipe });
+    openRecipe(nextRecipe, !uebungRef.current);
     return true;
   }, [commitEntries, openRecipe]);
 
@@ -452,6 +475,34 @@ function useCookingSessionStore({
 
   openFromSessionRef.current = openFromSession;
   const switchTo = useCallback((recipeId) => openFromSession(recipeId), [openFromSession]);
+
+  // Eine Einführung lässt üben, wie man ein Rezept dazunimmt und zurückwechselt. recipeId: das Rezept, das wirklich kocht
+  const beginneUebung = useCallback((recipeId) => {
+    if (uebungRef.current) return;
+    uebungRef.current = {
+      recipeId,
+      entries: entriesRef.current,
+      pending: pendingEntriesRef.current,
+      leftIds: new Set(leftIdsRef.current),
+      wartet: null,
+    };
+    setUebt(true);
+  }, []);
+
+  // Steht noch das Übungs-Rezept vorn, kommt zuerst das eigene zurück, mit Schritt und Portionen aus seinem Eintrag; setActiveRecipe
+  // schließt die Übung dann ab. Meldet es sich nicht (die Ansicht ist zu), schließt sie nach kurzer Frist von selbst
+  const beendeUebung = useCallback(() => {
+    const vorher = uebungRef.current;
+    if (!vorher || vorher.wartet) return;
+    const eigenes = entriesRef.current.find((e) => e.recipe.id === vorher.recipeId);
+    if (!eigenes || !frontIdRef.current || frontIdRef.current === vorher.recipeId) {
+      schliesseUebung();
+      return;
+    }
+    commitEntries([eigenes]);
+    vorher.wartet = setTimeout(schliesseUebung, UEBUNG_ENDE_MS);
+    openRecipe(eigenes.recipe, false);
+  }, [commitEntries, openRecipe, schliesseUebung]);
 
   // Tippen auf ein geparktes Rezept: das Rezept vorn parkt (wenn Platz ist), das gewählte öffnet.
   // Leiste und Schiene behalten die Reihenfolge (das Rezept vorn parkt an seinem Platz). Mit inPlace
@@ -580,6 +631,7 @@ function useCookingSessionStore({
       skipNextSaveRef.current = false;
       return;
     }
+    if (uebt) return;
     const payload = {
       entries: [
         ...entries.map((e) => ({ id: e.recipe.id, stepIndex: e.stepIndex || 0, servingMultiplier: e.servingMultiplier ?? null })),
@@ -591,7 +643,7 @@ function useCookingSessionStore({
     if (signature === lastSavedRef.current) return;
     lastSavedRef.current = signature;
     writeSavedSession(storageKey, payload);
-  }, [storageKey, entries, timers]);
+  }, [storageKey, entries, timers, uebt]);
 
   // ── Abgleich zwischen Geräten (Firestore cookingSessions/{uid}) ─────────────
   // Die Sitzung des Nutzers liegt als ein Dokument vor. Zuletzt geschrieben gewinnt; das eigene Echo
@@ -607,7 +659,7 @@ function useCookingSessionStore({
     const unsubscribe = subscribeCookingSession(syncUid, (remote) => {
       const isFirst = first;
       first = false;
-      if (remote && !remote.hasPendingWrites && remote.deviceId !== deviceId) {
+      if (remote && !remote.hasPendingWrites && remote.deviceId !== deviceId && !uebungRef.current) {
         const stale = remote.updatedAtMs && Date.now() - remote.updatedAtMs > MAX_SAVED_AGE_MS;
         if (!stale) {
           const known = recipesRef.current;
@@ -648,7 +700,7 @@ function useCookingSessionStore({
   }, [syncUid]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
-    if (!syncUid || !syncReady) return undefined;
+    if (!syncUid || !syncReady || uebt) return undefined;
     const listed = [
       ...entries.map((e) => ({ id: e.recipe.id, stepIndex: e.stepIndex || 0 })),
       ...pendingEntriesRef.current.map((p) => ({ id: p.id, stepIndex: p.stepIndex || 0 })),
@@ -663,7 +715,7 @@ function useCookingSessionStore({
       });
     }, SYNC_DEBOUNCE_MS);
     return () => clearTimeout(timeout);
-  }, [syncUid, syncReady, entries, activeId]);
+  }, [syncUid, syncReady, entries, activeId, uebt]);
 
   // „läuft im Hintergrund“ nach dem Parken nur kurz zeigen, wie die Rückgängig-Snackbar
   useEffect(() => {
@@ -752,6 +804,7 @@ function useCookingSessionStore({
   useEffect(() => () => {
     if (tickRef.current) clearInterval(tickRef.current);
     if (alarmIntervalRef.current) clearInterval(alarmIntervalRef.current);
+    if (uebungRef.current) clearTimeout(uebungRef.current.wartet);
     if (alarmCtxRef.current) {
       try { alarmCtxRef.current.close(); } catch {}
     }
@@ -783,11 +836,13 @@ function useCookingSessionStore({
     removeFromSession,
     leaveSession,
     parkIfTimerRunning,
+    beginneUebung,
+    beendeUebung,
     notice,
     lastOpened,
   }), [shared, canOpenRecipes, timers, startTimer, stopTimer, alarm, stopAlarm, entries,
     saveCookingState, setActiveRecipe, clearActiveRecipe, activeId, addRecipe, switchTo, swapWith,
-    removeFromSession, leaveSession, parkIfTimerRunning, notice, lastOpened]);
+    removeFromSession, leaveSession, parkIfTimerRunning, beginneUebung, beendeUebung, notice, lastOpened]);
 }
 
 /**

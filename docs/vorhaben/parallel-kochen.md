@@ -142,6 +142,7 @@ heute dort.
 | – | Verlinkte Zutat antippen (Tech-Check P46): Das andere Rezept öffnet im Kochmodus am ersten Schritt und mit der Menge aus der Zutat; kocht es schon mit, gelten sein Schritt und seine Portionen aus der Sitzung. Vorher schrieben sich Ansicht und Sitzung dann endlos gegenseitig um, und die Schritte sprangen hin und her. Läuft im ersten Rezept ein Timer, führen Leiste, Schiene, Karussell und „Zurück“ im Hinweis wieder dorthin; vorher taten sie nichts, weil das Rezept in `App.js` schon als das offene galt (`lastOpened` im Kontext). „Weiteres Rezept dazunehmen“ übernimmt bei einem verlinkten Rezept dieselbe Menge, außer es steht selbst im Menü. „läuft im Hintergrund“ verschwindet, sobald das Rezept wieder vorn ist | PR #3955 gemergt 26.12.2026 (Merge 098c662), Deploy-Lauf 2318 erfolgreich; im Browser geprüft (Handy, iPad, je quer und hochkant), am Gerät nicht |
 | – | Kleine Punkte im Kochmodus (Tech-Check P49, M22, M24): In einem Rezept, das eine verlinkte Zutat geöffnet hat, steht oben links „Zurück zu …“, mit und ohne Rolle, auf dem Handy quer über den Zutaten; aus dem Ablauf geöffnet geht es erst ins vorige Rezept, dann in den Ablauf. Weich fährt der Kochmodus nur zum Schritt daneben, zu einem entfernten springt er. „Schritt x von y“ steht links unten in der Karte statt rechts unter der Lasche „Kochmodus“ | PR #4000, gemergt 28.12.2026 (Merge 5322b32), Deploy-Lauf 2363 erfolgreich |
 | – | Zerlegung der Rezeptansicht (Tech-Check A1): `RecipeDetail.js` 2.871 → 302 Zeilen, die Teile in `src/components/rezeptansicht/`. Dabei behoben: Wer den Kochmodus beendet oder das Rezept schließt, bevor der Browser die Bildschirmsperre gewährt hat, behält sie nicht mehr (vorher blieb der Bildschirm an, bis die App zu war); nach dem Kochmodus zeigen die Bilderpunkte das Bild, das da steht; Nährwerte und ein Favorit, die erst nach dem Wechsel in ein verlinktes Rezept fertig sind, landen nicht mehr in dem; wer beim Halten von „+“ an den Portionen das Handy dreht, zählt nicht endlos weiter. Tests: `RecipeDetail.zustand.test.js` und je Hook | PR #4036 (gemergt 28.12.2026, Merge 09128b95, Deploy-Lauf 2399); im Browser geprüft (Chromium: Handy, Tablet, Rechner, je hell und dunkel), am Gerät nicht |
+| – | Aus den Einführungen in der App (`docs/vorhaben/onboarding-videos.md`, „Ablaufplan 13, ergänzt“, Teil 2): Die Kochsitzung hat einen Übungszustand (`beginneUebung`, `beendeUebung`), den nur die Einführung des Multikochmodus benutzt (Folge `kochmodus-mehrere`, Handy hochkant, nur mit dem Flag). Solange er läuft, schreibt die Sitzung nichts in den Speicher des Geräts und nichts nach `cookingSessions`, nimmt nichts von anderen Geräten an, zählt keinen Aufruf des dazugenommenen Rezepts und zeigt „… läuft im Hintergrund“ nicht; am Ende steht sie wie bei Beginn, das eigene Rezept wieder vorn an seinem Schritt. Das Sheet zeigt in der Übung ohne eigene Vorschläge bis zu drei Rezepte unter „Zum Üben“ und ist dort höchstens 62 % des Bildschirms hoch. Ohne Einführung ändert sich nichts. Tests: `CookingSessionContext.uebung.test.js`, Fälle in `CookingAddRecipeSheet.test.js` und `src/components/einfuehrung/kochmodus.test.js`; `test:ci` 498 Suites, 8.991 Tests. Start 350,3 kB von 352 kB (vorher 350,0; Tech-Check P88) | PR #4117 (gemergt 02.01.2027); an der laufenden App geprüft (Chromium im Handyformat), am Gerät nicht |
 
 Nach jedem PR: Tabelle hier nachziehen. Berührt ein PR einen Tech-Check-Befund (mindestens PR 1: A1),
 das Dashboard nach `CLAUDE.md` aktualisieren.
@@ -383,6 +384,11 @@ Schiene PR 9, Aufteilung der Höhe mit Leiste (56-px-Knopf bleibt), Abgleich mit
 - **Abgleich zwischen Geräten** (PR 12): `firestore.rules` für `cookingSessions` nicht im Emulator geprüft (nur durch
   `securityDocsPolicy.test.js` gedeckt). Offen, ob Portionen und Timer mit synchronisiert werden sollen. Bei gleichzeitiger
   Änderung auf zwei Geräten gewinnt der spätere Schreibvorgang ganz (kein Zusammenführen je Rezept).
+  Beobachtet am 02.01.2027 an der laufenden App gegen die Emulatoren (drei von drei Läufen, ohne Einführung): Startet ein Gerät,
+  während am Konto die Sitzung eines anderen Geräts steht, steht am Konto eine Sekunde später eine leere Sitzung; das startende
+  Gerät selbst hat das Rezept übernommen, und am Konto steht es erst wieder nach der nächsten Änderung hier. Ursache nicht
+  gefunden, an echten Geräten nicht geprüft. Der Eigentümer hat am 02.01.2027 gewählt: „Als Befund eintragen“; es ist
+  Tech-Check P89, offen. Vor der Freigabe für andere Rollen zu beheben.
 - **Freigabe für andere Rollen:** wann und für wen, offen (der Schalter bleibt bis dahin aus). Nach den erfolgreichen Tests am
   Gerät der größte verbleibende Punkt.
 - **Zurückdrehen beendet den Kochmodus:** gewollt und per Test festgeschrieben (`RecipeDetail.cooking-mode-layout.test.js`,
@@ -438,6 +444,10 @@ Zurückgestellt (kein Handlungsbedarf, solange niemand danach fragt):
   `src/utils/defaultButtonIcons.js` (Standard-Symbol), `src/utils/customLists.js` (`DEFAULT_BUTTON_ICONS`)
 - Abgleich zwischen Geräten: `src/utils/cookingSessionFirestore.js` (Dokument `cookingSessions/{uid}`), Abo und Schreiben im
   Store von `src/contexts/CookingSessionContext.js`, Tests `CookingSessionContext.sync.test.js`, `cookingSessionFirestore.test.js`
+- Übung der Einführung (nichts speichern, am Ende wie bei Beginn): `beginneUebung`, `beendeUebung` und `schliesseUebung` in
+  `src/contexts/CookingSessionContext.js`; ein und aus schaltet sie `src/components/rezeptansicht/useKochuebung.js`, solange
+  die Einführung sie laufen lässt (`src/components/einfuehrung/uebungslauf.js`); Rezepte „Zum Üben“ im Sheet (`uebung`); Tests
+  `CookingSessionContext.uebung.test.js`
 - Festtafel: `src/components/MenuDetail.js` (`onSelectRecipe`); Kochdaten: `src/utils/recipeCookDates.js`
   (`getRecentlyCookedRecipeIds`, Index in `firestore.indexes.json`)
 - Tests: `src/components/RecipeDetail.timer.test.js`, `src/components/RecipeDetail.cooking-mode-layout.test.js`,
