@@ -118,7 +118,7 @@ zwei Aufnahmen der Menüansicht: Das Abdunkeln ist oben abgeschnitten, die Rahme
 die Knöpfe der Menüansicht blitzen beim Tippen grau auf (`regeln.md`, R4 und R10). Die Korrektur ist gebaut und geprüft:
 Abschnitt „Einführung in der App“, „Korrektur nach seinen Aufnahmen vom 02.01.2027“. Auf seine Antworten im
 Auswahl-Dialog hin ist der Streifen oben auch bei den Fenstern der App abgedunkelt, und die Übung des Multikochmodus geht
-nach der Wahl des Rezepts sofort weiter (Fragen 81 bis 83). Branch claude/quirky-edison-7msxbc; am iPhone nicht
+nach der Wahl des Rezepts sofort weiter (Fragen 81 bis 83). In `main` mit PR #4121 vom 02.01.2027; am iPhone nicht
 abgenommen (Frage 80).
 
 **Ziel:** Mitglieder lernen die App kennen, je Seite eine kurze Einführung (`regeln.md`, R3 und R5): in der App
@@ -3112,7 +3112,7 @@ kämen dann aus dem Fahrplan.
     Auswahl-Dialog: „Gleich mit beheben“ (nicht gewählt: „Als Befund eintragen“, „Nichts tun“). Behoben am selben Tag:
     „Korrektur nach seinen Aufnahmen vom 02.01.2027“.
 82. ~~Pull Request für die Korrektur vom 02.01.2027?~~ Beantwortet am 02.01.2027 im Auswahl-Dialog: „Ja, öffnen und
-    mergen“ (nicht gewählt: „Nein, noch nicht“).
+    mergen“ (nicht gewählt: „Nein, noch nicht“): PR #4121.
 83. ~~Streifen der Statusleiste auch bei den Fenstern der App abdunkeln?~~ Beantwortet am 02.01.2027 im Auswahl-Dialog:
     „Gleich mit umsetzen“ (nicht gewählt: „Erst am iPhone ansehen“, das war Claudes Empfehlung, und „So lassen“).
     Umgesetzt am selben Tag; hell betrifft es nur die Rezept-Vorschau.
