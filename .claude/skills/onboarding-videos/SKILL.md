@@ -564,6 +564,11 @@ Bau keinen Ersatz, um die Aufnahme nachzustellen: Er kostet mehr als die Aufnahm
   Tests). Eine Regel, die nur in der Sitzung steht, ist beim nächsten Mal weg.
 - Neue Sitzungen starten vom Stand in `main`. Gelernte Regeln wirken dort erst nach dem Merge. Sag das dem
   Eigentümer und frag als Auswahlfrage, ob du den PR öffnen sollst; ohne Auftrag öffnest du keinen.
+- Er arbeitet an den Einführungen auch in anderen Chats, am selben Tag. Bevor du einen PR öffnest, sieh nach, ob
+  ein anderer offener PR dieselben Dateien ändert (`gh api "repos/<owner>/<repo>/pulls?state=open"`): die Sätze,
+  `regeln.md`, diese Datei, den Tracker. Der spätere PR führt zusammen: den anderen Stand holen, neue Regeln daraus
+  auf die eigene Arbeit anwenden (am 02.01.2027 R16 auf die sieben Sätze des Tagesmenüs), die eigenen Fragen im
+  Tracker hinter seine nummerieren. Den PR einer anderen Sitzung mergst du nicht.
 - Einen offenen PR aus dieser Arbeit betreust du selbst (Eigentümer am 31.12.2026: „Schaue auch immer nach den PRs
   und merge sie“): CI verfolgen, Rotes an der Ursache beheben, bei grüner CI mergen und ihm das Ergebnis sagen.
   Vor dem Merge steht im Tracker nichts mehr, was danach falsch wäre („PR offen“).

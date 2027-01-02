@@ -258,6 +258,10 @@ Fassung untereinander, dazu Englisch und Französisch.
     hast. Es steht dann nicht mehr auf der Liste.“
   - „Bring!“: „Für unterwegs übergibst du die Liste an Bring!: alles, was nicht abgehakt ist, ohne das, was du immer
     da hast. Viel Spaß!“
+- **Dazugekommen am selben Tag:** die sieben Sätze des Tagesmenüs im Kochatelier (Ablaufplan 15). Er hatte sie im
+  alten Stil freigegeben, während PR #4119 offen war; Claude hat sie nach denselben Punkten umgeschrieben, bevor sie
+  nach `main` kamen. Ihr Wortlaut steht unten bei „Ablaufplan 15“, „Die Sätze im neuen Stil“. Damit sind es 72 Sätze
+  je Sprache.
 - **Die Ablaufpläne unten** nennen jeden Satz im Wortlaut vom Tag ihrer Freigabe. Es gilt, was in `einfuehrung.js`
   steht.
 - **Geprüft:** `npm run test:ci`, Lint und knip. Die Tests der Einführungen zeigen die neuen Sätze in der Karte, mit
@@ -1744,12 +1748,33 @@ seiner Auswahl der Stellen (Frage 72). Freigegeben mit „Ja, so bauen“; zum F
   nur sie gesehen: Die des Tagesmenüs kommt im Tagesmenü trotzdem. Beim Prüfen gefunden und behoben: Das Tagesmenü
   bleibt auch unter dem offenen Filter gemeldet. Mit dem Filter endet diese Einführung, und die des Ateliers wäre
   sonst in dem Augenblick über dem offenen Filter gestartet.
+- **Die Sätze im neuen Stil (02.01.2027, `regeln.md`, R16).** Freigegeben hat er Ablaufplan 15 mit den Sätzen oben.
+  Am selben Tag hat er in einem anderen Chat den Stil aller Sätze geändert (oben, „Neuer Stil der Sätze“, PR #4119):
+  kein „Tippe …“, keine Schlussformel, „Sammlung“ statt „Liste“, „Viel Spaß!“ am Ende, „Jetzt nur zum Üben.“ in der
+  Übung. PR #4119 kam nach `main`, bevor diese Einführung dort war, und sein Test lässt die CI an den alten Sätzen
+  scheitern. Claude hat die sieben Sätze deshalb nach denselben Punkten umgeschrieben. Schritte, Stellen und Mechanik
+  sind unverändert. Es gilt:
+  - Schritt 1: „Das Tagesmenü eurer Sammlung: Auf diese Rezepte habt ihr euch geeinigt, nach 7 Tagen landen sie
+    wieder im Stapel. Ein Tipp öffnet das Rezept.“
+  - Schritt 2: „Gekocht? Mit deiner Antwort kommt das Rezept für alle ins Archiv, später zurück in den Stapel oder in
+    eure Ziel-Sammlung. Jetzt nur zum Üben.“
+  - Schritt 3: „Dieser Knopf führt zurück zum Stapel.“
+  - Schritt 4: „Im Filter wechselst du zum Tagesmenü einer anderen Sammlung. Ein Tipp auf die aktive Sammlung zeigt
+    die Kandidaten aller Sammlungen.“
+  - Ist einer der Schritte 1 bis 3 der letzte, endet sein Satz mit „Viel Spaß!“. Der Satz am Filter endet ohne: Sein
+    Tipp öffnet den Filter.
+  - Was der Stil hier nach sich zieht: Kein Satz sagt mehr, dass der Tipp auf eine Kachel oder auf den Knopf zurück
+    zum Stapel in der Einführung nur zählt; wer tippt, sieht den nächsten Schritt. Die Ziel-Liste der App heißt im
+    Satz „Ziel-Sammlung“ (Englisch „target collection“, Französisch „collection cible“), weil die Listen in den
+    Sätzen seit R16 „Sammlung“ heißen; im Formular der App steht weiter „Ziel-Liste“. Jeder der sieben Sätze bleibt
+    unter 160 Zeichen wie die übrigen.
 - **Von Claude beim Bau entschieden, von ihm nicht bestätigt:**
-  1. „Ziel-Liste“ statt „Zielliste“ im Satz von Schritt 2: So schreibt die App das Wort im Formular der Liste
-     (Englisch „target list“, Französisch „liste cible“).
+  1. (Überholt durch die Sätze im neuen Stil, oben: „Ziel-Sammlung“.) „Ziel-Liste“ statt „Zielliste“ im Satz von
+     Schritt 2: So schreibt die App das Wort im Formular der Liste (Englisch „target list“, Französisch „liste
+     cible“).
   2. Der Rahmen in Schritt 1 liegt um alle Kacheln, bei mehr als zwei Reihen um die ersten zwei: Darunter hat der
      Satz Platz, am kleinen Handy läge er sonst auf der ersten Reihe. Ein Tipp auf eine Kachel darunter zählt
-     ebenfalls. Der Plan sagte „im Rahmen: die Kacheln“; ihm als Auswahlfrage vorgelegt (Frage 76).
+     ebenfalls. Der Plan sagte „im Rahmen: die Kacheln“; von ihm am 02.01.2027 bestätigt: „So lassen“ (Frage 76).
   3. Ein Tipp auf das Symbol zählt in Schritt 1 als Tipp auf die Kachel.
   4. Liegt der Filter schon über dem Tagesmenü, wenn es zum ersten Mal dasteht (Wechsel der Liste im Filter), wartet
      die Einführung, bis er zu ist; bleibt er länger als zehn Sekunden offen, kommt sie erst nach dem nächsten Start
@@ -2603,7 +2628,7 @@ keine eigene Folge, sondern ein Schritt in der Einführung der Seite an einem na
 (Ablaufplan 11 oben, „Einführung in der App“; R14). Von dieser Folge bleiben das Tagesmenü selbst und das Menü an
 der Kachel als Vorschlag. Gebaut am 02.01.2027 nach seiner Auswahl der Stellen und dem freigegebenen Ablaufplan 15
 (oben, „Einführung in der App“): vier Schritte als eigene Einführung des Tagesmenüs; die Tabelle darunter ist der
-Vorschlag von davor.
+Vorschlag von davor. Als Nächstes hat er am 02.01.2027 „Rezept erstellen“ gewählt (Frage 77).
 
 | Stelle | Was der Handgriff tut | Art | Empfehlung |
 |---|---|---|---|

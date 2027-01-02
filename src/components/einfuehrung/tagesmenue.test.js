@@ -98,16 +98,21 @@ describe('welche Schritte es gibt: Was die Seite nicht hat, entfällt (Ablaufpla
     ['nur Kacheln ohne Auswahl', [tagesmenue(kachel('a', { auswahl: false }))]],
   ];
 
-  test.each(SEITEN)('%s: Nur der letzte Satz sagt das Ende an, und ein Tipp, der nur zählt, sagt, dass es weitergeht (regeln.md R12)', (_name, teile) => {
+  test.each(SEITEN)('%s: Nur der letzte Satz endet mit „Viel Spaß!“, und nur, wenn sein Tipp nichts öffnet (regeln.md R12 und R16)', (_name, teile) => {
     seite(...teile);
     const alle = schritte();
     alle.forEach((s, i) => {
       const satz = einfuehrungTexte.de[s.text];
       const letzter = i === alle.length - 1;
-      // Der Tipp auf den Filter öffnet ihn: Dass die Einführung damit endet, sieht man
-      if (!s.verlaesst) expect(satz.includes('die Einführung zu Ende') || satz.includes('die Einführung ist zu Ende')).toBe(letzter);
-      if (s.ohneWirkung && !letzter) expect(satz).toContain('es geht weiter');
+      // Der Tipp auf den Filter öffnet ihn: Dort endet die Einführung ohne „Viel Spaß!“
+      expect(satz.endsWith('Viel Spaß!')).toBe(letzter && !s.verlaesst);
     });
+  });
+
+  test('„Jetzt nur zum Üben.“ steht einmal: am Schritt der Auswahl, nicht an den Kacheln (regeln.md R16)', () => {
+    seite(tagesmenue(kachel('a')), ZURUECK, FILTER);
+    const mitHinweis = schritte().filter((s) => einfuehrungTexte.de[s.text].includes('Jetzt nur zum Üben.')).map((s) => s.text);
+    expect(mitHinweis).toEqual(['tagesmenueWieWarEs']);
   });
 });
 
