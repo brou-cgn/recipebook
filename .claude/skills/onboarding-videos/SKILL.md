@@ -243,7 +243,9 @@ Folge einen 100% identischen FAB Button nach, der aber nichts öffnen“.
 - Nach dem Schritt ist der Nachbau wieder weg. Der Satz sagt deshalb, wann die Stelle erscheint.
 - Nachbauen lässt sich ein Knopf, kein Inhalt: Rezepte, Namen oder Zahlen erfindet eine Einführung nicht.
 - Sieh am Code nach, für wen die Stelle auch später nie erscheint (wer eine Liste allein hat, bekommt „Zum
-  Tagesmenü“ dort nie), und sag es ihm: Der Nachbau zeigt sie auch ihm.
+  Tagesmenü“ dort nie), und stell es ihm im Plan zur Wahl: Der Nachbau zeigt sie auch ihm. Für diesen Knopf wählte
+  er am 02.01.2027 „Satz nennt gemeinsame Liste“: Der Schritt kommt für alle, und der Satz nennt die Bedingung so,
+  dass er auch für den stimmt, der die Stelle nie bekommt.
 - Prüfen: Nachbau und echte Stelle mit denselben Maßen an derselben Stelle (an der laufenden App gemessen, einmal
   ohne und einmal mit den Daten); vor und nach dem Schritt keine Stelle, auch nach „Überspringen“.
 

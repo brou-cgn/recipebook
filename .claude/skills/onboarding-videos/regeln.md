@@ -746,6 +746,9 @@ ihn übermittelt hat; nachprüfen lässt er sich von hier aus nicht.
 - **Wunsch** (01.01.2027, im Auswahl-Dialog zu Ablaufplan 11, als eigene Antwort auf die Frage, wie die Einführung
   des Kochateliers den Knopf „Zum Tagesmenü“ erklären soll, der erst mit einem gemeinsamen Kandidaten dasteht): „Baue
   für die Folge einen 100% identischen FAB Button nach, der aber nichts öffnen“
+  Nach dem Bau (02.01.2027, im Auswahl-Dialog, zur Frage, was in einer Liste gelten soll, die ein Mitglied allein
+  nutzt und in der es den Knopf nie gibt): „Satz nennt gemeinsame Liste“. Nicht gewählt: „Nur in gemeinsamen
+  Listen“, „So lassen“.
 - **Heißt**: Die Einführung des Kochateliers zeigt den runden Knopf „Zum Tagesmenü“ auch dann, wenn die Seite ihn
   noch nicht hat: genau so, wie er später dasteht, an seinem Platz unten rechts. Ein Tipp darauf öffnet nichts, die
   Einführung geht weiter.
@@ -761,8 +764,12 @@ ihn übermittelt hat; nachprüfen lässt er sich von hier aus nicht.
     anderer Knopf (bei „Meine Auswahl“ ist es so), rückt er für diesen Schritt genau wie später im Betrieb.
   - Wer den Knopf schon hat, weil es Kandidaten gibt, sieht im Schritt den echten. Auch dessen Tipp zählt in der
     Einführung nur: Alle sehen denselben Schritt.
-  - Nach dem Schritt ist der Nachbau wieder weg. Der Satz sagt deshalb, wann der Knopf erscheint; sonst suchte ihn
+  - Nach dem Schritt ist der Nachbau wieder weg. Der Satz sagt deshalb, wann es den Knopf gibt; sonst suchte ihn
     ein neues Mitglied nach der Einführung vergeblich.
+  - Der Schritt kommt in jeder Liste, auch in einer, die ein Mitglied allein nutzt. Dort gibt es den Knopf nie
+    (gemeinsame Kandidaten setzen ein zweites Mitglied voraus). Der Satz nennt deshalb die gemeinsame Liste, so
+    stimmt er für alle (seine Antwort vom 02.01.2027). Gelesen für jede nachgebaute Stelle: Ihr Satz nennt die
+    Bedingung so, dass er auch für den stimmt, der die Stelle nie bekommt.
   - Gesagt hat er es zu diesem einen Knopf. Gelesen ist es als Weg für jede Stelle, die ein neues Mitglied beim
     ersten Besuch noch nicht hat und die sich nachbauen lässt, ohne Daten zu erfinden (ein Knopf, kein Inhalt).
     Bis dahin lief jede Einführung nur über Stellen, die wirklich dastehen (R5); Bildschirmfotos gab es nur für

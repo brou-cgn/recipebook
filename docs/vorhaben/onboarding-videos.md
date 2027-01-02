@@ -68,9 +68,10 @@ rechts. Dieser führt zu den eigenen Kandidaten, die für 7 Tage dort angezeigt 
 landen“ (`regeln.md`, R3). Gelesen als der runde Knopf „Zum Tagesmenü“. Zu Ablaufplan 11 dazu hat er am selben Abend
 im Auswahl-Dialog einen eigenen Weg genannt: „Baue für die Folge einen 100% identischen FAB Button nach, der aber
 nichts öffnen“ (`regeln.md`, R14; Abschnitt „Einführung in der App“, „Ablaufplan 11“; Frage 40). Der Schritt ist
-gebaut und geprüft: dort „Gebaut“ und „Anders als im Plan“, dazu „Geprüft am Knopf „Zum Tagesmenü““. Stand: Branch
-`claude/youthful-babbage-2ubqjl`, noch kein Pull Request (Frage 41). Am iPhone abgenommen ist er nicht (Frage 42).
-Offen ist, ob der Schritt auch in einer Liste kommen soll, die ein Mitglied allein nutzt (Frage 43).
+gebaut und geprüft: dort „Gebaut“ und „Anders als im Plan“, dazu „Geprüft am Knopf „Zum Tagesmenü““. Am 02.01.2027
+im Auswahl-Dialog entschieden: Der Schritt kommt weiter in jeder Liste, und sein Satz nennt die gemeinsame Liste
+(„Satz nennt gemeinsame Liste“, Frage 43). In `main` mit PR #4114 vom 02.01.2027, geöffnet auf sein „Ja, öffnen und
+mergen“ vom selben Tag (Frage 41). Am iPhone abgenommen ist er nicht (Frage 42).
 Daneben stehen Technik und Skill für aufgenommene Filme, es gibt zwei, Kochbuch und Kochmodus, beide nicht
 abgenommen; ob sie weiterlaufen, ist offen, Frage 9).
 
@@ -269,7 +270,7 @@ Blende weich ein- und ausblendet oder springen lässt.
 |---|---|---|
 | Kochbuch | Vom Eigentümer genannt (R5): Sortier-Pille („Neue Rezepte“; kam zuletzt kein Rezept dazu, „Nach Bewertung“), eine Kachel nach rechts wischen, das freigelegte Symbol antippen und eine Liste wählen, Such-Knopf, Filter-Pille („Italienische Küche“, sonst die erste freie). Seit dem 01.01.2027 vor dem Such-Knopf, ebenfalls von ihm genannt: der runde Knopf für ein neues Rezept (Ablaufplan 5). Am Ende seit demselben Tag, auch von ihm: neben die Suche tippen (sie schließt sich) und den Such-Knopf halten (der Filter ist gelöst), Ablaufplan 7. Die Wahl der Liste ist seit dem 01.01.2027 eine Übung, in die Liste kommt nichts (Ablaufplan 10) | gebaut am 31.12.2026, zweimal ergänzt am 01.01.2027 (PR #4104, #4106), die Wahl der Liste als Übung am selben Tag; nicht abgenommen |
 | Küche (Startseite) | Vorschlag von Claude: im ersten Karussell, in dem mehr Kacheln stehen, als nebeneinander passen, nach links wischen; dann die untere Leiste, ein Tipp auf einen Bereich führt dorthin und beendet die Einführung. Seit dem 01.01.2027 davor, vom Eigentümer genannt: das Plus an „Meine Kochideen“, der Tipp zählt nur (Ablaufplan 6) | gebaut am 31.12.2026, das Plus am 01.01.2027; nicht abgenommen |
-| Kochatelier | Die drei Wische hat der Eigentümer am 01.01.2027 genannt (Ablaufplan 9): die oberste Karte nach rechts, nach links und nach oben wischen, als Übung, gespeichert wird nichts. Den Knopf „Zum Tagesmenü“ hat er am selben Tag genannt (Ablaufplan 11, R14): ein Schritt an dem Knopf, den die Seite für den Schritt auch ohne Kandidaten zeigt; der Tipp zählt nur. Weiter Vorschlag von Claude: „Meine Auswahl“ öffnen und mit demselben Knopf wieder schließen (nur mit der Funktion „Testmodus Tagesmenü“); den Filter öffnen, das beendet die Einführung. Die frühere Einführung hinter demselben Testmodus (Willkommen, Kategorien, Wisch-Training) ist seit dem 01.01.2027 entfernt (R7) | gebaut am 31.12.2026, die Wische neu am 01.01.2027 (PR #4112), „Zum Tagesmenü“ am 01.01.2027 (Branch, noch kein PR); nicht abgenommen |
+| Kochatelier | Die drei Wische hat der Eigentümer am 01.01.2027 genannt (Ablaufplan 9): die oberste Karte nach rechts, nach links und nach oben wischen, als Übung, gespeichert wird nichts. Den Knopf „Zum Tagesmenü“ hat er am selben Tag genannt (Ablaufplan 11, R14): ein Schritt an dem Knopf, den die Seite für den Schritt auch ohne Kandidaten zeigt; der Tipp zählt nur. Weiter Vorschlag von Claude: „Meine Auswahl“ öffnen und mit demselben Knopf wieder schließen (nur mit der Funktion „Testmodus Tagesmenü“); den Filter öffnen, das beendet die Einführung. Die frühere Einführung hinter demselben Testmodus (Willkommen, Kategorien, Wisch-Training) ist seit dem 01.01.2027 entfernt (R7) | gebaut am 31.12.2026, die Wische neu am 01.01.2027 (PR #4112), „Zum Tagesmenü“ am 01.01.2027 (PR #4114 vom 02.01.2027); nicht abgenommen |
 | Festtafel | Vorschlag von Claude: der Favoriten-Knopf (nur die Favoriten zeigen), derselbe Knopf noch einmal (wieder alle), dann ein Menü antippen; das öffnet es und beendet die Einführung. Seit dem 01.01.2027 vor dem Menü, vom Eigentümer genannt: der runde Knopf für ein neues Menü (Ablaufplan 5). Auf der leeren Festtafel ein einziger Schritt: derselbe Knopf, der Tipp öffnet dort das Formular | gebaut am 31.12.2026, ergänzt am 01.01.2027 (PR #4104), nicht abgenommen |
 | Chefkoch & mehr | Vorschlag von Claude: „Mein Kochbuch“ antippen (die Zeitleiste öffnet sich, der Rahmen reicht dann bis zu ihrem ersten Eintrag), noch einmal antippen (sie schließt sich), dann das eigene Profil antippen; das öffnet die persönlichen Daten und beendet die Einführung. Seit dem 01.01.2027 vor dem Profil, vom Eigentümer genannt: die Kacheln „Meine Küchenstars“ und „Meine Mise en Place“, der Tipp zählt nur; die Kachel „Mein Netzwerk“ als eigene Folge mit einem Schritt, nur mit der Funktion (Ablaufplan 8) | gebaut am 31.12.2026, erweitert am 01.01.2027 nach dem freigegebenen Ablaufplan 8, nicht abgenommen |
 | Menü oben rechts (drei Striche) | Vom Eigentümer genannt (01.01.2027): nur „Kurzbefehl installieren“, mit seinen Bildschirmfotos. Fünf Schritte: der Eintrag, drei Bilder mit markiertem Knopf, der echte Tipp auf den Eintrag; siehe „Ablaufplan 2“ | gebaut am 01.01.2027 nach dem freigegebenen Ablaufplan 2, mit seinen Fotos vom selben Tag (PR #4102); nicht abgenommen |
@@ -928,10 +929,13 @@ landen“ (`regeln.md`, R3). Gelesen am Code (`src/components/Tagesmenu.js`, `sr
     wieder weg, ebenso nach „Überspringen“.
   - Wer schon Kandidaten hat, sieht im Schritt den echten Knopf. Auch er öffnet in der Einführung nichts, danach wie
     immer.
-  - Satz wie im Plan nach seiner Antwort. Englisch: „This button appears once you have candidates and takes you to
-    them. After 7 days they go back into the stack. Tap it and we move on.“ Französisch: „Ce bouton apparaît dès que
-    tu as des recettes candidates : il t’y emmène. Après 7 jours, elles retournent dans la pile. Touche-le, et on
-    continue.“
+  - Satz, seit dem 02.01.2027 (seine Antwort „Satz nennt gemeinsame Liste“, Frage 43): „Gibt es in einer gemeinsamen
+    Liste Kandidaten, führt dieser Knopf zu ihnen. Nach 7 Tagen landen sie wieder im Stapel. Tippe darauf, und es
+    geht weiter.“ Englisch: „Once a shared list has candidates, this button takes you to them. After 7 days they go
+    back into the stack. Tap it and we move on.“ Französisch: „Quand une liste partagée a des recettes candidates, ce
+    bouton t’y emmène. Après 7 jours, elles retournent dans la pile. Touche-le, et on continue.“ Gebaut war am
+    01.01.2027 zuerst der Satz aus dem Plan („Dieser Knopf erscheint, sobald du Kandidaten hast: Er führt zu ihnen.
+    …“).
   - Außerhalb der Einführung ist nichts geändert: Ohne Kandidaten gibt es den Knopf nicht, mit Kandidaten öffnet er
     das Tagesmenü.
   - Wo: `nachbau.js` (neu: welche Stelle eine Einführung gerade zeigt), `SeitenEinfuehrung.js` (Feld `nachbau`: Die
@@ -941,9 +945,11 @@ landen“ (`regeln.md`, R3). Gelesen am Code (`src/components/Tagesmenu.js`, `sr
     damit berührt.
 - **Anders als im Plan, von Claude beim Bauen entschieden** (von ihm nicht bestätigt):
   - Der Schritt kommt in jeder Liste, auch in einer, die das Mitglied allein nutzt. Dort erscheint der echte Knopf
-    nie (gemeinsame Kandidaten gibt es erst mit einem zweiten Mitglied), und „… sobald du Kandidaten hast“ stimmt für
-    diese Liste nicht. So gebaut, weil er den Knopf für die Folge verlangt hat, ohne Einschränkung. Die anderen Wege:
-    den Schritt nur in Listen mit mehreren Mitgliedern zeigen, oder im Satz die gemeinsame Liste nennen (Frage 43).
+    nie (gemeinsame Kandidaten gibt es erst mit einem zweiten Mitglied), und „… sobald du Kandidaten hast“ stimmte für
+    diese Liste nicht. So gebaut, weil er den Knopf für die Folge verlangt hat, ohne Einschränkung. Von ihm am
+    02.01.2027 im Auswahl-Dialog entschieden: „Satz nennt gemeinsame Liste“ (nicht gewählt: „Nur in gemeinsamen
+    Listen“, „So lassen“). Der Schritt bleibt für alle, der Satz nennt seither die gemeinsame Liste (oben, „Gebaut“;
+    Frage 43).
   - Der Nachbau steht nur über dem Stapel. Liegt keiner da (leere Liste, Stapel zu Ende), entfällt der Schritt wie
     die drei Wische davor.
   - Ohne Kandidaten hat der Knopf keinen Handgriff: Er öffnet auch über Tastatur oder Hilfsmittel nichts. Für
@@ -1277,6 +1283,14 @@ Tests), Lint, knip und der Build mit dem Startbudget (350,6 kB von 352 kB) sind 
 Safari. Nicht geprüft: die Rollen Lesen und Kommentieren; eine Liste, deren Stapel zu Ende ist (der Schritt entfällt
 dort, belegt ist es nur im Test der Seite für die leere Liste); der Knopf mit dem Symbol des echten Projekts (in den
 Testdaten trägt er die Vorgabe, Messer und Gabel).
+
+**Nach dem geänderten Satz** (02.01.2027, „Gibt es in einer gemeinsamen Liste Kandidaten, führt dieser Knopf zu
+ihnen. …“): dieselbe Probe noch einmal ganz, 312 Prüfungen, 309 bestanden; die drei übrigen sind wieder der
+Pixelvergleich, mit denselben Zahlen. Der Satz hat 151 Zeichen (Englisch 130, Französisch 146). Bei 320 px steht er
+in allen drei Sprachen in fünf Zeilen, Karte und Rahmen ganz im Bild, die Karte verdeckt den Knopf nicht. Der
+Bildschirm `atelier-einfuehrung-tagesmenue` ist hell und dunkel neu aufgenommen und angesehen. Die Tests der
+Einführungen, der Seite und der Sätze (34 Suites, 850 Tests) und Lint sind grün; den vollen Lauf mit Build und
+Startbudget hat die CI von PR #4114 gemacht.
 
 **Korrektur nach dem ersten Durchgang am iPhone** (01.01.2027, Rezeptansicht; PR #4107). Seine vier Wünsche stehen im Wortlaut
 in `regeln.md` (R13 neu, R12 geändert). Sie ändern keinen Schritt und keinen Satz, nur wo und wie ein Schritt
@@ -1909,17 +1923,17 @@ kämen dann aus dem Fahrplan.
     Auswahl-Dialog: statt „Eigene kurze Folge“ oder „In der bestehenden Folge“ als eigene Antwort „Baue für die
     Folge einen 100% identischen FAB Button nach, der aber nichts öffnen“; zur Zahl „„Nach 7 Tagen“ fest“. Gebaut
     am selben Abend.
-41. **Pull Request für den Knopf „Zum Tagesmenü“ (Ablaufplan 11)?** Gestellt nach dem Bau als Auswahlfrage. Stand:
-    Branch `claude/youthful-babbage-2ubqjl`, noch kein Pull Request.
+41. **Pull Request für den Knopf „Zum Tagesmenü“ (Ablaufplan 11)?** Beantwortet am 02.01.2027 im Auswahl-Dialog:
+    „Ja, öffnen und mergen“. PR #4114 vom 02.01.2027.
 42. **Knopf „Zum Tagesmenü“ abnehmen** (Ablaufplan 11, gebaut am 01.01.2027): nach „Intro erneut anzeigen“ das
     Atelier öffnen und die drei Wische gehen. Im vierten Schritt steht unten rechts der Knopf, der Tipp führt zum
     nächsten Schritt, das Tagesmenü öffnet sich nicht. In einer Liste mit Kandidaten sieht er dabei den echten Knopf;
     den Nachbau nur in einer Liste ohne Kandidaten (danach ist der Knopf dort wieder weg). Erst nach Merge und Deploy
     am Handy zu sehen. Was beim Bauen dazukam, steht dort („Anders als im Plan“).
-43. **Der Schritt in einer Liste, die ein Mitglied allein nutzt?** Dort erscheint „Zum Tagesmenü“ nie, der Satz
-    verspricht ihn aber („… sobald du Kandidaten hast“). Gebaut ist: Der Schritt kommt in jeder Liste. Die Wege: so
-    lassen; den Schritt nur in Listen mit mehreren Mitgliedern zeigen; im Satz die gemeinsame Liste nennen. Gestellt
-    nach dem Bau als Auswahlfrage.
+43. **Der Schritt in einer Liste, die ein Mitglied allein nutzt?** Dort erscheint „Zum Tagesmenü“ nie, der erste Satz
+    versprach ihn aber („… sobald du Kandidaten hast“). Beantwortet am 02.01.2027 im Auswahl-Dialog: „Satz nennt
+    gemeinsame Liste“ (nicht gewählt: „Nur in gemeinsamen Listen“, „So lassen“). Der Schritt kommt weiter in jeder
+    Liste; der Satz beginnt seither mit „Gibt es in einer gemeinsamen Liste Kandidaten, führt dieser Knopf zu ihnen.“
 
 ## Nebenbefunde
 

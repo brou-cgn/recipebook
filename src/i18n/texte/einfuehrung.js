@@ -50,8 +50,9 @@ export default {
     atelierArchivieren: 'Wische sie nach links: So archivierst du ein Rezept, das dich gerade nicht reizt. Gelöscht wird dabei nichts.',
     atelierKochen: 'Wische sie nach oben: Das willst du kochen. Das Rezept wird ein Kandidat für dein Tagesmenü.',
     // Den Knopf zeigt die Seite nur für diesen Schritt, er öffnet nichts (regeln.md R14). Die 7 Tage sind die Gültigkeit eines Kandidaten
-    // im echten Projekt (Einstellungen › Kochatelier); der Eigentümer wollte die Zahl fest im Satz (01.01.2027)
-    atelierTagesmenue: 'Dieser Knopf erscheint, sobald du Kandidaten hast: Er führt zu ihnen. Nach 7 Tagen landen sie wieder im Stapel. Tippe darauf, und es geht weiter.',
+    // im echten Projekt (Einstellungen › Kochatelier); der Eigentümer wollte die Zahl fest im Satz (01.01.2027). „Gemeinsame Liste“,
+    // weil es den Knopf in einer Liste, die ein Mitglied allein nutzt, nie gibt: Der Schritt kommt auch dort (02.01.2027)
+    atelierTagesmenue: 'Gibt es in einer gemeinsamen Liste Kandidaten, führt dieser Knopf zu ihnen. Nach 7 Tagen landen sie wieder im Stapel. Tippe darauf, und es geht weiter.',
     atelierAuswahl: 'Tippe auf „{name}“: Dort findest du später, was du geparkt, archiviert oder zum Kochen gewählt hast.',
     atelierZurueck: 'Tippe noch einmal auf „{name}“, und die Auswahl schließt sich wieder.',
     atelierFilter: 'Tippe auf den Filter: Dort wechselst du die Liste und wählst Speisekategorien.',
@@ -121,7 +122,7 @@ export default {
     atelierParken: 'Just practice, nothing is saved. Swipe the card right: that keeps a recipe for later, and it comes back into the stack.',
     atelierArchivieren: 'Swipe it left: that archives a recipe you are not in the mood for. Nothing is deleted.',
     atelierKochen: 'Swipe it up: you want to cook this. The recipe becomes a candidate for your daily menu.',
-    atelierTagesmenue: 'This button appears once you have candidates and takes you to them. After 7 days they go back into the stack. Tap it and we move on.',
+    atelierTagesmenue: 'Once a shared list has candidates, this button takes you to them. After 7 days they go back into the stack. Tap it and we move on.',
     atelierAuswahl: 'Tap “{name}”: later you will find there what you kept for later, archived or chose to cook.',
     atelierZurueck: 'Tap “{name}” again to close your selection.',
     atelierFilter: 'Tap the filter: there you switch lists and pick dish categories.',
@@ -184,7 +185,7 @@ export default {
     atelierParken: `Pour t’exercer, rien n’est enregistré. Balaie la carte vers la droite${NBSP}: tu gardes la recette pour plus tard, elle reviendra dans la pile.`,
     atelierArchivieren: `Balaie-la vers la gauche${NBSP}: tu archives une recette qui ne te tente pas en ce moment. Rien n’est supprimé.`,
     atelierKochen: `Balaie-la vers le haut${NBSP}: tu veux la cuisiner. La recette devient candidate pour ton menu du jour.`,
-    atelierTagesmenue: `Ce bouton apparaît dès que tu as des recettes candidates${NBSP}: il t’y emmène. Après 7${NBSP}jours, elles retournent dans la pile. Touche-le, et on continue.`,
+    atelierTagesmenue: `Quand une liste partagée a des recettes candidates, ce bouton t’y emmène. Après 7${NBSP}jours, elles retournent dans la pile. Touche-le, et on continue.`,
     atelierAuswahl: `Touche «${NBSP}{name}${NBSP}»${NBSP}: tu y retrouveras plus tard ce que tu as gardé, archivé ou choisi de cuisiner.`,
     atelierZurueck: `Touche encore «${NBSP}{name}${NBSP}» pour refermer ta sélection.`,
     atelierFilter: `Touche le filtre${NBSP}: tu y changes de liste et choisis des catégories de plats.`,

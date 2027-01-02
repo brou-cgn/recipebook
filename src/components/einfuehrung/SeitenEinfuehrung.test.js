@@ -1530,7 +1530,7 @@ describe('eine nachgebaute Stelle: Die Seite zeigt sie nur, solange ihr Schritt 
     vor(1000);
     expect(karte()).toHaveTextContent('Schritt 2 von 2');
     expect(nachbau()).toBeInTheDocument();
-    expect(karte()).toHaveTextContent('Dieser Knopf erscheint, sobald du Kandidaten hast');
+    expect(karte()).toHaveTextContent('Gibt es in einer gemeinsamen Liste Kandidaten, führt dieser Knopf zu ihnen');
   });
 
   test('der Tipp zählt, öffnet aber nichts; mit dem nächsten Schritt ist die Stelle wieder weg', () => {
