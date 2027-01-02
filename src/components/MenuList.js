@@ -47,6 +47,8 @@ function MenuList({ menus, recipes, onSelectMenu, onAddMenu, currentUser, allUse
   const { sprache } = useSprache();
   const [showFavoritesOnly, setShowFavoritesOnly] = useState(false);
   const [favoriteIds, setFavoriteIds] = useState([]);
+  // Erst mit den geladenen Favoriten steht fest, ob der Filter etwas zeigt: Das liest die Einführung am Knopf ab (`data-favoriten`)
+  const [favoritenGeladen, setFavoritenGeladen] = useState(false);
   const [addPressed, setAddPressed] = useState(false);
   const [favPressed, setFavPressed] = useState(false);
   const { icons: buttonIcons, isDarkMode } = useButtonIcons();
@@ -76,6 +78,7 @@ function MenuList({ menus, recipes, onSelectMenu, onAddMenu, currentUser, allUse
       } else {
         setFavoriteIds([]);
       }
+      setFavoritenGeladen(true);
     };
     loadFavorites();
   }, [currentUser?.id]);
@@ -221,6 +224,7 @@ function MenuList({ menus, recipes, onSelectMenu, onAddMenu, currentUser, allUse
         className={`menu-favorites-filter-button ${showFavoritesOnly ? 'active' : ''} ${favPressed ? 'pressed' : ''}`}
         data-einfuehrung="festtafel-favoriten"
         data-gewaehlt={showFavoritesOnly ? 'ja' : 'nein'}
+        data-favoriten={favoritenGeladen ? (menus.some((menu) => favoriteIds.includes(menu.id)) ? 'ja' : 'keine') : undefined}
         onClick={() => setShowFavoritesOnly(!showFavoritesOnly)}
         onTouchStart={() => setFavPressed(true)}
         onTouchEnd={() => setFavPressed(false)}

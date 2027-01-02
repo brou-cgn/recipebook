@@ -149,6 +149,13 @@
   padding: 1rem 1.5rem;
 }
 
+/* Nur in der Einführung (regeln.md R15): Solange sie das Fenster der Einkaufsliste zeigt, steht die einmalige Abfrage nicht darin.
+   Beantworten ließe sie sich dort nicht, und am kleinen Handy verdrängte sie die Liste, um die es im Schritt geht. Gespeichert wird
+   dabei nichts: Beim ersten eigenen Öffnen stellt die App sie wie immer. */
+[data-einfuehrung-platz] .vorrat-auswahl {
+  display: none;
+}
+
 .vorrat-auswahl-titel {
   margin: 0;
   font-size: 1.05rem;

@@ -361,3 +361,40 @@ describe('MenuList - Kachelbild hell und dunkel', () => {
     });
   });
 });
+
+// Die Einführung der Festtafel liest am Favoriten-Knopf ab, ob der Filter etwas zeigt (einfuehrung/festtafel.js, regeln.md R15)
+describe('MenuList - Stand der Favoriten am Filter-Knopf', () => {
+  const zeige = (menus) => render(
+    <MenuList
+      menus={menus}
+      recipes={[]}
+      onSelectMenu={() => {}}
+      onAddMenu={() => {}}
+      onToggleMenuFavorite={() => {}}
+      currentUser={currentUser}
+      allUsers={[]}
+    />
+  );
+  const knopf = () => document.querySelector('[data-einfuehrung="festtafel-favoriten"]');
+
+  test('solange die Favoriten laden, steht nichts am Knopf', async () => {
+    let fertig;
+    menuFavorites.getUserMenuFavorites.mockReturnValue(new Promise((ok) => { fertig = ok; }));
+    zeige([makeMenu('1', 'Sonntagsessen', '2024-06-15')]);
+
+    expect(knopf()).not.toHaveAttribute('data-favoriten');
+
+    await act(async () => { fertig(['1']); });
+    expect(knopf()).toHaveAttribute('data-favoriten', 'ja');
+  });
+
+  test('ohne Favoriten unter den Menüs der Seite: „keine“', async () => {
+    // Ein Favorit, den die Seite nicht zeigt (ein gelöschtes Menü), füllt den Filter nicht
+    menuFavorites.getUserMenuFavorites.mockResolvedValue(['gibt-es-nicht']);
+    zeige([makeMenu('1', 'Sonntagsessen', '2024-06-15')]);
+
+    await screen.findByRole('heading', { level: 3 });
+    await act(async () => {});
+    expect(knopf()).toHaveAttribute('data-favoriten', 'keine');
+  });
+});

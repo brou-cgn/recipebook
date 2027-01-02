@@ -1,12 +1,13 @@
-import { schritteFuer } from './seiten';
+import { istBereit, schritteFuer } from './seiten';
 
 const MIT_MENUE = { currentUser: { role: 'edit' }, listen: [], menues: [{ id: 'm1' }] };
 const OHNE_MENUE = { ...MIT_MENUE, menues: [] };
 const schritt = (text, kontext = MIT_MENUE) => schritteFuer('festtafel', kontext).find((s) => s.text === text);
 const seite = (html) => { document.body.innerHTML = html; };
 
-const favoriten = (gewaehlt = 'nein', versteckt = '') => (
-  `<button data-einfuehrung="festtafel-favoriten" data-gewaehlt="${gewaehlt}" ${versteckt}></button>`
+// `stand`: ob eines der Menüs ein Favorit ist ('ja', 'keine'); ohne Angabe lädt die Seite ihre Favoriten noch
+const favoriten = (gewaehlt = 'nein', versteckt = '', stand = 'ja') => (
+  `<button data-einfuehrung="festtafel-favoriten" data-gewaehlt="${gewaehlt}" ${stand ? `data-favoriten="${stand}"` : ''} ${versteckt}></button>`
 );
 const KACHELN = '<div data-einfuehrung="festtafel-menue">Sonntagsessen</div><div data-einfuehrung="festtafel-menue">Wildabend</div>';
 const NEU = '<button data-einfuehrung="festtafel-neu"></button>';
@@ -28,15 +29,36 @@ describe('welche Schritte es für jemanden gibt', () => {
   const texte = (kontext) => schritteFuer('festtafel', kontext).map((s) => s.text);
 
   test('mit Menüs: nur die Favoriten, wieder alle, der Knopf für ein neues, ein Menü öffnen', () => {
+    seite(favoriten());
     expect(texte(MIT_MENUE)).toEqual(['festtafelFavoriten', 'festtafelAlle', 'festtafelNeuesMenue', 'festtafelMenue']);
   });
 
+  test('ohne Favoriten erklärt der zweite Schritt die leere Seite, sonst bleibt alles gleich', () => {
+    seite(favoriten('nein', '', 'keine'));
+    expect(texte(MIT_MENUE)).toEqual(['festtafelFavoriten', 'festtafelAlleOhne', 'festtafelNeuesMenue', 'festtafelMenue']);
+  });
+
   test.each(['read', 'comment'])('wer kein Menü anlegen darf (%s), hat den Knopf nicht und bekommt den Schritt nicht', (role) => {
+    seite(favoriten());
     expect(texte({ ...MIT_MENUE, currentUser: { role } })).toEqual(['festtafelFavoriten', 'festtafelAlle', 'festtafelMenue']);
   });
 
   test('auf der leeren Festtafel bleibt ein Schritt: das erste Menü anlegen', () => {
+    seite(favoriten('nein', '', 'keine'));
     expect(texte(OHNE_MENUE)).toEqual(['festtafelNeu']);
+  });
+
+  test('die Einführung wartet, bis die Seite ihre Favoriten geladen hat', () => {
+    seite(favoriten('nein', '', ''));
+    expect(istBereit('festtafel')).toBe(false);
+
+    seite(favoriten('nein', '', 'keine'));
+    expect(istBereit('festtafel')).toBe(true);
+  });
+
+  test('es zählt der Stand des Knopfs, der auf der Seite steht', () => {
+    seite(favoriten('nein', 'data-versteckt', 'ja') + favoriten('nein', '', 'keine'));
+    expect(texte(MIT_MENUE)).toContain('festtafelAlleOhne');
   });
 });
 
@@ -68,6 +90,17 @@ describe('nur die Favoriten und wieder alle', () => {
   test('es zählt der Knopf, der auf der Seite steht', () => {
     seite(favoriten('ja', 'data-versteckt') + favoriten('nein'));
     expect(schritt('festtafelFavoriten').ziel()).toBe(knopf());
+  });
+
+  test('ohne Favoriten ist es derselbe Handgriff am selben Knopf, nur der Satz ist ein anderer', () => {
+    seite(favoriten('ja', '', 'keine'));
+    const s = schritt('festtafelAlleOhne');
+    const ziel = s.ziel();
+    expect(ziel).toBe(knopf());
+    expect(s.erledigt(ziel)).toBe(false);
+
+    ziel.dataset.gewaehlt = 'nein';
+    expect(s.erledigt(ziel)).toBe(true);
   });
 });
 
