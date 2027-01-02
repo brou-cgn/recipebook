@@ -2005,12 +2005,14 @@ kämen dann aus dem Fahrplan.
     zwei Prüfpunkte, an der App angesehen“.
 45. **Festtafel: die leere Seite im Favoriten-Schritt?** Ein neues Mitglied hat keinen Favoriten und steht nach dem
     ersten Tipp vor einer leeren Seite. Gestellt am 02.01.2027 als Auswahlfrage: ein eigener Satz in Schritt 2 für
-    Mitglieder ohne Favoriten (empfohlen; Vorschlag: „Noch hast du keinen Favoriten: Dazu machst du ein Menü in seiner
-    Ansicht. Tippe noch einmal, und alle Menüs sind wieder da.“), der Tipp zählt nur (ein Schritt statt zwei), oder
-    so lassen. Offen.
+    Mitglieder ohne Favoriten (empfohlen; Vorschlag: „Noch hast du keinen Favoriten. Du vergibst ihn im geöffneten
+    Menü. Tippe noch einmal, und alle Menüs sind wieder da.“), der Tipp zählt nur (ein Schritt statt zwei, Vorschlag:
+    „Hier zeigst du nur deine Favoriten. Tippe darauf, und es geht weiter.“), oder so lassen. Offen.
 46. **Rezeptansicht: die Abfrage „Was hast du immer da?“ im Schritt der Einkaufsliste?** Ein neues Mitglied sieht sie
     im Fenster, kann sie dort nicht beantworten, und am kleinen Handy verdeckt sie die Liste. Gestellt am 02.01.2027
-    als Auswahlfrage: im Schritt nicht zeigen (empfohlen), der Satz nennt sie, oder so lassen. Offen.
+    als Auswahlfrage: im Schritt nicht zeigen (empfohlen), der Satz nennt sie (Vorschlag: „Beim ersten Mal fragt die
+    Einkaufsliste, was du immer da hast. Das beantwortest du später. Tippe auf das Kreuz, und das Fenster schließt
+    sich wieder.“), oder so lassen. Offen.
 47. **Favoriten-Knopf der Festtafel ohne Symbol im gewählten Zustand** (an der App, nicht an der Einführung; „Die
     zwei Prüfpunkte“): als Befund in den Tech-Check? Gestellt am 02.01.2027 als Auswahlfrage. Offen.
 
