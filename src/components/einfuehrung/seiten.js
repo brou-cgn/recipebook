@@ -9,11 +9,13 @@ import kueche from './kueche';
 import menue from './menue';
 import menueansicht from './menueansicht';
 import rezeptansicht from './rezeptansicht';
+import tagesmenue from './tagesmenue';
 
 /**
- * Die Seiten mit einer Einführung, in der Reihenfolge der unteren Leiste, danach das Menü oben rechts, das geöffnete Rezept mit seinem
- * Kochmodus, das geöffnete Menü und die Einkaufsliste, ein Fenster über beiden; je Seite `bereich` (ihr Name
- * in i18n/texte/bereiche.js) und `schritte` (Aufbau: SeitenEinfuehrung.js). Das ist die Folge der Seite selbst, sie heißt wie die Seite.
+ * Die Seiten mit einer Einführung, in der Reihenfolge der unteren Leiste (nach dem Kochatelier sein Tagesmenü), danach das Menü oben
+ * rechts, das geöffnete Rezept mit seinem Kochmodus, das geöffnete Menü und die Einkaufsliste, ein Fenster über beiden; je Seite
+ * `bereich` (ihr Name in i18n/texte/bereiche.js) und `schritte` (Aufbau: SeitenEinfuehrung.js). Das ist die Folge der Seite selbst, sie
+ * heißt wie die Seite.
  *
  * Kam später eine Funktion dazu, hat die Seite außerdem `folgen`: je weiterer Folge ihr Name und ihre Schritte
  * (`{ 'kochbuch-vorrat': [...] }`, regeln.md R8). Dieselben Namen stehen in folgen.js, dort entscheidet sich die Reihenfolge. Der Name
@@ -26,7 +28,7 @@ import rezeptansicht from './rezeptansicht';
  * Eine neue Seite braucht hier ihren Eintrag, ihre Sätze in i18n/texte/einfuehrung.js und in app/Hauptapp.js die Angabe, wann sie offen
  * dasteht. Die Felder in Einstellungen › Allgemein entstehen daraus von selbst, auch die einer weiteren Folge.
  */
-const SEITEN = { kueche, kochbuch, festtafel, atelier, chefkoch, menue, rezeptansicht, kochmodus, menueansicht, einkaufsliste };
+const SEITEN = { kueche, kochbuch, festtafel, atelier, tagesmenue, chefkoch, menue, rezeptansicht, kochmodus, menueansicht, einkaufsliste };
 
 export default SEITEN;
 

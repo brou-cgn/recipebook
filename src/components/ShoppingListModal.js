@@ -15,7 +15,7 @@ import VorratAuswahl from './VorratAuswahl';
 import useVorrat from '../hooks/useVorrat';
 import useGemerkteListe from '../hooks/useGemerkteListe';
 import useUndoableDelete from '../hooks/useUndoableDelete';
-import { useMeldeEinkaufsliste } from './einfuehrung/einkaufslisteOffen';
+import { useMeldeEinkaufsliste } from './einfuehrung/gemeldet';
 import { useUebungslauf } from './einfuehrung/uebungslauf';
 import { ordneNachVorrat } from '../utils/vorrat';
 import { portionenZumMerken } from '../utils/einkaufPortionen';

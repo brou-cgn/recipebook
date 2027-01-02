@@ -3,8 +3,8 @@
  *
  * 22.11.2026, Eigentümer: Bereichsnamen werden übersetzt (docs/vorhaben/mehrsprachigkeit.md,
  * „Entschieden“). Wer einen Namen ändern will, ändert ihn nur hier. `atelier` ist die kurze
- * Form für die untere Navigation, `kochatelier` die lange für das Menü. `menue` ist das Menü
- * selbst, `rezeptansicht` das geöffnete Rezept, `kochmodus` sein Kochmodus, `menueansicht` das geöffnete Menü und
+ * Form für die untere Navigation, `kochatelier` die lange für das Menü. `tagesmenue` ist das Tagesmenü im Kochatelier, `menue` das
+ * Menü selbst, `rezeptansicht` das geöffnete Rezept, `kochmodus` sein Kochmodus, `menueansicht` das geöffnete Menü und
  * `einkaufsliste` das Fenster der Einkaufsliste, wie die Einstellungen sie bei den Sätzen ihrer Einführung nennen.
  */
 export default {
@@ -15,6 +15,7 @@ export default {
     events: 'Events',
     kochatelier: 'Kochatelier',
     atelier: 'Atelier',
+    tagesmenue: 'Tagesmenü im Kochatelier',
     chefkoch: 'Chefkoch',
     chefkochUndMehr: 'Chefkoch & mehr',
     kochschule: 'Kochschule',
@@ -31,6 +32,7 @@ export default {
     events: 'Events',
     kochatelier: 'Cooking studio',
     atelier: 'Studio',
+    tagesmenue: 'Daily menu in the cooking studio',
     chefkoch: 'Chef',
     chefkochUndMehr: 'Chef & more',
     kochschule: 'Cooking school',
@@ -47,6 +49,7 @@ export default {
     events: 'Événements',
     kochatelier: 'Atelier cuisine',
     atelier: 'Atelier',
+    tagesmenue: 'Menu du jour de l’atelier cuisine',
     chefkoch: 'Chef',
     chefkochUndMehr: 'Chef & plus',
     kochschule: 'École de cuisine',

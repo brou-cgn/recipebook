@@ -8,7 +8,7 @@ import KnopfSymbol from '../icons/KnopfSymbol';
  * @param {string} props.icon - aus „Bilder & Icons“
  * @param {string} props.text - Beschriftung für Hilfsmittel und Maus
  * @param {function(): void} [props.onClick] - fehlt nur, wo eine Einführung den Knopf zeigt, bevor die Seite ihn hat (einfuehrung/nachbau.js)
- * @param {string} [props.stelle] - Name, unter dem die Einführung der Seite den Knopf findet (einfuehrung/atelier.js)
+ * @param {string} [props.stelle] - Name, unter dem eine Einführung den Knopf findet (einfuehrung/atelier.js, einfuehrung/tagesmenue.js)
  */
 export default function AtelierKnopf({ className, icon, text, onClick, stelle }) {
   return (

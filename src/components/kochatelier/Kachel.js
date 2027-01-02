@@ -1,5 +1,6 @@
 import React from 'react';
 import FuerDichAttributionText from '../FuerDichAttributionText';
+import { istUebung, meldeUebung } from '../einfuehrung/uebung';
 import KnopfSymbol from '../icons/KnopfSymbol';
 import { useRezeptTitel, useTexte } from '../../contexts/SpracheContext';
 import tagesmenuTexte from '../../i18n/texte/tagesmenu';
@@ -11,7 +12,12 @@ const klappeAuf = (e) => {
   try { e.target.showPicker(); } catch { /* siehe oben */ }
 };
 
-/** Die Auswahl liegt unsichtbar über dem Symbol: So öffnet sich das Menü des Systems */
+/**
+ * Die Auswahl liegt unsichtbar über dem Symbol: So öffnet sich das Menü des Systems.
+ *
+ * In der Einführung des Tagesmenüs ist die Antwort eine Übung (einfuehrung/tagesmenue.js, einfuehrung/uebung.js): Die Auswahl geht
+ * auf wie immer, gespeichert wird nichts, die Kachel bleibt stehen.
+ */
 function Menue({ punkte, icon, onWahl }) {
   const t = useTexte(tagesmenuTexte);
   return (
@@ -24,7 +30,10 @@ function Menue({ punkte, icon, onWahl }) {
         aria-label={t('kachelMenueOeffnen')}
         value=""
         onClick={klappeAuf}
-        onChange={(e) => onWahl(punkte.find(({ id }) => id === e.target.value))}
+        onChange={(e) => {
+          if (istUebung(e.target)) meldeUebung(e.target, e.target.value);
+          else onWahl(punkte.find(({ id }) => id === e.target.value));
+        }}
       >
         <option value="" disabled>{t('menuePrompt')}</option>
         {punkte.map(({ id, text }) => <option key={id} value={id}>{t(text)}</option>)}
