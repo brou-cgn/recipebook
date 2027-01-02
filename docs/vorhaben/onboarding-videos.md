@@ -1904,9 +1904,11 @@ Auswahl der Stellen (Frage 80). Gebaut ist nichts.
   Üben.“ Das Mitglied swipt, der rote Knopf zum Löschen kommt zum Vorschein, und der Schritt ist erledigt; danach
   liegt die Zeile wieder zu. Der Satz nennt den Papierkorb nicht: Sein Symbol lässt sich in „Bilder & Icons“
   einrichten.
-- **Schritt 4 · „#“ in einer Zutat.** In derselben Zeile steht jetzt „250 ml #Tomatensoße“. Im Rahmen: die Zeile.
-  Satz: „Ein # in der Zeile öffnet die Rezeptsuche. Damit verlinkst du ein anderes Rezept als Zutat, zum Beispiel
-  eine Soße.“ Der Tipp zählt nur, die Suche öffnet sich nicht (Fassung 1 unter „Zur Entscheidung“).
+- **Schritt 4 · „#“ in einer Zutat.** In derselben Zeile steht jetzt „250 ml #“. Im Rahmen: die Zeile. Satz: „Ein # in
+  der Zeile öffnet die Rezeptsuche. Damit verlinkst du ein anderes Rezept als Zutat, zum Beispiel eine Soße.“ Der
+  Tipp zählt nur, die Suche öffnet sich nicht (Fassung 1 unter „Zur Entscheidung“). Mehr als das „#“ zeigt das
+  Beispiel nicht, weil es mehr in der App nicht gibt: Mit dem „#“ geht die Suche auf, was man danach tippt, steht im
+  Suchfeld, und nach der Wahl steht der Name des Rezepts ohne „#“ da (an der laufenden App ausprobiert).
 - **Schritt 5 · „Speichern“.** Im Rahmen: der runde Knopf unten rechts. Satz: „Dieser Knopf speichert dein Rezept, der
   linke bricht ab. Viel Spaß!“ Der Tipp zählt nur, gespeichert wird nichts.
 - **Ende:** Das Formular ist leer wie zu Beginn und steht wieder oben, damit es mit dem Titel losgeht: Die Zutaten
