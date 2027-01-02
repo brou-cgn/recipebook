@@ -87,8 +87,7 @@ auf sein „Ja, öffnen und mergen“ vom selben Tag (Frage 57); am iPhone nicht
 Beim Prüfen fiel ein Fehler der Kochsitzung auf, der mit der Einführung nichts zu tun hat: Er steht auf seinen Wunsch
 als Befund P89 im Tech-Check-Dashboard (Frage 59, „Nebenbefunde“), behoben ist er nicht.
 Als Nächstes hat er die Einkaufsliste gewählt (Frage 60) und am 02.01.2027 ihre Stellen (Frage 61): abhaken, „Habe
-ich immer da“, „Bring!“. Ablaufplan 14 dazu liegt ihm seit dem 02.01.2027 zur Freigabe vor (Frage 62), gebaut ist
-davon nichts.
+ich immer da“, „Bring!“. Ablaufplan 14 dazu hat er am 02.01.2027 freigegeben (Frage 62); er ist im Bau.
 Daneben stehen Technik und Skill für aufgenommene Filme, es gibt zwei, Kochbuch und Kochmodus, beide nicht
 abgenommen; ob sie weiterlaufen, ist offen, Frage 9).
 
@@ -1386,8 +1385,9 @@ als nächste Einführung (Frage 60). Ein Ablaufplan entsteht erst aus seiner Aus
 - **Gewählt** (seine Antworten im Auswahl-Dialog am 02.01.2027): die drei empfohlenen Stellen, „Keine weiteren“,
   zu „Bring!“: „Tipp zählt nur, ein Satz“.
 
-**Ablaufplan 14: Einführung der Einkaufsliste (zur Freigabe vorgelegt am 02.01.2027, Frage 62).** Aus seiner Auswahl
-der Stellen. Gebaut ist nichts.
+**Ablaufplan 14: Einführung der Einkaufsliste (vorgelegt und freigegeben am 02.01.2027, Frage 62).** Aus seiner
+Auswahl der Stellen. Freigegeben mit „Ja, so bauen“; zu den zwei Punkten zur Entscheidung: „Übung, nichts
+gespeichert“ und „Nur mit allen drei Stellen“.
 
 - **Beginn:** Das Mitglied öffnet eine Einkaufsliste selbst, also nicht im Schritt einer anderen Einführung
   (Rezeptansicht, Menüansicht), und an der Liste stehen alle drei Stellen: mindestens eine Zeile, der Abschnitt
@@ -2587,7 +2587,8 @@ kämen dann aus dem Fahrplan.
 62. **Ablaufplan 14 (Einführung der Einkaufsliste) freigeben?** Vorgelegt am 02.01.2027 als Auswahlfrage
     („Einführung in der App“, „Ablaufplan 14“), dazu zwei Punkte zur Entscheidung: ob der Haken in Schritt 1 eine
     Übung ist oder echt, und ob die Einführung nur an einer Liste mit allen drei Stellen beginnt oder an jeder.
-    Offen.
+    Beantwortet am selben Tag: „Ja, so bauen“ (nicht gewählt: „Erst ändern“); „Übung, nichts gespeichert“ (nicht
+    gewählt: „Echt, der Haken bleibt“); „Nur mit allen drei Stellen“ (nicht gewählt: „An jeder Liste“).
 
 ## Nebenbefunde
 

@@ -175,6 +175,10 @@ ihn übermittelt hat; nachprüfen lässt er sich von hier aus nicht.
   immer da““, „Knopf „Bring!““; zu den weiteren „Keine weiteren“ (nicht gewählt: „Abfrage „Was hast du immer
   da?““, „Stift „Zutat bearbeiten““, „„Zurücksetzen““); wie die Einführung mit „Bring!“ umgeht, dessen echter Tipp
   die App verlässt: „Tipp zählt nur, ein Satz“ (nicht gewählt: „Mit deinen Fotos von Bring!“).
+  Zu Ablaufplan 14 (Einführung der Einkaufsliste) am selben Tag im Auswahl-Dialog: zur Freigabe „Ja, so bauen“
+  (nicht gewählt: „Erst ändern“); ob der Haken in Schritt 1 gespeichert wird: „Übung, nichts gespeichert“ (nicht
+  gewählt: „Echt, der Haken bleibt“); wo die Einführung beginnt: „Nur mit allen drei Stellen“ (nicht gewählt: „An
+  jeder Liste“).
 - **Heißt**: Ein Video erklärt genau eine Seite der App und nur das, was dort zu sehen und zu tun ist. Es führt
   nicht über mehrere Seiten (kein Weg „vom Rezept in den Kochmodus“), und es ist kurz. Für das Kochbuch hat er die
   vier Punkte selbst genannt; sie sind der Inhalt von `kochbuch`. Nennt er für eine Seite nur einen Punkt (im Menü
