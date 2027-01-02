@@ -139,6 +139,10 @@ ihn übermittelt hat; nachprüfen lässt er sich von hier aus nicht.
   zur Wahl standen eine eigene Folge, sobald er dasteht, und zwei Schritte in der bestehenden), am selben Abend im
   Auswahl-Dialog als eigene Antwort: „Baue für die Folge einen 100% identischen FAB Button nach, der aber nichts
   öffnen“ (daraus wurde R14). Zur Zahl im Satz: „„Nach 7 Tagen“ fest“.
+  Am 02.01.2027, gefragt, womit es nach den zwei Prüfpunkten weitergeht: „Kochmodus“. Zu den Stellen des Kochmodus am
+  selben Tag im Auswahl-Dialog (Mehrfachauswahl): „Schrittkarte wischen“, „Timer „20 Min.““, „Lasche „Kochmodus““ und
+  als eigene Antwort dazu: „Multikochmodus“. Zu den weiteren Stellen (die Balken oben, „Heute gekocht“, die Zutaten
+  unten): „Keine weiteren“.
 - **Heißt**: Ein Video erklärt genau eine Seite der App und nur das, was dort zu sehen und zu tun ist. Es führt
   nicht über mehrere Seiten (kein Weg „vom Rezept in den Kochmodus“), und es ist kurz. Für das Kochbuch hat er die
   vier Punkte selbst genannt; sie sind der Inhalt von `kochbuch`. Nennt er für eine Seite nur einen Punkt (im Menü
@@ -206,6 +210,12 @@ ihn übermittelt hat; nachprüfen lässt er sich von hier aus nicht.
     Seine „7 Tage“ sind die Gültigkeit eines Kandidaten aus den Einstellungen (Kochatelier, „Status-Gültigkeitsdauer“);
     der Code hat dafür keine Vorgabe, die Zahl steht nur in den Einstellungen des echten Projekts. Sein Foto trägt
     seinen Vornamen und kommt nicht ins Repo.
+  - „Multikochmodus“ (02.01.2027): gelesen als das parallele Kochen, also mehrere Rezepte zugleich im Kochmodus
+    (`docs/vorhaben/parallel-kochen.md`; so heißen dort auch seine Entwürfe). Am Handy hochkant sind das die
+    Titelzeile mit dem Knopf „Rezept dazunehmen“, das Fenster „Was kochst du dazu?“ und die Leiste der Rezepte im
+    Hintergrund. Claude hatte es nicht vorgeschlagen, weil es nur hat, wessen Rolle der Schalter `parallelKochen`
+    freigibt (Vorgabe: für alle Rollen aus). Welche Stellen davon er meint, hat er nicht gesagt; ob es in der Folge
+    des Kochmodus steht oder eine eigene bekommt (R8, wie „Mein Netzwerk“), steht ihm im Ablaufplan zur Wahl.
   - „Links-Swipe“: In der App wischt man die Kachel nach rechts, das Symbol erscheint dann links (`RecipeCard.js`).
     Das Video zeigt, was die App tut, und die Einblendung sagt „nach rechts“.
   - Das Hinzufügen selbst zeigt `kochbuch` nicht, nur den Wisch und das Symbol: Die Wahl der Liste ist ein

@@ -1796,7 +1796,8 @@ Schalter `parallelKochen`, Rezept mit vier Schritten, einer davon mit Zeitangabe
 - Nicht angesehen: ein Rezept ohne Zeitangabe, eines mit nur einem Schritt, ein langer Schritt, der in der Karte
   rollt, das Ende eines Timers (Alarm), die Rolle Lesen.
 
-Die Stellen sind ihm am 02.01.2027 als Mehrfachauswahl vorgelegt (Frage 50). Empfohlen: die Schrittkarte (wischen),
+Die Stellen sind ihm am 02.01.2027 als Mehrfachauswahl vorgelegt (Frage 50); gewählt hat er die drei empfohlenen
+und dazu, als eigene Antwort, den „Multikochmodus“. Empfohlen: die Schrittkarte (wischen),
 der Timer, die Lasche. Zur Wahl gestellt: die Balken oben, „Heute gekocht“, die Zutaten unten. Nicht vorgeschlagen:
 die Marke eines laufenden Timers (sie steht nur da, während ein Timer läuft und ein anderer Schritt vorn ist), das
 Drehen ins Querformat (keine Stelle zum Antippen; ob ein Satz es nennt, steht im Ablaufplan zur Wahl) und
@@ -2121,7 +2122,10 @@ kämen dann aus dem Fahrplan.
     gewählt: „Einkaufsliste“, „Nichts, ich nehme erst ab“). Das ist Rang 1 des Fahrplans („Neue Einführungen“).
     Als Nächstes: die Stellen des Kochmodus zur Auswahl, danach der Ablaufplan zur Freigabe.
 50. **Welche Stellen des Kochmodus soll die Einführung erklären?** Vorgelegt am 02.01.2027 als Mehrfachauswahl
-    (Fahrplan, „1 · Kochmodus“). Offen.
+    (Fahrplan, „1 · Kochmodus“). Beantwortet am selben Tag: „Schrittkarte wischen“, „Timer „20 Min.““, „Lasche
+    „Kochmodus““ und als eigene Antwort „Multikochmodus“; zu den weiteren Stellen „Keine weiteren“ (nicht gewählt:
+    „Balken oben“, „„Heute gekocht““, „Zutaten unten“). „Multikochmodus“ ist gelesen als das parallele Kochen
+    (`regeln.md`, R3, Deutung).
 
 ## Nebenbefunde
 
