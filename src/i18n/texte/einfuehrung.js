@@ -41,6 +41,8 @@ export default {
     // Festtafel (festtafel.js); die Knöpfe tragen Symbole, die sich einrichten lassen: Die Sätze nennen sie deshalb nicht
     festtafelFavoriten: 'Tippe hier, und du siehst nur deine Favoriten.',
     festtafelAlle: 'Tippe noch einmal, und alle Menüs sind wieder da.',
+    // Für Mitglieder ohne Favoriten: Die Seite ist nach dem ersten Tipp leer (regeln.md R15, 02.01.2027)
+    festtafelAlleOhne: 'Noch hast du keinen Favoriten. Du vergibst ihn im geöffneten Menü. Tippe noch einmal, und alle Menüs sind wieder da.',
     festtafelNeuesMenue: 'Hier legst du ein neues Menü an. Tippe darauf, und es geht weiter.',
     festtafelMenue: 'Tippe auf ein Menü, um es zu öffnen.',
     festtafelNeu: 'Noch ist die Festtafel leer. Tippe hier und lege dein erstes Menü an.',
@@ -116,6 +118,7 @@ export default {
     kochbuchFilterLoesen: 'Press and hold the search icon for a moment and all filters are gone.',
     festtafelFavoriten: 'Tap here to see only your favourites.',
     festtafelAlle: 'Tap again to bring back all menus.',
+    festtafelAlleOhne: 'You have no favourites yet. You mark one inside an opened menu. Tap again to bring back all menus.',
     festtafelNeuesMenue: 'Here you create a new menu. Tap it and we move on.',
     festtafelMenue: 'Tap a menu to open it.',
     festtafelNeu: 'Your feast is still empty. Tap here to create your first menu.',
@@ -179,6 +182,7 @@ export default {
     kochbuchFilterLoesen: 'Maintiens le symbole de recherche appuyé un instant, et tous les filtres disparaissent.',
     festtafelFavoriten: 'Touche ici pour ne voir que tes favoris.',
     festtafelAlle: 'Touche encore une fois pour revoir tous les menus.',
+    festtafelAlleOhne: 'Tu n’as pas encore de favori. Tu en choisis un dans un menu ouvert. Touche encore une fois pour revoir tous les menus.',
     festtafelNeuesMenue: 'Ici, tu crées un nouveau menu. Touche-le, et on continue.',
     festtafelMenue: 'Touche un menu pour l’ouvrir.',
     festtafelNeu: 'Ton festin est encore vide. Touche ici pour créer ton premier menu.',

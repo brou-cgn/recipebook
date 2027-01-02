@@ -574,7 +574,8 @@ const SEITEN_EINFUEHRUNGEN = {
     // Der Tipp auf das Plus zählt nur, das Formular öffnet sich nicht
     weiter: [(page) => page.locator('[data-einfuehrung="kochideen-neu"]').click(), (page) => wischeStelle(page, -140)],
   },
-  // Das Testkonto hat keine Favoriten: Nach dem ersten Tipp steht die Festtafel leer da
+  // Das Testkonto hat keine Favoriten, wie ein neues Mitglied: Nach dem ersten Tipp steht die Festtafel leer da, und der zweite
+  // Schritt sagt das mit einem eigenen Satz (regeln.md R15)
   festtafel: {
     oeffne: (page) => openMenuItem(page, 'Festtafel'),
     schritte: ['favoriten', 'alle', 'neu', 'menue'],
@@ -584,6 +585,16 @@ const SEITEN_EINFUEHRUNGEN = {
       // Der Tipp zählt nur, das Formular öffnet sich nicht
       (page) => page.locator('[data-einfuehrung="festtafel-neu"]').click(),
     ],
+  },
+  // Derselbe Schritt mit einem Favoriten: Dessen Kachel bleibt stehen, und der Satz ist der kurze
+  'festtafel-favorit': {
+    folge: 'festtafel',
+    nur: ['alle'],
+    davor: async () => patchDoc(`users/${await accountUid()}`, { favoriteMenus: ['menu-sonntag'] }),
+    oeffne: (page) => openMenuItem(page, 'Festtafel'),
+    schritte: ['favoriten', 'alle', 'neu', 'menue'],
+    weiter: [(page) => page.locator('[data-einfuehrung="festtafel-favoriten"]').click()],
+    danach: async () => patchDoc(`users/${await accountUid()}`, { favoriteMenus: undefined }),
   },
   // Über den Reiter der unteren Leiste: Er öffnet das Atelier sofort, eine Einführung davor gibt es nicht mehr (regeln.md R7). Die
   // drei Wische sind eine Übung (regeln.md R12): Es wird nicht abgestimmt, dieselbe Karte liegt danach wieder oben, und „Meine
@@ -636,6 +647,8 @@ const SEITEN_EINFUEHRUNGEN = {
   },
   // Rezeptansicht, vor dem Kochen (regeln.md R12): Der Tipp auf den Favoriten zählt nur, die Portionen sind ein echter Tipp, die
   // Einkaufsliste öffnet sich echt und schließt über ihr Kreuz. Den letzten Tipp macht kein Bildschirm: Er öffnete den Kochmodus.
+  // Das Testkonto wurde nie nach seinem Vorrat gefragt, wie ein neues Mitglied: Im Fenster steht trotzdem nur die Liste, die
+  // Abfrage „Was hast du immer da?“ zeigt die Einführung nicht (regeln.md R15).
   rezeptansicht: {
     ...bleibtUnberuehrt(async () => `users/${await accountUid()}`, 'favoriteRecipes'),
     oeffne: (page) => openRecipe(page, EINFUEHRUNG_REZEPT.titel),
