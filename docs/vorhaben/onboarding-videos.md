@@ -101,9 +101,9 @@ Filter. Gebaut und an der laufenden App geprüft ist er am selben Tag („Ablauf
 sieben Sätze stehen im neuen Stil (nächster Absatz; „Ablaufplan 15“, „Die Sätze im neuen Stil“), von ihm so bestätigt
 (Fragen 78 und 79). In `main` mit PR #4120 vom 02.01.2027 (Merge 39dd4cec, v2.245.0), geöffnet auf sein „Ja, öffnen
 und mergen“ vom selben Tag (Frage 74); am iPhone nicht abgenommen (Frage 75).
-Als Nächstes hat er „Rezept erstellen“ gewählt (Frage 77). Das Formular ist am 02.01.2027 an der laufenden App
-angesehen, die Stellen liegen ihm zur Auswahl vor („Die Stellen des Rezeptformulars“, Frage 80); gebaut ist davon
-nichts.
+Als Nächstes hat er „Rezept erstellen“ gewählt (Frage 77) und am 02.01.2027 fünf Stellen dazu („Die Stellen des
+Rezeptformulars“, Frage 80): „Private Liste“, „Webimport“ und „Fotoscan“, die Zeile einer Zutat, „#“ in einer Zutat
+und den runden Knopf „Speichern“. Ablaufplan 16 dazu liegt ihm zur Freigabe vor (Frage 81); gebaut ist davon nichts.
 Daneben stehen Technik und Skill für aufgenommene Filme, es gibt zwei, Kochbuch und Kochmodus, beide nicht
 abgenommen; ob sie weiterlaufen, ist offen, Frage 9).
 
@@ -1820,7 +1820,9 @@ seiner Auswahl der Stellen (Frage 72). Freigegeben mit „Ja, so bauen“; zum F
 
 
 **Die Stellen des Rezeptformulars, zur Auswahl vorgelegt am 02.01.2027 (Frage 80).** Gewählt hat er „Rezept
-erstellen“ als nächste Einführung (Frage 77). Gebaut ist nichts.
+erstellen“ als nächste Einführung (Frage 77). Gewählt hat er am selben Tag alle vier empfohlenen Stellen und dazu
+„#“ in einer Zutat, den Beginn nur beim neuen Rezept und den Swipe an einer Beispielzeile (Frage 80). Gebaut ist
+nichts.
 
 - **Am Code gelesen** (`RecipeForm.js`, `rezeptformular/`, `app/useRezeptformular.js`, `utils/recipeGroupContext.js`,
   `public/FAQ.md`): Dasselbe Formular steht an vier Stellen: „Neues Rezept hinzufügen“, „Rezept bearbeiten“, „Eigene
@@ -1865,6 +1867,69 @@ erstellen“ als nächste Einführung (Frage 77). Gebaut ist nichts.
   Zeile, empfohlen; an einer Beispielzeile, die danach wieder verschwindet; oder „Tipp zählt nur“).
 - **Startbudget:** Das Formular lädt erst beim Öffnen, am Start käme nur dazu, wann die Einführung dran ist. Gemessen
   wird beim Bau; Luft sind 0,8 kB (Tech-Check P88).
+- **Nachgetragen am 02.01.2027, beim Schreiben des Ablaufplans an der laufenden App geprüft** (vier neue Rezepte
+  gespeichert, Rolle Bearbeiten, danach in der Testdatenbank nachgesehen):
+  - Aus dem Kochbuch ohne Liste: für alle veröffentlicht. Aus dem Kochbuch mit Liste und vom Plus in der Küche mit
+    der vorgewählten: nur in der privaten Liste. So steht es oben.
+  - Vom Plus in der Küche, „Private Liste“ auf „– Keine (öffentlich) –“ gestellt: Das Rezept landet trotzdem in der
+    privaten Liste, veröffentlicht ist es nicht. Ein Fehler der App, ohne Einführung, am Code derselbe für
+    „Privates Rezept hinzufügen“ aus einer Liste (dort nicht ausprobiert): Die leere Wahl gilt beim Speichern als
+    „nichts gewählt“, dann zählt die Liste, aus der das Formular kam (`utils/recipeGroupContext.js`). Im Tech-Check
+    gab es ihn bis dahin nicht.
+  - Die Hilfe (`public/FAQ.md`, „Website importieren“ und „Rezept scannen“) nennt die beiden Knöpfe noch „Rezept von
+    Website importieren“ und „Rezept mit Kamera scannen“. Auf dem Formular stehen seit dem 01.01.2027 „Webimport“
+    und „Fotoscan“.
+  Was mit beidem geschieht, ist Teil von Frage 81.
+
+
+**Ablaufplan 16: Einführung des Rezeptformulars (zur Freigabe vorgelegt am 02.01.2027, Frage 81).** Aus seiner
+Auswahl der Stellen (Frage 80). Gebaut ist nichts.
+
+- **Beginn:** wenn ein Mitglied zum ersten Mal ein neues Rezept anlegt und das leere Formular frei dasteht: vom
+  runden Knopf im Kochbuch, vom Plus in der Küche oder aus einer Liste. Nicht beim Bearbeiten, nicht bei der eigenen
+  Version und nicht beim Prüfen eines Imports (seine Antwort: „Nur beim neuen Rezept“). Wie jede Einführung nur am
+  Handy, mit Onboarding-Testmodus und Berechtigung. Eine eigene Seite: Wer Kochbuch oder Küche kennt, sieht nur sie.
+  Steht im Formular schon etwas (Eingaben von vorhin, eine geteilte Website mit offenem Fenster „Webimport“), wartet
+  sie auf das nächste neue Rezept.
+- **Schritt 1 · „Private Liste“.** Im Rahmen: das Feld mit seiner Auswahl. Satz: „Hier entscheidest du, wer das
+  Rezept sieht. Ohne private Sammlung steht es nach dem Speichern für alle im Kochbuch.“ Der Tipp zählt nur, die
+  Auswahl des Handys öffnet sich nicht.
+- **Schritt 2 · „Webimport“ und „Fotoscan“.** Im Rahmen: beide Knöpfe. Satz: „Der Webimport liest ein Rezept von einer
+  Website, der Fotoscan von einem Foto. Vor dem Speichern prüfst du das Ergebnis.“ Der Tipp zählt nur, kein Fenster,
+  keine KI. Hat die Rolle nur eine der beiden Funktionen, steht nur sie im Rahmen und im Satz; hat sie keine oder ist
+  das Tageslimit erreicht (beide Knöpfe aus), entfällt der Schritt.
+- **Schritt 3 · Die Zeile einer Zutat.** Die Seite rollt zu den Zutaten. In der ersten Zeile steht für diesen Schritt
+  „200 g Mehl“ (seine Antwort: „Mit einer Beispielzeile“). Im Rahmen: die Zeile. Satz: „Swipe die Zeile nach links:
+  Der rote Knopf löscht sie. Am Griff verschiebst du sie, langes Drücken macht daraus eine Überschrift. Jetzt nur zum
+  Üben.“ Das Mitglied swipt, der rote Knopf zum Löschen kommt zum Vorschein, und der Schritt ist erledigt; danach
+  liegt die Zeile wieder zu. Der Satz nennt den Papierkorb nicht: Sein Symbol lässt sich in „Bilder & Icons“
+  einrichten.
+- **Schritt 4 · „#“ in einer Zutat.** In derselben Zeile steht jetzt „250 ml #Tomatensoße“. Im Rahmen: die Zeile.
+  Satz: „Ein # in der Zeile öffnet die Rezeptsuche. Damit verlinkst du ein anderes Rezept als Zutat, zum Beispiel
+  eine Soße.“ Der Tipp zählt nur, die Suche öffnet sich nicht (Fassung 1 unter „Zur Entscheidung“).
+- **Schritt 5 · „Speichern“.** Im Rahmen: der runde Knopf unten rechts. Satz: „Dieser Knopf speichert dein Rezept, der
+  linke bricht ab. Viel Spaß!“ Der Tipp zählt nur, gespeichert wird nichts.
+- **Ende:** Das Formular ist leer wie zu Beginn und steht wieder oben, damit es mit dem Titel losgeht: Die Zutaten
+  liegen gut 1000 px tiefer, dort bliebe das Mitglied sonst stehen. „Überspringen“ endet ebenso. Von den Beispielen
+  ist nichts im Rezept und nichts in den gemerkten Eingaben (`regeln.md`, R14).
+- **Zur Entscheidung:** wie die Einführung „#“ zeigt.
+  1. Beispiel in der Zeile, der Tipp zählt nur (oben, empfohlen): fünf Schritte, nichts öffnet sich, keine Tastatur.
+  2. Übung mit der echten Suche: Der Tipp öffnet die Rezeptsuche der App, das Mitglied wählt ein Rezept, es steht
+     kurz als Zutat da und ist danach wieder weg. Sechs Schritte. In das Suchfeld springt von selbst die
+     Schreibmarke, am iPhone geht dabei voraussichtlich die Tastatur auf und verdeckt einen Teil der Suche; das lässt
+     sich hier nicht prüfen.
+- **Was es nach sich zieht:** Das Formular meldet der App, wann es leer dasteht (wie Einkaufsliste und Tagesmenü); am
+  Start kommt damit voraussichtlich 0,1 bis 0,2 kB dazu, bei 0,8 kB Luft (P88). Gemessen wird beim Bau; reicht es
+  nicht, erfährt er es, bevor an der Grenze etwas geändert wird. Das Formular zeichnet die Beispiele nur, solange ihr
+  Schritt läuft; außerhalb der Einführung ändert sich nichts. Sieben Sätze in drei Sprachen (die zwei zusätzlichen
+  für Rollen mit nur einem Import), einrichtbar wie alle. Die Sichtprüfung bekommt die Bildschirme der Schritte.
+- **Satz 1 und der Fehler der App:** Wird der Fehler nicht behoben („Nachgetragen“ oben), stimmt Satz 1 auf einem Weg
+  nicht: Wer vom Plus in der Küche kommt und auf „Keine“ stellt, liest „für alle im Kochbuch“, und das Rezept bleibt
+  privat.
+- **Hier nicht prüfbar:** iPhone und Safari, vor allem der Swipe in einem Eingabefeld (ob Safari dabei Text markiert
+  oder die Tastatur öffnet).
+- **Beim Bau zu klären:** dass ein kurzer Tipp auf die Beispielzeile in Schritt 3 die Tastatur nicht holt, und dass
+  „Abbrechen“ nach der Einführung nichts von verworfenen Eingaben meldet.
 
 
 **Ablaufplan 2: Einführung am Menü mit seinen Bildschirmfotos (freigegeben und gebaut am 01.01.2027).**
@@ -2698,8 +2763,9 @@ Vorschlag von davor. Als Nächstes hat er am 02.01.2027 „Rezept erstellen“ g
 
 **6 · Rezept erstellen (Formular).** Beginnt beim ersten Öffnen des Formulars (neu, bearbeiten oder eigene Version).
 Wer es öffnet, will schreiben: kurz halten. An der App angesehen und ihm zur Auswahl vorgelegt am 02.01.2027 (oben,
-„Die Stellen des Rezeptformulars“, Frage 80); die Tabelle darunter ist der Vorschlag von davor, am Code gelesen. Die
-beiden Import-Knöpfe heißen auf dem Formular „Webimport“ und „Fotoscan“.
+„Die Stellen des Rezeptformulars“, Frage 80). Gewählt hat er fünf Stellen und den Beginn nur beim neuen Rezept;
+Ablaufplan 16 liegt ihm vor (Frage 81). Die Tabelle darunter ist der Vorschlag von davor, am Code gelesen. Die beiden
+Import-Knöpfe heißen auf dem Formular „Webimport“ und „Fotoscan“.
 
 | Stelle | Was der Handgriff tut | Art | Empfehlung |
 |---|---|---|---|
@@ -3101,7 +3167,16 @@ kämen dann aus dem Fahrplan.
     „Ziel-Liste“, die Sätze sagen seit R16 „Sammlung“. Vorgelegt am 02.01.2027 als Auswahlfrage. Beantwortet am
     selben Tag: „Ziel-Sammlung“ (nicht gewählt: „Ziel-Liste“). `regeln.md`, R16.
 80. **Welche Stellen soll die Einführung des Rezeptformulars erklären?** Vorgelegt am 02.01.2027 als Mehrfachauswahl
-    („Die Stellen des Rezeptformulars“), dazu: wann sie beginnt und wie sie den Swipe an einer Zeile zeigt. Offen.
+    („Die Stellen des Rezeptformulars“), dazu: wann sie beginnt und wie sie den Swipe an einer Zeile zeigt.
+    Beantwortet am selben Tag: „Private Liste“, „Webimport und Fotoscan“, „Zeile einer Zutat“, „Speichern und
+    Abbrechen“; zu den weiteren „„#“ in einer Zutat“ (nicht gewählt: „Keine weiteren“, „Bilder hinzufügen“,
+    „Umformulieren“); zum Beginn: „Nur beim neuen Rezept“ (nicht gewählt: „Bei jedem ersten Öffnen“); zum Swipe:
+    „Mit einer Beispielzeile“ (nicht gewählt: „An der leeren Zeile“, „Tipp zählt nur“). Daraus ist Ablaufplan 16
+    entstanden.
+81. **Ablaufplan 16 freigeben** (Einführung des Rezeptformulars: „Private Liste“, „Webimport“ und „Fotoscan“, die Zeile
+    einer Zutat mit Beispiel, „#“, „Speichern“). Vorgelegt am 02.01.2027 als Auswahlfrage, dazu: wie sie „#“ zeigt
+    (Beispiel in der Zeile oder Übung mit der echten Suche), ob der Fehler „„Keine (öffentlich)“ bleibt ohne Wirkung“
+    mit behoben wird, und ob die Hilfe die Import-Knöpfe beim heutigen Namen nennen soll. Offen.
 
 ## Nebenbefunde
 

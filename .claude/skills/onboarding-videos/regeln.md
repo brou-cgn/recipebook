@@ -200,6 +200,12 @@ ihn übermittelt hat; nachprüfen lässt er sich von hier aus nicht.
   sagte „im Rahmen: die Kacheln“): „So lassen“ (nicht gewählt: „Immer alle Kacheln“, „Nur die erste Kachel“). Womit
   es danach weitergeht: „Rezept erstellen“ (nicht gewählt: „Listen (Meine Mise en Place)“, „App auf den
   Home-Bildschirm“, „Nichts, ich nehme erst ab“).
+  Zu den Stellen des Rezeptformulars am selben Tag im Auswahl-Dialog (Mehrfachauswahl): „Private Liste“, „Webimport
+  und Fotoscan“, „Zeile einer Zutat“, „Speichern und Abbrechen“; zu den weiteren: „„#“ in einer Zutat“ (nicht
+  gewählt: „Keine weiteren“, das war Claudes Empfehlung, „Bilder hinzufügen“, „Umformulieren“). Wann die Einführung
+  beginnt: „Nur beim neuen Rezept“ (nicht gewählt: „Bei jedem ersten Öffnen“). Wie sie den Swipe an der leeren Zeile
+  „Zutat 1“ zeigt: „Mit einer Beispielzeile“ (nicht gewählt: „An der leeren Zeile“, das war Claudes Empfehlung,
+  „Tipp zählt nur“; was daraus folgt, steht bei R14).
 - **Heißt**: Ein Video erklärt genau eine Seite der App und nur das, was dort zu sehen und zu tun ist. Es führt
   nicht über mehrere Seiten (kein Weg „vom Rezept in den Kochmodus“), und es ist kurz. Für das Kochbuch hat er die
   vier Punkte selbst genannt; sie sind der Inhalt von `kochbuch`. Nennt er für eine Seite nur einen Punkt (im Menü
@@ -857,7 +863,7 @@ ihn übermittelt hat; nachprüfen lässt er sich von hier aus nicht.
   kleinsten Handy (320 × 568) prüfen. In der laufenden App: Rahmen und Satz erscheinen erst, wenn die Seite steht.
   Jede andere Einführung ansehen: Ihre Stellen dürfen nicht unnötig rollen.
 
-### R14 · Fehlt eine Stelle beim ersten Besuch, baut die Einführung sie nach; der Nachbau öffnet nichts
+### R14 · Fehlt eine Stelle beim ersten Besuch, baut die Einführung sie nach, eine leere bekommt ein Beispiel; nichts davon bleibt
 
 - **Wunsch** (01.01.2027, im Auswahl-Dialog zu Ablaufplan 11, als eigene Antwort auf die Frage, wie die Einführung
   des Kochateliers den Knopf „Zum Tagesmenü“ erklären soll, der erst mit einem gemeinsamen Kandidaten dasteht): „Baue
@@ -865,9 +871,16 @@ ihn übermittelt hat; nachprüfen lässt er sich von hier aus nicht.
   Nach dem Bau (02.01.2027, im Auswahl-Dialog, zur Frage, was in einer Liste gelten soll, die ein Mitglied allein
   nutzt und in der es den Knopf nie gibt): „Satz nennt gemeinsame Liste“. Nicht gewählt: „Nur in gemeinsamen
   Listen“, „So lassen“.
+  Zum Rezeptformular (02.01.2027, im Auswahl-Dialog zu seinen Stellen), auf die Frage, wie die Einführung den Swipe
+  zum Löschen an der leeren Zeile „Zutat 1“ zeigen soll: „Mit einer Beispielzeile“. Die Antwort war so beschrieben:
+  „Für den Schritt steht „200 g Mehl“ in der Zeile und verschwindet danach wieder. Anschaulicher, aber mehr Umbau:
+  Auch beim Überspringen darf nichts davon im Rezept bleiben.“ Nicht gewählt: „An der leeren Zeile“ (Claudes
+  Empfehlung), „Tipp zählt nur“.
 - **Heißt**: Die Einführung des Kochateliers zeigt den runden Knopf „Zum Tagesmenü“ auch dann, wenn die Seite ihn
   noch nicht hat: genau so, wie er später dasteht, an seinem Platz unten rechts. Ein Tipp darauf öffnet nichts, die
   Einführung geht weiter.
+  Ist die Stelle da, aber leer (die erste Zeile eines neuen Rezepts), darf für ihren Schritt ein Beispiel darin
+  stehen. Danach ist es wieder weg, auch nach „Überspringen“, und im gespeicherten Rezept steht nichts davon.
 - **Deutung**:
   - „Für die Folge“: gelesen als die bestehende Einführung des Kochateliers, ein Schritt gleich nach dem Wisch nach
     oben. Der Nachbau nimmt den Grund für eine eigene Folge weg (der Knopf fehlte beim ersten Besuch), und sein
@@ -888,18 +901,27 @@ ihn übermittelt hat; nachprüfen lässt er sich von hier aus nicht.
     Bedingung so, dass er auch für den stimmt, der die Stelle nie bekommt.
   - Gesagt hat er es zu diesem einen Knopf. Gelesen ist es als Weg für jede Stelle, die ein neues Mitglied beim
     ersten Besuch noch nicht hat und die sich nachbauen lässt, ohne Daten zu erfinden (ein Knopf, kein Inhalt).
+    Geändert am 02.01.2027: Auch ein erfundener Inhalt ist erlaubt, wenn er nur für den Schritt dasteht (die
+    Beispielzeile). Gesagt hat er es zu dieser einen Zeile.
+  - Zum Beispiel: Die Seite zeichnet es nur, in ihre Daten kommt es nicht. Es erst hineinzuschreiben und danach zu
+    löschen, hinterließe Spuren: Das Formular merkt sich Eingaben auch ohne Speichern. Gezeigt wird es nur in einer
+    leeren Zeile, nie an Stelle dessen, was das Mitglied selbst geschrieben hat.
     Bis dahin lief jede Einführung nur über Stellen, die wirklich dastehen (R5); Bildschirmfotos gab es nur für
     das, was außerhalb der App folgt (R11). Ob eine weitere Stelle so gezeigt wird, steht in ihrem Ablaufplan.
 - **Umgesetzt**: `src/components/einfuehrung/nachbau.js` (welche Stelle eine Einführung gerade zeigt; die Seite
   fragt mit `useNachbau`), das Schritt-Feld `nachbau` in `SeitenEinfuehrung.js` (die Stelle steht, solange ihr
   Schritt dran ist; mit dem nächsten Schritt, mit „Überspringen“ und am Ende ist sie weg), der Schritt
   `atelierTagesmenue` in `atelier.js`, der Knopf in `src/components/Tagesmenu.js` (nur über dem Stapel; ohne
-  Kandidaten ohne Wirkung). Stand und Prüfung: Tracker, „Ablaufplan 11“ („Gebaut“).
+  Kandidaten ohne Wirkung). Stand und Prüfung: Tracker, „Ablaufplan 11“ („Gebaut“). Die Beispielzeile ist noch nicht
+  gebaut: Tracker, „Ablaufplan 16“.
 - **Prüfen**: In der laufenden App mit einem Konto ohne Kandidaten: Im Schritt steht der Knopf unten rechts, mit
   dem Symbol aus „Bilder & Icons“, so groß und an derselben Stelle wie der echte in einer Liste mit Kandidaten.
   Der Tipp öffnet das Tagesmenü nicht, der Stapel bleibt stehen. Vor dem Schritt und nach ihm gibt es den Knopf
   nicht, auch nicht nach „Überspringen“. Mit einem Konto mit Kandidaten: Der echte Knopf ist hervorgehoben, sein
   Tipp öffnet in der Einführung nichts und danach wie immer.
+  Ein Beispiel in einer leeren Zeile: Nach seinem Schritt, nach dem letzten und nach „Überspringen“ ist die Zeile
+  leer wie zuvor. Das Formular gilt als unverändert („Abbrechen“ meldet nicht „Eingaben verworfen“), und ein danach
+  gespeichertes Rezept enthält das Beispiel nicht.
 
 ### R15 · Die Einführung stimmt auch für ein neues Mitglied: leere Ansicht, einmalige Abfrage
 
