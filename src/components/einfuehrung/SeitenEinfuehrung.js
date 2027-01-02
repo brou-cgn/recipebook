@@ -211,7 +211,8 @@ function gehtEtwasVor(schritt, ziel) {
 const randVon = (schritt) => schritt.rand ?? (schritt.bild ? RAND_IM_BILD : RAND);
 
 /** Wie lange eine erledigte Stelle noch steht: Wo der Handgriff auf der Seite nichts bewirkt hat, nur so lange, wie sie ausblendet */
-const nachklangVon = (schritt) => (schritt.bild || schritt.ohneWirkung || schritt.ohneNachklang ? AUSBLENDEN_MS : NACHKLANG_MS);
+const nachklangVon = (schritt) => schritt.nachklang
+  ?? (schritt.bild || schritt.ohneWirkung || schritt.ohneNachklang ? AUSBLENDEN_MS : NACHKLANG_MS);
 
 /** Wo die Stelle im Foto liegt, in Prozent seiner Maße */
 function lageImBild({ breite, hoehe, stelle }) {
@@ -244,7 +245,9 @@ function lageImBild({ breite, hoehe, stelle }) {
  *   der Leiste, nicht der Rand dazwischen) oder welches (die Richtung eines Wischs). Ein Ereignis zählt auch, wenn es die Stelle
  *   selbst wegnimmt (das Kreuz eines Fensters, das sofort schließt); der Rahmen blendet dann gleich aus.
  * - `danach(ziel)`: die Stelle, um die der Rahmen nach dem Handgriff liegt, wenn es eine andere ist (die nächste Schrittkarte im
- *   Kochmodus: Die gewischte steht dann nicht mehr im Bild). Nur mit `erledigt`.
+ *   Kochmodus: Die gewischte steht dann nicht mehr im Bild). Auch, wenn der Handgriff die Stelle weggenommen hat: Die Wahl schließt
+ *   die Rezeptsuche des Formulars, und das Rezept steht in der Zeile darunter.
+ * - `nachklang`: so lange (in Millisekunden) bleibt die erledigte Stelle stehen, wenn es danach mehr anzusehen gibt als sonst.
  * - `verlaesst`: Der Handgriff führt von der Seite weg oder öffnet ein Fenster über ihr (nur mit `ereignis`). Mit ihm ist die
  *   Einführung zu Ende, sofort: Die Seite, auf der sie weiterginge, steht danach nicht mehr da. Nur als letzter Schritt sinnvoll.
  * - `geste`: 'tippen' (Standard), 'wischen' oder 'halten' (langes Drücken). Bei beiden zeigt ein Punkt, was der Finger tut, und ein
@@ -604,7 +607,7 @@ export default function SeitenEinfuehrung({ schritte: anfangs, eigeneTexte, onEn
       // Fenster unten als fremd gilt. Sonst träte die Einführung zurück und wartete verdeckt hinter der offenen Suche.
       // Ein Ereignis zählt auch, wenn die Stelle mit ihm verschwunden ist: Sonst wartete der Schritt auf ein Kreuz, das es nicht mehr gibt
       if (!tritt && (ereignisKam || (l.ziel?.isConnected && schritt.erledigt?.(l.ziel)))) {
-        if (schritt.danach && l.ziel?.isConnected) l.ziel = schritt.danach(l.ziel) || l.ziel;
+        if (schritt.danach) l.ziel = schritt.danach(l.ziel) || l.ziel;
         stelleWeg = !l.ziel?.isConnected;
         if (!stelleWeg) zeige(schritt, jetzt);
         fertigAm = jetzt;

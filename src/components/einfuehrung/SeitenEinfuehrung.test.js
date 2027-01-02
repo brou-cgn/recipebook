@@ -1001,6 +1001,26 @@ describe('ein Tipp, der die Stelle selbst wegnimmt: das Kreuz eines Fensters, da
     expect(karte()).toHaveTextContent('Mit „Neue Rezepte“ sortierst du das Kochbuch neu.');
   });
 
+  test('nennt der Schritt, was danach dasteht (`danach`), liegt der Rahmen darum, so lange der Schritt es sagt (`nachklang`)', () => {
+    const messen = jest.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function miss() {
+      const x = this.id === 'pille' ? 300 : 100;
+      return { left: x, top: 200, right: x + 80, bottom: 240, width: 80, height: 40 };
+    });
+    // Die Rezeptsuche des Formulars: Die Wahl schließt sie, und das Rezept steht in der Zeile darunter
+    oeffneMitFenster([{ ...KREUZ, danach: () => document.getElementById('pille'), nachklang: 1000 }, WISCHEN]);
+    expect(wurzel().style.getPropertyValue('--x')).toBe('92px');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Fenster schließen' }));
+    vor(50);
+    expect(wurzel().style.getPropertyValue('--x')).toBe('292px');
+    vor(700);
+    expect(wurzel()).not.toHaveAttribute('data-blende', 'zu');
+    expect(karte()).toHaveTextContent('Schritt 1 von 2');
+    vor(350);
+    expect(karte()).toHaveTextContent('Schritt 2 von 2');
+    messen.mockRestore();
+  });
+
   test('als letzter Schritt ist die Einführung damit zu Ende, und sie gilt als gesehen', () => {
     oeffneMitFenster([KREUZ]);
     fireEvent.click(screen.getByRole('button', { name: 'Fenster schließen' }));
