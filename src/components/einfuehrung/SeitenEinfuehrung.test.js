@@ -120,6 +120,14 @@ test('steht nach dem Handgriff etwas anderes an der Stelle, liegt der Rahmen im 
   vor(100);
   expect(['--x', '--y'].map((name) => stil.getPropertyValue(name))).toEqual(['292px', '392px']);
   expect(karte()).toHaveTextContent('Schritt 1 von 2');
+  // Der Rahmen gehörte zur alten Stelle: An der neuen taucht er nicht auf (SeitenEinfuehrung.css), erst wieder im nächsten Schritt
+  expect(wurzel()).toHaveAttribute('data-versetzt');
+  vor(500);
+  expect(karte()).toHaveTextContent('Schritt 2 von 2');
+  // Die Seite rollt die nächste Stelle erst ins Bild
+  vor(500);
+  expect(wurzel()).toHaveAttribute('data-blende', 'auf');
+  expect(wurzel()).not.toHaveAttribute('data-versetzt');
   messen.mockRestore();
 });
 
@@ -570,7 +578,7 @@ describe('von einem Schritt zum nächsten blendet sie weich über (regeln.md R10
   const blende = () => wurzel().getAttribute('data-blende');
   const tippe = () => fireEvent.click(screen.getByRole('button', { name: 'Neue Rezepte' }));
 
-  test('die erledigte Stelle bleibt erst stehen, blendet dann aus, und die nächste blendet mit ihrem Satz ein', () => {
+  test('Rahmen und Satz gehen mit dem Handgriff, die Stelle bleibt noch hell und schließt sich dann; die nächste blendet ein', () => {
     oeffne([TIPPEN, WISCHEN]);
     // Der erste Auftritt ist kein Übergang
     expect(blende()).not.toBe('zu');
@@ -578,9 +586,12 @@ describe('von einem Schritt zum nächsten blendet sie weich über (regeln.md R10
     expect(wurzel().style.getPropertyValue('--ausblenden')).toBe('200ms');
 
     tippe();
-    vor(200);
+    vor(20);
+    // Kein Rahmen in dem, was der Handgriff bringt
+    expect(blende()).toBe('getan');
+    vor(180);
     // Man sieht noch, was der eigene Handgriff bewirkt hat
-    expect(blende()).not.toBe('zu');
+    expect(blende()).toBe('getan');
     vor(100);
     expect(blende()).toBe('zu');
     expect(karte()).toHaveTextContent('Schritt 1 von 2');
@@ -593,12 +604,30 @@ describe('von einem Schritt zum nächsten blendet sie weich über (regeln.md R10
     expect(blende()).toBe('auf');
   });
 
-  test('nach dem letzten Schritt blendet nichts aus: Es folgt nichts, wohin es überblendet', () => {
+  test('öffnet der Handgriff ein Fenster, schließt sich die Stelle sofort: Sonst stünde ein Ausschnitt davon scharf darin', () => {
+    // Das Fenster liegt über der Stelle, im Ablauf folgt der Schritt, der es zeigt. Bis dahin dauert es so lange wie sonst
+    oeffne([{ ...TIPPEN, erledigt: () => Boolean(document.getElementById('fenster')) }, WISCHEN]);
+    const fenster = document.createElement('div');
+    fenster.id = 'fenster';
+    fenster.setAttribute('role', 'dialog');
+    fenster.setAttribute('aria-modal', 'true');
+    fenster.getClientRects = () => [{ width: 300, height: 300 }];
+    document.body.append(fenster);
+    vor(20);
+    expect(blende()).toBe('zu');
+    expect(wurzel()).toHaveAttribute('data-stelle', 'ja');
+    vor(380);
+    expect(karte()).toHaveTextContent('Schritt 1 von 2');
+    // Ganz zu: Auch ihr Rand ist nicht mehr zu sehen
+    expect(wurzel()).toHaveAttribute('data-stelle', 'nein');
+  });
+
+  test('nach dem letzten Schritt gehen Rahmen und Satz auch, die Stelle bleibt: Es folgt nichts, wohin es überblendet', () => {
     oeffne([TIPPEN]);
     tippe();
     vor(440);
     expect(onEnde).not.toHaveBeenCalled();
-    expect(blende()).not.toBe('zu');
+    expect(blende()).toBe('getan');
   });
 
   test('fehlt die nächste Stelle noch, bleibt es zu, bis sie da ist', () => {

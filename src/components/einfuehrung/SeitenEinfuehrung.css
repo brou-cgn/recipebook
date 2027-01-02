@@ -10,6 +10,22 @@
   pointer-events: none;
 }
 
+/* Als App auf dem iPhone beginnt die Seite erst unter der Statusleiste (viewport-fit=cover ist nicht gesetzt, hooks/useViewportFitCover.js).
+   Den Streifen darüber malt iOS im Grund von body, die Flächen der Einführung reichen nicht hinein: Er blieb hell, und das Abdunkeln
+   sah oben abgeschnitten aus. Solange die Einführung zu sehen ist, trägt body deshalb den Ton, den der Grund der Seite unter ihr
+   hat. Die Seite selbst behält ihren: Er liegt als Fläche über dem von body und unter allem anderen. */
+body:has(> .seiten-einfuehrung:not([hidden])) {
+  background: var(--color-einfuehrung-streifen);
+}
+
+body:has(> .seiten-einfuehrung:not([hidden]))::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: -10;
+  background: var(--color-bg);
+}
+
 /* Vier Flächen um die Stelle herum zeichnen weich. So bleibt die Stelle scharf, ohne dass eine Fläche ein Loch bräuchte (clip-path
    über einem Weichzeichner ist in Safari nicht geprüft). Sie fangen auch jede Berührung neben der Stelle ab. */
 .seiten-einfuehrung__unscharf {
@@ -369,9 +385,10 @@
   visibility: hidden;
 }
 
-/* Von einem Schritt zum nächsten (regeln.md R10): Die erledigte Stelle schließt sich, Rahmen und Karte blenden aus; an der nächsten
-   Stelle blendet alles wieder ein. Abgedunkelt und unscharf bleibt die Seite dabei durchgehend: Es ändert sich nur, was in der
-   Stelle liegt. Wann es zu- und aufgeht, sagt der Code mit data-blende, --ausblenden ist seine Dauer für das Ausblenden. */
+/* Von einem Schritt zum nächsten (regeln.md R10): Mit dem Handgriff blenden Rahmen und Karte aus (data-blende 'getan'), dann schließt
+   sich die erledigte Stelle ('zu'); an der nächsten blendet alles wieder ein. Öffnet der Handgriff ein Fenster, schließt sie sich
+   sofort. Abgedunkelt und unscharf bleibt die Seite dabei durchgehend: Es ändert sich nur, was in der Stelle liegt. Wann es zu- und
+   aufgeht, sagt der Code; --ausblenden ist seine Dauer für das Schließen. */
 .seiten-einfuehrung__blende,
 .seiten-einfuehrung__rahmen,
 .seiten-einfuehrung__ring,
@@ -380,22 +397,32 @@
   transition: opacity 260ms ease-out;
 }
 
-.seiten-einfuehrung[data-blende='zu'] .seiten-einfuehrung__blende,
-.seiten-einfuehrung[data-blende='zu'] .seiten-einfuehrung__rahmen,
-.seiten-einfuehrung[data-blende='zu'] .seiten-einfuehrung__ring,
-.seiten-einfuehrung[data-blende='zu'] .seiten-einfuehrung__bild,
-.seiten-einfuehrung[data-blende='zu'] .seiten-einfuehrung__karte {
-  transition: opacity var(--ausblenden, 200ms) ease-in;
+/* Schneller als ein Fenster der App erscheint (ein Viertel einer Sekunde), und am Anfang am schnellsten: Der Rahmen soll nicht mehr zu
+   sehen sein, wenn das Neue dasteht */
+.seiten-einfuehrung:is([data-blende='getan'], [data-blende='zu']) :is(.seiten-einfuehrung__rahmen, .seiten-einfuehrung__ring, .seiten-einfuehrung__karte) {
+  opacity: 0;
+  transition: opacity 120ms ease-out;
+}
+
+/* Die Stelle ist mit dem Handgriff eine andere geworden (die nächste Schrittkarte): An ihr soll der Rahmen gar nicht erst auftauchen */
+.seiten-einfuehrung[data-versetzt]:is([data-blende='getan'], [data-blende='zu']) :is(.seiten-einfuehrung__rahmen, .seiten-einfuehrung__ring) {
+  transition: none;
+}
+
+/* Die Karte ist noch da, aber nicht mehr zu sehen: Ein zweiter Tipp träfe sonst blind „Überspringen“ */
+.seiten-einfuehrung:is([data-blende='getan'], [data-blende='zu']) .seiten-einfuehrung__karte {
+  pointer-events: none;
+}
+
+.seiten-einfuehrung[data-blende='zu'] :is(.seiten-einfuehrung__blende, .seiten-einfuehrung__bild) {
+  transition: opacity var(--ausblenden, 200ms) ease-out;
 }
 
 .seiten-einfuehrung[data-blende='zu'] .seiten-einfuehrung__blende {
   opacity: 1;
 }
 
-.seiten-einfuehrung[data-blende='zu'] .seiten-einfuehrung__rahmen,
-.seiten-einfuehrung[data-blende='zu'] .seiten-einfuehrung__ring,
-.seiten-einfuehrung[data-blende='zu'] .seiten-einfuehrung__bild,
-.seiten-einfuehrung[data-blende='zu'] .seiten-einfuehrung__karte {
+.seiten-einfuehrung[data-blende='zu'] .seiten-einfuehrung__bild {
   opacity: 0;
 }
 
@@ -413,11 +440,7 @@
   }
 
   /* Der Code blendet dann auch nicht: Der nächste Schritt steht ohne Übergang da */
-  .seiten-einfuehrung__blende,
-  .seiten-einfuehrung__rahmen,
-  .seiten-einfuehrung__ring,
-  .seiten-einfuehrung__bild,
-  .seiten-einfuehrung__karte {
+  .seiten-einfuehrung:is([data-blende], :not([data-blende])) :is(.seiten-einfuehrung__blende, .seiten-einfuehrung__rahmen, .seiten-einfuehrung__ring, .seiten-einfuehrung__bild, .seiten-einfuehrung__karte) {
     transition: none;
   }
 }
