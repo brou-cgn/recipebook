@@ -76,6 +76,7 @@ Am 02.01.2027 hat er gewählt, zuerst die zwei Prüfpunkte des Fahrplans an der 
 Beide sind bestätigt, der Befund steht im „Fahrplan“, „Die zwei Prüfpunkte, an der App angesehen“. Was daraus folgt,
 hat er am selben Tag gewählt (Fragen 45 bis 48; `regeln.md`, R15; „Einführung in der App“, „Ablaufplan 12“).
 Ablaufplan 12 ist am 02.01.2027 gebaut und an der laufenden App geprüft (PR #4115).
+Ablaufplan 13 (Kochmodus, dazu der Multikochmodus) liegt ihm seit dem 02.01.2027 zur Freigabe vor; gebaut ist nichts.
 Daneben stehen Technik und Skill für aufgenommene Filme, es gibt zwei, Kochbuch und Kochmodus, beide nicht
 abgenommen; ob sie weiterlaufen, ist offen, Frage 9).
 
@@ -1023,6 +1024,76 @@ selben Tag: „Eigener Satz ohne Favorit“ und „Abfrage im Schritt weglassen�
     sind grün.
   - Nicht prüfbar: iPhone und Safari. Nicht geprüft: die Rolle Kommentieren; Englisch und Französisch am Fenster
     der Einkaufsliste (dessen Satz ist unverändert); das Fenster in der dunklen Ansicht bei 320 px.
+
+**Ablaufplan 13: Einführung des Kochmodus, dazu der Multikochmodus (zur Freigabe vorgelegt am 02.01.2027).**
+Seine Wahl vom selben Tag: womit weiter, „Kochmodus“; als Stellen „Schrittkarte wischen“, „Timer „20 Min.““, „Lasche
+„Kochmodus““ und, als eigene Antwort, „Multikochmodus“; keine weiteren (Fragen 49 und 50). Gelesen am Code und an der
+laufenden App angesehen („Fahrplan“, „1 · Kochmodus“; der Multikochmodus unten).
+
+- **Beginn:** beim ersten Öffnen des Kochmodus am Handy im Hochformat, über den Knopf „Kochmodus“ am Rezept. Das
+  ist auch der letzte Tipp der ersten Folge der Rezeptansicht: Ein neues Mitglied kommt also aus ihr gleich in
+  diese. Nicht, wenn der Kochmodus aus dem Ablauf eines Menüs geöffnet ist oder durch Drehen ins Querformat aufging
+  (dort fehlt die Lasche); dann beim nächsten Mal. Wer sie sieht: wie bei jeder Einführung (Handy, Testmodus und
+  Berechtigung der Rolle, Gäste nie). Der Kochmodus ist dafür eine eigene Seite (`kochmodus`).
+- **Schritt 1, die Schrittkarte:** Im Rahmen steht die Karte des ersten Schritts. Satz: „Jede Karte ist ein Schritt
+  des Rezepts. Wische nach links, und der nächste Schritt kommt.“ Der Wisch ist echt, er ändert nur die Ansicht. Hat
+  das Rezept nur einen Schritt, entfällt er.
+- **Schritt 2, der Timer:** Die Einführung holt die erste Karte mit einer Zeitangabe nach vorn; Rahmen und Satz
+  erscheinen, wenn sie steht (R13). Im Rahmen steht die Pille mit der Zeit („20 Min.“). Satz: „Nennt ein Schritt
+  eine Zeit, startest du hier den Timer dafür. Am Ende meldet er sich mit einem Ton. Tippe darauf, und es geht
+  weiter.“ Empfohlen: Der Tipp zählt nur (zur Entscheidung, unten). Hat das Rezept keinen Schritt mit Zeitangabe,
+  entfällt er (zur Entscheidung, unten).
+- **Schritt 3, die Lasche:** Im Rahmen steht die grüne Lasche am rechten Rand. Satz: „Über diese Lasche beendest du
+  den Kochmodus. Du kannst sie hoch und runter schieben. Tippe darauf, und die Einführung ist zu Ende.“ Der Tipp
+  zählt nur: Der Kochmodus bleibt offen, und das Mitglied kocht weiter. Der echte Tipp würfe es zurück in die
+  Rezeptansicht, aus der es eben kam. (Im Fahrplan stand dieser Tipp noch als echt.)
+- **Ende:** Nach dem Tipp auf die Lasche ist die Einführung weg, der Kochmodus steht frei da.
+- **Multikochmodus, eine eigene Folge mit einem Schritt (`kochmodus-mehrere`):** nur für Mitglieder, deren Rolle der
+  Schalter „parallel kochen“ freigibt (`parallelKochen`; Vorgabe des Codes: für alle Rollen aus). Im Rahmen steht der
+  runde Knopf oben rechts in der Titelzeile. Satz: „Kochst du mehrere Gerichte, nimmst du hier ein weiteres Rezept
+  dazu. Das bisherige läuft im Hintergrund weiter und wartet unten in einer Leiste. Tippe darauf, und die Einführung
+  ist zu Ende.“ Der Tipp zählt nur: Der echte öffnete das Fenster „Was kochst du dazu?“, und ein dort gewähltes
+  Rezept kommt in die Kochsitzung, die am Konto steht und auf allen Geräten gilt (R12). Eigene Folge nach R8, wie
+  „Mein Netzwerk“: Wer den Kochmodus schon kennt und den Schalter später bekommt, sieht nur sie. Wer neu ist, sieht
+  sie am nächsten Rezept, das er im Kochmodus öffnet (je geöffnetem Rezept läuft eine Folge).
+- **Nicht im Plan** (von ihm nicht gewählt oder nicht vorgeschlagen): die Balken oben, „Heute gekocht“, die Zutaten
+  unten, die Marke eines laufenden Timers. Vom Multikochmodus: das Fenster „Was kochst du dazu?“ und die Leiste
+  selbst. Die Leiste steht erst da, wenn ein zweites Rezept kocht; der Satz am Knopf nennt sie.
+- **Länge:** drei Schritte; zwei an einem Rezept ohne Zeitangabe oder mit nur einem Schritt. Die Folge des
+  Multikochmodus hat einen.
+- **Zur Entscheidung:**
+  1. Der Tipp auf den Timer. Empfohlen: Er zählt nur. Der andere Weg: echt, mit einem zweiten Schritt, der ihn am
+     roten Quadrat wieder stoppt. Dann fragt das Gerät beim ersten Start womöglich mitten in der Einführung, ob die
+     App Mitteilungen senden darf (eine einmalige Abfrage, R15), und wer nach dem Start „Überspringen“ tippt, hat
+     einen laufenden Timer, der später klingelt.
+  2. Ein Rezept ohne Zeitangabe. Empfohlen: Der Schritt entfällt dort. Folge: Wer den Kochmodus zum ersten Mal an
+     einem solchen Rezept öffnet, bekommt den Timer nie erklärt. Der andere Weg: eine eigene Folge für den Timer,
+     die am ersten Rezept mit Zeitangabe beginnt (wie das Schloss an der Rezeptansicht). Dann sehen ihn alle, aber
+     erst am zweiten Rezept, das sie im Kochmodus öffnen.
+  3. Der Multikochmodus. Empfohlen: die eigene Folge mit dem einen Schritt oben. Die anderen Wege: derselbe Schritt
+     in der Folge des Kochmodus, vor der Lasche (dann sieht ihn nie, wer den Kochmodus schon kennt und den Schalter
+     später bekommt); oder mehr zeigen, auch das Fenster und die Leiste (dafür lege ich ihm erst die Stellen vor).
+  Dazu, in der Frage nach der Freigabe: ob ein Satz das Querformat nennt. Empfohlen: nein, die Sätze bleiben kurz.
+  Mit Satz hieße Schritt 1: „Jede Karte ist ein Schritt. Wische nach links, und der nächste kommt. Drehst du das
+  Handy quer, stehen die Schritte untereinander.“
+- **Was es nach sich zieht:** vier neue Sätze in drei Sprachen, einrichtbar (R6); zwei neue Namen am Profil. Die
+  Folge des Multikochmodus sieht niemand, solange der Schalter für keine Rolle an ist (wie er im echten Projekt
+  steht, ist von hier nicht geprüft). Das Startbudget hat 2 kB Luft (Tech-Check P88); reicht es nicht, steht das vor
+  dem Bau bei ihm.
+- **Hier nicht prüfbar:** iPhone und Safari, und ob das Gerät nach Mitteilungen fragt.
+
+**Der Multikochmodus, an der laufenden App angesehen** (02.01.2027, wie oben, die Rolle Bearbeiten mit dem Schalter
+`parallelKochen`; 393 × 793 und 320 × 568 px): Mit dem Schalter hat der Kochmodus oben eine Titelzeile mit dem Namen
+des Rezepts und rechts den runden Knopf „Weiteres Rezept dazunehmen“ (Topf mit Plus). Der Tipp öffnet von unten das
+Fenster „Was kochst du dazu?“ mit „Abbrechen“, der Zeile „… läuft im Hintergrund weiter, samt Timer.“ und einer
+Suche; Vorschläge gab es in den Testdaten keine. Schließen ohne Wahl hinterlässt nichts. Ein gewähltes Rezept kommt
+nach vorn, das bisherige steht unten in einer Leiste („Linsensuppe … Schritt 1 / 4“), dazu kurz der Hinweis „…
+läuft im Hintergrund“ mit „Zurück“; die Schrittkarte wird um die Leiste kürzer (bei 320 px noch 191 px hoch). Ein
+Tipp auf die Leiste tauscht die beiden. Die Lasche beendet nur das Rezept vorn, das andere rückt nach; ein zweiter
+Tipp beendet den Kochmodus. Am Konto: Schon das Öffnen des Kochmodus legt mit dem Schalter `cookingSessions/{uid}`
+an (das Rezept vorn, die Kennung des Geräts); mit dem zweiten Rezept stehen dort beide mit ihrem Schritt. Nicht
+angesehen: Vorschläge im Fenster („Zuletzt gekocht“, verknüpfte Rezepte), mehr als zwei Rezepte, das Wischen in der
+Leiste, die Leiste außerhalb des Kochmodus.
 
 **Ablaufplan 2: Einführung am Menü mit seinen Bildschirmfotos (freigegeben und gebaut am 01.01.2027).**
 Plan 1 vom selben Tag (ein Schritt auf dem Eintrag, die Bilder nur als Wissen für den Satz) hat er nicht freigegeben:
@@ -2126,6 +2197,10 @@ kämen dann aus dem Fahrplan.
     „Kochmodus““ und als eigene Antwort „Multikochmodus“; zu den weiteren Stellen „Keine weiteren“ (nicht gewählt:
     „Balken oben“, „„Heute gekocht““, „Zutaten unten“). „Multikochmodus“ ist gelesen als das parallele Kochen
     (`regeln.md`, R3, Deutung).
+51. **Ablaufplan 13 (Kochmodus, dazu der Multikochmodus) freigeben?** Vorgelegt am 02.01.2027 als Auswahlfragen:
+    die Freigabe (mit oder ohne Satz zum Querformat), der Tipp auf den Timer (zählt nur oder echt), das Rezept ohne
+    Zeitangabe (Schritt entfällt oder eigene Folge) und der Multikochmodus (eigene Folge mit einem Schritt, derselbe
+    Schritt in der Folge des Kochmodus, oder mehr zeigen). Offen.
 
 ## Nebenbefunde
 
