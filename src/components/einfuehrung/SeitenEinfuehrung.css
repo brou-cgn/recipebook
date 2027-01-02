@@ -10,22 +10,6 @@
   pointer-events: none;
 }
 
-/* Als App auf dem iPhone beginnt die Seite erst unter der Statusleiste (viewport-fit=cover ist nicht gesetzt, hooks/useViewportFitCover.js).
-   Den Streifen darüber malt iOS im Grund von body, die Flächen der Einführung reichen nicht hinein: Er blieb hell, und das Abdunkeln
-   sah oben abgeschnitten aus. Solange die Einführung zu sehen ist, trägt body deshalb den Ton, den der Grund der Seite unter ihr
-   hat. Die Seite selbst behält ihren: Er liegt als Fläche über dem von body und unter allem anderen. */
-body:has(> .seiten-einfuehrung:not([hidden])) {
-  background: var(--color-einfuehrung-streifen);
-}
-
-body:has(> .seiten-einfuehrung:not([hidden]))::before {
-  content: '';
-  position: fixed;
-  inset: 0;
-  z-index: -10;
-  background: var(--color-bg);
-}
-
 /* Vier Flächen um die Stelle herum zeichnen weich. So bleibt die Stelle scharf, ohne dass eine Fläche ein Loch bräuchte (clip-path
    über einem Weichzeichner ist in Safari nicht geprüft). Sie fangen auch jede Berührung neben der Stelle ab. */
 .seiten-einfuehrung__unscharf {

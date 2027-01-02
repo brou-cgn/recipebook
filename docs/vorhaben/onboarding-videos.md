@@ -116,8 +116,10 @@ ist nichts davon (Frage 71).
 Am Nachmittag desselben Tages kamen nach einem Durchgang am iPhone drei Wünsche, mit einem Bildschirmfoto der Küche und
 zwei Aufnahmen der Menüansicht: Das Abdunkeln ist oben abgeschnitten, die Rahmen stehen noch in der nächsten Szene, und
 die Knöpfe der Menüansicht blitzen beim Tippen grau auf (`regeln.md`, R4 und R10). Die Korrektur ist gebaut und geprüft:
-Abschnitt „Einführung in der App“, „Korrektur nach seinen Aufnahmen vom 02.01.2027“. Branch
-claude/quirky-edison-7msxbc, noch kein PR; am iPhone nicht abgenommen (Frage 80).
+Abschnitt „Einführung in der App“, „Korrektur nach seinen Aufnahmen vom 02.01.2027“. Auf seine Antworten im
+Auswahl-Dialog hin ist der Streifen oben auch bei den Fenstern der App abgedunkelt, und die Übung des Multikochmodus geht
+nach der Wahl des Rezepts sofort weiter (Fragen 81 bis 83). Branch claude/quirky-edison-7msxbc; am iPhone nicht
+abgenommen (Frage 80).
 
 **Ziel:** Mitglieder lernen die App kennen, je Seite eine kurze Einführung (`regeln.md`, R3 und R5): in der App
 selbst, beim ersten Öffnen der Seite, zum Selbst-Durchklicken. Aufgenommene Filme derselben Seiten entstehen per
@@ -2258,7 +2260,12 @@ nicht“.
   `viewport-fit=cover` nicht gesetzt ist (PR #3594, zurückgenommen; `src/hooks/useViewportFitCover.js`). Den Streifen
   darüber malt iOS im Grund von `body`, keine Fläche der Einführung reicht hinein. Solange sie zu sehen ist, trägt
   `body` jetzt den abgedunkelten Ton (`--color-einfuehrung-streifen`), und der eigentliche Grund der Seite liegt als
-  Fläche darüber (`SeitenEinfuehrung.css`).
+  Fläche darüber (`src/index.css`).
+- **Derselbe Streifen bei den Fenstern der App** (Frage 83, „Gleich mit umsetzen“). Ein Fenster dunkelt nur im
+  Dunkelmodus ab, hell zeichnet es die Seite nur weich (`DialogGrund.css`, Entscheidung vom 28.12.2026, Tech-Check A9):
+  Zu sehen ist der Streifen hell deshalb nur an der Rezept-Vorschau nach langem Drücken, dunkel an jedem Fenster. Die
+  Frage an ihn hatte das nicht gesagt, sondern von „abgedunkelt“ für alle Fenster gesprochen; gesagt ist es ihm bei der
+  Abgabe. Hell ist an den Fenstern nichts geändert. Alle drei Fälle stehen an einer Stelle (`src/index.css`).
 - **Rahmen.** Rahmen, Ring, Finger und Karte gehen mit dem Handgriff. Vorher standen sie 0,25 s voll da und blendeten
   dann 0,2 s aus, während das Fenster schon aufging. Öffnet der Handgriff ein Fenster, schließt sich auch die Stelle
   sofort; ist sie ganz zu, nimmt die Einführung sie weg, sonst bliebe ihr Rand als feiner Umriss stehen. Die Zeit bis
@@ -2273,15 +2280,22 @@ zu sehen (vorher gut 500 ms), am Kochmodus sofort, und die Stelle ist geschlosse
 Tipp auf die Einkaufsliste der Menüansicht ist das Fenster der Portionen da erst zur Hälfte eingeblendet. Die Seite
 unter der Einführung ist mit dem neuen Grund Bildpunkt für Bildpunkt gleich (Küche, Kochbuch, Festtafel, Menüansicht, hell
 und dunkel; verschieden ist nur der pulsierende Rahmen), und nach „Überspringen“ trägt `body` wieder seinen
-Grund. Automatisch: `SeitenEinfuehrung.test.js`, `SeitenEinfuehrung.css.test.js`, `MenuDetail.css.test.js`. **Nicht
-geprüft:** das iPhone. Streifen und graue Markierung gibt es nur dort; offen ist auch, wie schnell iOS den Streifen neu
+Grund. Automatisch: `SeitenEinfuehrung.test.js`, `SeitenEinfuehrung.css.test.js`, `statusStreifen.test.js`,
+`MenuDetail.css.test.js`. **Nicht geprüft:** das iPhone. Streifen und graue Markierung gibt es nur dort; offen ist auch, wie schnell iOS den Streifen neu
 malt (laut `index.html` tut es das beim Start der App spät). Startbudget, mit den Platzhaltern der CI gemessen:
 351,2 von 352 kB, unverändert.
 
-Beim Messen aufgefallen, vor der Korrektur genauso und nicht behoben (Frage 81): In der Übung des Multikochmodus
-bleibt der Bildschirm nach der Wahl des Rezepts sechs Sekunden lang dunkel, bevor Schritt 3 erscheint. Das Fenster
-verschwindet im selben Augenblick, in dem die Leiste erscheint; der Schritt liest „erledigt“ nur an einer Stelle ab,
-die noch dasteht, und wartet deshalb seine ganze Geduld ab (`geduld: 6000` in `kochmodus.js`).
+Beim Messen aufgefallen und auf sein Ja mit behoben (Frage 81): In der Übung des Multikochmodus blieb der Bildschirm
+nach der Wahl des Rezepts sechs Sekunden lang dunkel, bevor Schritt 3 erschien. Das Fenster verschwindet im selben
+Augenblick, in dem die Leiste erscheint; der Schritt las „erledigt“ nur an einer Stelle ab, die noch dasteht, und wartete
+deshalb seine ganze Geduld ab (`geduld: 6000` in `kochmodus.js`). Jetzt sagt der Schritt, dass der Handgriff die Stelle
+selbst wegnimmt (`nimmtStelleWeg`). An der laufenden App gemessen: Schritt 3 steht 0,2 s nach der Wahl da. Ob sich die
+Leiste mit seinen echten Rezepten ebenso verhält, zeigt erst sein Gerät.
+
+**Geprüft an den Fenstern** (02.01.2027, ebenso): Portionen für die Einkaufsliste am Menü, Suche des Kochbuchs und
+Rezept-Vorschau, hell und dunkel, ohne Einführung: `body` trägt den richtigen Ton, solange etwas offen ist, und danach
+wieder seinen; die Seite im Bild ist gleich (an der Vorschau hell weichen Farbwerte um höchstens 3 von 255 ab).
+Automatisch: `src/statusStreifen.test.js`.
 
 **Vorher und nachher** (31.12.2026, `scripts/screenshots/run.sh`, Handy hell, Handy dunkel, Desktop hell): `kochbuch`,
 `kochbuch-karte-aufgedeckt`, `startseite`, `kochatelier-stapel`, `festtafel`, `chefkoch` und `chefkoch-zeitleiste`
@@ -3091,11 +3105,17 @@ kämen dann aus dem Fahrplan.
     selben Tag: „Ziel-Sammlung“ (nicht gewählt: „Ziel-Liste“). `regeln.md`, R16.
 80. **Abnahme am iPhone: die Korrektur vom 02.01.2027.** Offen. Zu achten ist auf den Streifen mit Uhrzeit und Akku (dunkel,
     solange eine Einführung läuft, danach wieder wie vorher), auf den Rahmen beim Tipp auf die Einkaufsliste der
-    Menüansicht und auf die Knöpfe dort (kein graues Aufblitzen). Die Einführungen kommen mit „Intro erneut anzeigen“
-    wieder.
-81. **Sechs Sekunden Dunkel in der Übung des Multikochmodus: gleich mit beheben?** Vorgelegt am 02.01.2027 als
-    Auswahlfrage; offen. Ursache und Beobachtung stehen bei „Korrektur nach seinen Aufnahmen vom 02.01.2027“.
-82. **Pull Request für die Korrektur vom 02.01.2027?** Vorgelegt am 02.01.2027 als Auswahlfrage; offen.
+    Menüansicht und auf die Knöpfe dort (kein graues Aufblitzen). Ohne Einführung: der Streifen, wenn die Vorschau eines
+    Rezepts offen ist (langes Drücken auf eine Kachel des Kochbuchs), und im Dunkelmodus bei jedem Fenster. Die
+    Einführungen kommen mit „Intro erneut anzeigen“ wieder.
+81. ~~Sechs Sekunden Dunkel in der Übung des Multikochmodus: gleich mit beheben?~~ Beantwortet am 02.01.2027 im
+    Auswahl-Dialog: „Gleich mit beheben“ (nicht gewählt: „Als Befund eintragen“, „Nichts tun“). Behoben am selben Tag:
+    „Korrektur nach seinen Aufnahmen vom 02.01.2027“.
+82. ~~Pull Request für die Korrektur vom 02.01.2027?~~ Beantwortet am 02.01.2027 im Auswahl-Dialog: „Ja, öffnen und
+    mergen“ (nicht gewählt: „Nein, noch nicht“).
+83. ~~Streifen der Statusleiste auch bei den Fenstern der App abdunkeln?~~ Beantwortet am 02.01.2027 im Auswahl-Dialog:
+    „Gleich mit umsetzen“ (nicht gewählt: „Erst am iPhone ansehen“, das war Claudes Empfehlung, und „So lassen“).
+    Umgesetzt am selben Tag; hell betrifft es nur die Rezept-Vorschau.
 
 ## Nebenbefunde
 

@@ -50,6 +50,34 @@ body {
   overscroll-behavior-x: none;
 }
 
+/* Als App auf dem iPhone beginnt die Seite erst unter der Statusleiste (viewport-fit=cover ist nicht gesetzt, hooks/useViewportFitCover.js).
+   Den Streifen darüber malt iOS im Grund von body, keine Fläche der App reicht hinein: Dunkelt die App ab, blieb er hell, und das
+   Abdunkeln sah oben abgeschnitten aus. Solange etwas abdunkelt, trägt body deshalb den Ton, den der Grund der Seite darunter hat.
+   Die Seite selbst behält ihren: Er liegt als Fläche über dem von body und unter allem anderen. Was abdunkelt: ein Fenster
+   (DialogGrund.css, nur im Dunkelmodus, hell zeichnet es nur weich), die Rezept-Vorschau und die Einführung einer Seite, die auch
+   über einem Fenster liegen kann und deshalb zuletzt steht. */
+@media screen {
+  body:has(.dialog-grund) {
+    background: var(--color-dialog-streifen);
+  }
+
+  body:has(.rezept-vorschau-overlay:not(.rezept-vorschau-overlay--schliesst)) {
+    background: var(--color-vorschau-streifen);
+  }
+
+  body:has(> .seiten-einfuehrung:not([hidden])) {
+    background: var(--color-einfuehrung-streifen);
+  }
+
+  body:has(.dialog-grund, .rezept-vorschau-overlay, > .seiten-einfuehrung:not([hidden]))::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    z-index: -10;
+    background: var(--color-bg);
+  }
+}
+
 code {
   font-family: source-code-pro, Menlo, Monaco, Consolas, 'Courier New',
     monospace;

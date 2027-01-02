@@ -1030,6 +1030,34 @@ describe('ein Tipp, der die Stelle selbst wegnimmt: das Kreuz eines Fensters, da
     expect(karte()).toHaveTextContent('Mit „Neue Rezepte“ sortierst du das Kochbuch neu.');
   });
 
+  // Die Wahl im Fenster schließt es (das Rezept dazunehmen im Kochmodus): Abgelesen wird an der Seite, was danach dasteht
+  const WAHL = {
+    text: 'kochbuchSuche', ziel: () => document.getElementById('kreuz'), erledigt: () => !document.getElementById('kreuz'), geduld: 6000,
+  };
+
+  test('auch an der Seite abgelesen (`nimmtStelleWeg`): Es geht gleich weiter, ohne die Geduld des Schritts abzuwarten', () => {
+    oeffneMitFenster([{ ...WAHL, nimmtStelleWeg: true }, TIPPEN]);
+    expect(karte()).toHaveTextContent('Schritt 1 von 2');
+    fireEvent.click(screen.getByRole('button', { name: 'Fenster schließen' }));
+    vor(50);
+    expect(wurzel()).toHaveAttribute('data-blende', 'zu');
+    vor(250);
+    expect(karte()).toHaveTextContent('Schritt 2 von 2');
+  });
+
+  test('ohne `nimmtStelleWeg` wartet der Schritt auf seine Stelle: Verschwunden heißt nicht erledigt', () => {
+    oeffneMitFenster([WAHL, TIPPEN]);
+    fireEvent.click(screen.getByRole('button', { name: 'Fenster schließen' }));
+    vor(3000);
+    expect(karte()).toHaveTextContent('Schritt 1 von 2');
+  });
+
+  test('`nimmtStelleWeg` zählt erst, wenn die Stelle einmal dastand', () => {
+    oeffne([{ ...WAHL, nimmtStelleWeg: true, geduld: 2000 }, TIPPEN]);
+    vor(1000);
+    expect(karte()).toBeNull();
+  });
+
   test('als letzter Schritt ist die Einführung damit zu Ende, und sie gilt als gesehen', () => {
     oeffneMitFenster([KREUZ]);
     fireEvent.click(screen.getByRole('button', { name: 'Fenster schließen' }));

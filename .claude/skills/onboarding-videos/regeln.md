@@ -312,8 +312,8 @@ ihn übermittelt hat; nachprüfen lässt er sich von hier aus nicht.
 - **Deutung**:
   - „Oben abgeschnitten“: Als App auf dem Home-Bildschirm beginnt die Seite erst unter der Statusleiste, den Streifen
     darüber malt iOS im Grund der Seite. Er blieb hell. Solange die Einführung zu sehen ist, trägt er jetzt den
-    abgedunkelten Ton, ohne Weichzeichner: Es steht nichts darin, was weichzuzeichnen wäre. Die Fenster der App
-    selbst haben denselben hellen Streifen; sie hat er nicht genannt, sie sind unverändert (R12).
+    abgedunkelten Ton, ohne Weichzeichner: Es steht nichts darin, was weichzuzeichnen wäre. Für die Fenster der App
+    gilt seit dem 02.01.2027 dasselbe, wo sie abdunkeln (im Auswahl-Dialog gewählt: „Gleich mit umsetzen“).
   - Die Wahl gilt für das Onboarding in der App (R5); ein aufgenommener Film zeigt sie, weil er die App zeigt.
   - Maße und Farbe sind die Vorgaben des Entwurfs, auf den er sich bezieht: Rahmen in der Akzentfarbe, Grund zur
     Hälfte abgedunkelt und leicht weichgezeichnet. Die Vergrößerung war dort ausgeschaltet und ist nicht gewählt.
@@ -329,7 +329,8 @@ ihn übermittelt hat; nachprüfen lässt er sich von hier aus nicht.
   - Die App zeichnet den Grund hinter jedem Fenster ebenfalls weich (`src/components/DialogGrund.css`). Der Rahmen
     unterscheidet die Einführung davon; den Einwand hat Claude genannt, gewählt hat er trotzdem so.
 - **Umgesetzt**: `src/components/einfuehrung/SeitenEinfuehrung.css` (Farben in `src/tokens.css`:
-  `--color-einfuehrung-grund`, `--color-einfuehrung-streifen` für die Statusleiste, `--shadow-einfuehrung-schein`). Die Filme `kochbuch` und `kochmodus` zeigen sie nicht.
+  `--color-einfuehrung-grund`, `--shadow-einfuehrung-schein`), der Streifen der Statusleiste in `src/index.css`
+  (`--color-einfuehrung-streifen`). Die Filme `kochbuch` und `kochmodus` zeigen sie nicht.
 - **Prüfen**: Vor jedem Handgriff ist zu erkennen, welche Stelle gemeint ist: Sie ist hell und scharf und trägt den
   Rahmen, alles andere ist abgedunkelt und unscharf, und der Text spricht von genau dieser Stelle. Am Bild: die
   Bildschirme `kochbuch-einfuehrung-…` der Sichtprüfung (`scripts/screenshots/capture.js`), hell und dunkel. Der

@@ -245,6 +245,8 @@ function lageImBild({ breite, hoehe, stelle }) {
  *   (`change` einer Auswahl, `click` auf einen Knopf); `trifft(element, ereignis)` grenzt ein, wo in der Stelle es zählt (ein Reiter
  *   der Leiste, nicht der Rand dazwischen) oder welches (die Richtung eines Wischs). Ein Ereignis zählt auch, wenn es die Stelle
  *   selbst wegnimmt (das Kreuz eines Fensters, das sofort schließt); sie schließt sich dann gleich.
+ * - `nimmtStelleWeg`: Der Handgriff nimmt die Stelle selbst weg (die Wahl im Fenster schließt das Fenster). `erledigt` gilt dann auch,
+ *   wenn sie nicht mehr dasteht; sonst wartete der Schritt `geduld` ab, ehe es weitergeht.
  * - `danach(ziel)`: die Stelle, um die der Rahmen nach dem Handgriff liegt, wenn es eine andere ist (die nächste Schrittkarte im
  *   Kochmodus: Die gewischte steht dann nicht mehr im Bild). Nur mit `erledigt`.
  * - `verlaesst`: Der Handgriff führt von der Seite weg oder öffnet ein Fenster über ihr (nur mit `ereignis`). Mit ihm ist die
@@ -375,6 +377,8 @@ export default function SeitenEinfuehrung({ schritte: anfangs, eigeneTexte, onEn
     let gezeigt = false;
     // Der Handgriff hat die Stelle selbst weggenommen: Es gibt nichts mehr, woran man seine Wirkung ansehen könnte
     let stelleWeg = false;
+    // Stand die Stelle dieses Schritts schon da?
+    let standDa = false;
     // Die Seite rollt die Stelle in die Mitte: seit wann, wo die Stelle zuletzt stand und wann sie sich zuletzt bewegt hat
     let rollen = null;
     // Der Teil der Stelle, der den Ring trägt, und dessen Rundung
@@ -464,11 +468,13 @@ export default function SeitenEinfuehrung({ schritte: anfangs, eigeneTexte, onEn
       zuSeit = 0;
       ereignisKam = false;
       stelleWeg = false;
+      standDa = false;
       setIndex(zu);
     };
 
     const nimm = (ziel, bedienbar, schritt, jetzt) => {
       l.ziel = ziel;
+      standDa = true;
       l.geste = schritt.geste || 'tippen';
       l.ohneWirkung = Boolean(schritt.ohneWirkung);
       l.bedienbar = bedienbar;
@@ -623,7 +629,8 @@ export default function SeitenEinfuehrung({ schritte: anfangs, eigeneTexte, onEn
       // Zuerst, ob der Schritt getan ist: Öffnet der Handgriff selbst ein Fenster (der Such-Knopf die Suche), zählt er, bevor das
       // Fenster unten als fremd gilt. Sonst träte die Einführung zurück und wartete verdeckt hinter der offenen Suche.
       // Ein Ereignis zählt auch, wenn die Stelle mit ihm verschwunden ist: Sonst wartete der Schritt auf ein Kreuz, das es nicht mehr gibt
-      if (!tritt && (ereignisKam || (l.ziel?.isConnected && schritt.erledigt?.(l.ziel)))) {
+      const ablesbar = l.ziel?.isConnected || (schritt.nimmtStelleWeg && standDa);
+      if (!tritt && (ereignisKam || (ablesbar && schritt.erledigt?.(l.ziel)))) {
         if (schritt.danach && l.ziel?.isConnected) {
           const neue = schritt.danach(l.ziel) || l.ziel;
           // Der Rahmen gehörte zur alten Stelle: Um die neue blendete er sonst noch einmal sichtbar aus

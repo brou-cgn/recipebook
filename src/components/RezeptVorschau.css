@@ -2,7 +2,7 @@
    unscharfer, leicht abgedunkelter Hintergrund, Karte mit Bild und Zutaten, darunter das Menü
    aus durchscheinendem Material. Die Karte wächst aus der gedrückten Zeile (transform-origin
    setzt die Komponente) und materialisiert sich: Unschärfe und Skalierung gemeinsam, ohne
-   Überschwingen. */
+   Überschwingen. Den Streifen unter der Statusleiste des iPhones dunkelt index.css mit ab. */
 
 .rezept-vorschau-overlay {
   position: fixed;
