@@ -170,7 +170,7 @@ Alles unter `src/components/einfuehrung/`, wo kein anderer Ordner dasteht.
 | welche Stellen eine Seite erklärt, in welcher Reihenfolge, für wen (`wenn`) | `<seite>.js`; die Seite selbst markiert die Stelle mit `data-einfuehrung` |
 | die Vorgabe eines Satzes (Deutsch, Englisch, Französisch) | `src/i18n/texte/einfuehrung.js`. Einen eigenen Satz trägt der Eigentümer selbst ein (Einstellungen › Allgemein, R6) |
 | eine weitere Folge einer Seite und wann sie läuft | `folgen` in `<seite>.js`, derselbe Name in `folgen.js`; dort auch, an welcher Berechtigung der Rolle sie hängt (`BRAUCHT`) |
-| eine neue Seite | `seiten.js`, ihre Sätze, und in `src/app/Hauptapp.js`, wann sie offen dasteht |
+| eine neue Seite | `seiten.js`, ihre Sätze, und in `src/app/Hauptapp.js`, wann sie offen dasteht. Weiß das nur die Seite selbst (ein Fenster, ein Zustand wie das Tagesmenü im Kochatelier), meldet sie es mit `useMelde` aus `gemeldet.js` |
 | wer eine Einführung bekommt und wann sie als gesehen gilt | `src/app/useSeitenEinfuehrung.js` |
 | Aussehen: Abdunkeln, Rahmen, Ring, Karte mit dem Satz, Blende | `SeitenEinfuehrung.css`, Farben in `src/tokens.css` |
 | Mechanik: wann ein Schritt erscheint, die Stelle mittig holen, Platz für die Karte, Gesten | `SeitenEinfuehrung.js`; was gesperrt ist, `sperre.js` |
@@ -324,7 +324,16 @@ An der laufenden App im Handyformat gegen die Emulatoren, nicht am Film.
   für die Probe selbst: ein Rezept, dessen Titel drei Zeilen braucht (dann steht eine Stelle beim Öffnen am unteren
   Rand, R13), mit fünf Kochtagen und vier Bewertungen (dann wächst ein Fenster über den Bildschirm, R12) und einem
   verlinkten Rezept (die Einkaufsliste fragt dann zuerst nach den Portionen). Geh ihn in 393 × 793 (sein iPhone, aus
-  seinen Bildschirmfotos abgeleitet), hell und dunkel, und einmal mit „Bewegung reduzieren“.
+  seinen Bildschirmfotos abgeleitet), hell und dunkel, und einmal mit „Bewegung reduzieren“. Besteht eine Stelle aus
+  mehreren Elementen (Kacheln, Zeilen), geh sie mit einer ungeraden und mit einer großen Zahl: Ein Rahmen „von …
+  bis“ (`bis`) liegt nur um das erste und das zweite Element, nicht um das, was daneben steht. Am Tagesmenü lag er
+  bei drei Kacheln nur um die linke Spalte, und bei fünf am kleinen Handy die Karte auf der ersten Reihe
+  (02.01.2027).
+- Sieh nach, was nach dem Ende kommt. Endet eine Einführung mit einem echten Handgriff, der etwas öffnet, warte
+  danach an der laufenden App einige Sekunden, auch mit einem Konto, das noch keine Einführung kennt. `Hauptapp.js`
+  nimmt die erste Seite seiner Reihe, die offen dasteht: Steht die eigene Seite nach dem Handgriff nicht mehr so
+  da, ist die nächste dran, und deren Einführung beginnt über dem, was gerade aufging. Am Tagesmenü wäre so die
+  Einführung des Ateliers über dem offenen Filter gestartet (02.01.2027).
 - Geh sie auch in den Rollen, die Mitglieder wirklich haben, und an einem fremden Rezept oder Menü, nicht nur als
   Admin am eigenen der Testdaten: Dort fehlen Knöpfe, eine Folge endet an einem anderen Schritt (dessen Satz dann
   das Ende ansagen muss, R12), und ein echter Handgriff kann an den Rechten scheitern. An der Rezeptansicht fiel so

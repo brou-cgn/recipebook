@@ -97,7 +97,9 @@ Liste verdrängt, auch ohne Einführung: Er steht auf seinen Wunsch als Befund M
 Als Nächstes hat er „Kochatelier: Tagesmenü“ gewählt (Frage 67) und am 02.01.2027 fünf Stellen dazu („Die Stellen
 des Tagesmenüs“, Frage 68): die Kacheln, „…“ an der Kachel, „Zurück zum Swipestapel“ und den Filter für eine andere
 Liste und für alle Listen. Ablaufplan 15 dazu hat er am 02.01.2027 freigegeben (Frage 69), mit einem Schritt am
-Filter.
+Filter. Gebaut und an der laufenden App geprüft ist er am selben Tag („Ablaufplan 15“, „Gebaut“, „Geprüft“):
+Branch `claude/youthful-babbage-2ubqjl` (Commits 2135aac und 34f4c7e, noch kein PR). Ob ein Pull Request geöffnet wird,
+ist ihm als Auswahlfrage gestellt (Frage 70); am iPhone nicht abgenommen (Frage 71).
 Daneben stehen Technik und Skill für aufgenommene Filme, es gibt zwei, Kochbuch und Kochmodus, beide nicht
 abgenommen; ob sie weiterlaufen, ist offen, Frage 9).
 
@@ -194,9 +196,13 @@ beim Wischen in einer Spur (die Schrittkarte), nennt der Schritt die Spur als `b
 Scroll-Sperre den Wisch an; und mit `danach` liegt der Rahmen nach dem Handgriff um eine andere Stelle (unten,
 „Ablaufplan 13, ergänzt“, „Gebaut, Teil 1“). Seit der Einführung der Einkaufsliste (02.01.2027) kann auch ein
 Fenster eine Seite sein, das an mehreren Stellen der App aufgeht: Es meldet selbst, wann es mit allen seinen Stellen
-dasteht (`einkaufslisteOffen.js`; im Schritt einer anderen Einführung meldet es nichts), und `Hauptapp.js` nennt es
+dasteht (`gemeldet.js`; im Schritt einer anderen Einführung meldet es nichts), und `Hauptapp.js` nennt es
 vor den Seiten, über denen es liegt. Jeder Schritt zeigt dann das ganze Fenster und legt einen Ring um die Stelle
-zum Tippen (unten, „Ablaufplan 14“, „Gebaut“).
+zum Tippen (unten, „Ablaufplan 14“, „Gebaut“). Seit der Einführung des Tagesmenüs (02.01.2027) meldet auf demselben
+Weg auch eine Seite einen ihrer Zustände: Das Kochatelier meldet, wann das Tagesmenü einer gemeinsamen Liste dasteht
+(`useMelde` in `gemeldet.js`), und `Hauptapp.js` nennt `tagesmenue` vor `atelier`. Eine Seite, die sich so meldet,
+bleibt gemeldet, solange darüber liegt, was ihre Einführung am Ende öffnet: Sonst wäre in dem Augenblick die nächste
+Seite der Reihe dran, und deren Einführung begänne darüber (unten, „Ablaufplan 15“, „Geklärt“).
 
 **Sätze einrichten (R6, gebaut am 31.12.2026):** Einstellungen › Allgemein › Onboarding, „Sätze der Einführungen“
 (`src/components/einstellungen/EinfuehrungTexte.js`), je Seite, Schritt und Sprache ein Feld; leer heißt Vorgabe.
@@ -314,6 +320,7 @@ Blende weich ein- und ausblendet oder springen lässt.
 | Menüansicht (ein geöffnetes Menü der Festtafel) | Auftrag des Eigentümers vom 01.01.2027 („Menüdetailansicht“). Von ihm gewählt am 01.01.2027 (unten, „Stellen zur Auswahl“): Einkaufsliste, „Uhrzeiten festlegen“, „Ablauf planen“, Teilen. Ablaufplan 4 (unten): eine Folge am eigenen Menü, von ihm freigegeben am 01.01.2027 | gebaut am 01.01.2027 nach dem freigegebenen Ablaufplan 4 (PR #4106); das Fenster der Portionen steht seit der Korrektur vom selben Tag scharf da, der Satz darunter (PR #4107; `regeln.md`, R12); nicht abgenommen |
 | Kochmodus | Von ihm gewählt am 02.01.2027 (unten, „Ablaufplan 13, ergänzt“): die Schrittkarte wischen (echt), der Timer und die Lasche „Kochmodus“ (der Tipp zählt nur). Der Multikochmodus als eigene Folge am nächsten Rezept, nur mit dem Schalter „parallel kochen“: „Rezept dazunehmen“, das Fenster „Was kochst du dazu?“, die Leiste zum Wechseln, als Übung, gespeichert wird nichts | gebaut am 02.01.2027 nach dem freigegebenen Ablaufplan 13 (PR #4116, #4117); nicht abgenommen |
 | Einkaufsliste (ein Fenster, an Rezept und Menü) | Von ihm gewählt am 02.01.2027 (unten, „Die Stellen der Einkaufsliste“): eine Zutat abhaken (Übung, am Konto wird nichts gemerkt), „Habe ich immer da“ aufklappen (echt), „Bring!“ (der Tipp zählt nur). Ablaufplan 14 (unten), von ihm freigegeben am 02.01.2027. Sie beginnt nur an einer Liste, die das Mitglied selbst öffnet und an der alle drei Stellen stehen | gebaut am 02.01.2027 nach dem freigegebenen Ablaufplan 14 (PR #4118); das ganze Fenster im Rahmen mit einem Ring an der Stelle hat er am selben Tag bestätigt (Frage 66); nicht abgenommen |
+| Kochatelier: Tagesmenü (die Kacheln einer gemeinsamen Liste) | Von ihm gewählt am 02.01.2027 (unten, „Die Stellen des Tagesmenüs“): die Kacheln (der Tipp zählt nur), „Erzähl, wie war es?“ an der Kachel (Übung, gespeichert wird nichts), „Zurück zum Swipestapel“ (der Tipp zählt nur), der Filter (öffnet sich echt, Ende). Ablaufplan 15 (unten), von ihm freigegeben am 02.01.2027. Sie beginnt, wenn das Tagesmenü einer gemeinsamen Liste mit mindestens einer Kachel dasteht; wer seine Listen allein nutzt, bekommt sie nie | gebaut am 02.01.2027 nach dem freigegebenen Ablaufplan 15 (Branch `claude/youthful-babbage-2ubqjl`, noch kein PR); nicht abgenommen |
 
 **Stellen zur Auswahl: Rezeptansicht und Menüansicht (vorgelegt und von ihm gewählt am 01.01.2027).**
 Sein Auftrag: erst die Stellen per Auswahl, er bestätigt, was zählt, dann der Ablaufplan („Entschieden“). Angesehen
@@ -1459,7 +1466,8 @@ gespeichert“ und „Nur mit allen drei Stellen“.
   - Schritte in `src/components/einfuehrung/einkaufsliste.js`, als Seite `einkaufsliste` in `seiten.js`. Vier Sätze
     in Deutsch, Englisch und Französisch (`einkaufslisteHaken`, `einkaufslisteVorrat`, `einkaufslisteVorratLeer`,
     `einkaufslisteBring`), einrichtbar unter dem Bereich „Einkaufsliste“ (R6).
-  - Das Fenster als Seite: `ShoppingListModal.js` meldet über `einkaufslisteOffen.js`, dass es dasteht, sobald der
+  - Das Fenster als Seite: `ShoppingListModal.js` meldet über `gemeldet.js` (bis Ablaufplan 15
+    `einkaufslisteOffen.js`), dass es dasteht, sobald der
     Vorrat beantwortet und die Abfrage zu ist, „Bring!“ im Fuß steht und mindestens eine Zeile offen ist. Steht
     beim Öffnen schon eine Einführung im Bild (der Schritt der Rezeptansicht), meldet es nichts. `Hauptapp.js`
     nennt die Einkaufsliste als erste der offenen Seiten, sie liegt über Rezept und Menü. Ob der Abschnitt
@@ -1659,6 +1667,67 @@ seiner Auswahl der Stellen (Frage 68). Freigegeben mit „Ja, so bauen“; zum F
   braucht er eine gemeinsame Liste mit mindestens einem Kandidaten und „Intro erneut anzeigen“.
 - **Beim Bau zu klären:** dass die Einführung des Ateliers (die Wische am Stapel) nicht dazwischenkommt, wenn ein
   Mitglied das Atelier zum ersten Mal öffnet und gleich im Tagesmenü steht (Stapel zu Ende).
+- **Gebaut (02.01.2027, Commits 2135aac und 34f4c7e auf dem Branch `claude/youthful-babbage-2ubqjl`):**
+  - Schritte in `src/components/einfuehrung/tagesmenue.js`, als eigene Seite `tagesmenue` in `seiten.js`. Keine
+    weitere Folge von `atelier`: Eine Folge, deren Seite nach zehn Sekunden nicht bereitsteht, setzt für die Sitzung
+    aus, und das Tagesmenü steht oft erst viel später da. Sieben Sätze in Deutsch, Englisch und Französisch
+    (`tagesmenueKacheln`, `tagesmenueKachelnEnde`, `tagesmenueWieWarEs`, `tagesmenueWieWarEsEnde`,
+    `tagesmenueZurueck`, `tagesmenueZurueckEnde`, `tagesmenueFilter`), einrichtbar unter dem Bereich „Tagesmenü im
+    Kochatelier“ (R6).
+  - Die Seite meldet sich selbst: `Tagesmenu.js` meldet über `gemeldet.js` (`useMelde`), wann das Tagesmenü einer
+    gemeinsamen Liste mit mindestens einer Kachel dasteht; `Hauptapp.js` nennt `tagesmenue` vor `atelier`. Der
+    Speicher ist die verallgemeinerte Meldung der Einkaufsliste (vorher `einkaufslisteOffen.js`).
+  - Die Übung: `Kachel.js` meldet die Antwort, statt sie zu speichern, solange die Auswahl oder die Kacheln die
+    Stelle der Einführung sind (`uebung.js`). In Schritt 1 nimmt die Auswahl an einer Kachel keinen Tipp
+    (`Tagesmenu.css`): Das Auswahlfenster des Handys ginge sonst auf, obwohl der Tipp nur zählt.
+  - „Zurück zum Swipestapel“ trägt `data-einfuehrung="atelier-zurueck"`; die Kacheln und ihre Auswahl erkennt die
+    Einführung an der Seite selbst.
+  - Tests: `tagesmenue.test.js`, `gemeldet.test.js`, ein Block in `Tagesmenu.test.js`. Sichtprüfung: die Bildschirme
+    `tagesmenue-einfuehrung-kacheln`, `-wie-war-es`, `-zurueck` und `-filter`; sie scheitern, wenn die Übung eine
+    Stimme ändert (R12).
+- **Geklärt („Beim Bau zu klären“):** Solange das Tagesmenü einer gemeinsamen Liste dasteht, ist die Einführung des
+  Ateliers nicht dran. Wer das Atelier zum ersten Mal öffnet und gleich im Tagesmenü steht, bekommt zuerst diese
+  Einführung; die des Ateliers beginnt, sobald ein Stapel dasteht. Wer die des Ateliers am Stapel überspringt, hat
+  nur sie gesehen: Die des Tagesmenüs kommt im Tagesmenü trotzdem. Beim Prüfen gefunden und behoben: Das Tagesmenü
+  bleibt auch unter dem offenen Filter gemeldet. Mit dem Filter endet diese Einführung, und die des Ateliers wäre
+  sonst in dem Augenblick über dem offenen Filter gestartet.
+- **Von Claude beim Bau entschieden, von ihm nicht bestätigt:**
+  1. „Ziel-Liste“ statt „Zielliste“ im Satz von Schritt 2: So schreibt die App das Wort im Formular der Liste
+     (Englisch „target list“, Französisch „liste cible“).
+  2. Der Rahmen in Schritt 1 liegt um alle Kacheln, bei mehr als zwei Reihen um die ersten zwei: Darunter hat der
+     Satz Platz, am kleinen Handy läge er sonst auf der ersten Reihe. Ein Tipp auf eine Kachel darunter zählt
+     ebenfalls. Der Plan sagte „im Rahmen: die Kacheln“; ihm als Auswahlfrage vorgelegt (Frage 72).
+  3. Ein Tipp auf das Symbol zählt in Schritt 1 als Tipp auf die Kachel.
+  4. Liegt der Filter schon über dem Tagesmenü, wenn es zum ersten Mal dasteht (Wechsel der Liste im Filter), wartet
+     die Einführung, bis er zu ist; bleibt er länger als zehn Sekunden offen, kommt sie erst nach dem nächsten Start
+     der App.
+  5. Der Bereich heißt in den Einstellungen „Tagesmenü im Kochatelier“.
+  6. Bekannte Unschärfe: An einer Liste ohne Ziel-Liste (das Formular verlangt eine, ältere Listen können ohne
+     sein) nennt Satz 2 die Ziel-Liste trotzdem.
+- **Geprüft (02.01.2027, an der laufenden App gegen die Emulatoren, im Handyformat, mit echten Berührungen):**
+  - Rolle Bearbeiten (ohne „Meine Auswahl“) bei 393 × 793, 375 × 667 und 320 × 568: vier Schritte, Rahmen und Karte
+    ganz im Bild, die Karte nie auf der Stelle (bei zwei Kacheln). Admin: dieselben vier Schritte.
+  - Ein Tipp neben die Stelle bewirkt in keinem Schritt etwas. In Schritt 1 zählt der Tipp auf das Symbol, die
+    Auswahl geht nicht auf. In Schritt 2 bewirkt ein Tipp auf die Kachel neben dem Symbol nichts; die Auswahl
+    geöffnet und ohne Antwort geschlossen: Der Schritt bleibt stehen.
+  - An den Daten, nach jeder Folge: die Stimmen beider Mitglieder, die Rezepte der Liste und der Ziel-Liste und das
+    Konto (außer „gesehen“) unverändert, auch nach der Antwort „Koche ich regelmäßig“ an einer Liste mit Ziel-Liste.
+  - Am Ende des Stapels mit einer Liste: zwei Schritte, der zweite sagt das Ende an. Mit zwei Listen: drei Schritte,
+    der Filter als letzter. Liegt das erste Rezept schon in der Ziel-Liste, steht Schritt 2 an der zweiten Kachel.
+  - Drei und fünf Kacheln bei 393, 375 und 320 px: Der Rahmen liegt um beide Spalten. Der erste Bau legte ihn bei
+    ungerader Zahl nur um die linke Spalte (von der ersten bis zur letzten Kachel); behoben. Bei 320 px, und bei
+    fünf Kacheln auch bei 375 px, liegt die Karte auf der zweiten Reihe, die erste ist frei.
+  - Konto, das noch keine Einführung kennt: Am Stapel beginnt die des Ateliers, im Tagesmenü die neue. Direkt im
+    Tagesmenü (Stapel zu Ende) beginnt die neue; die des Ateliers kommt weder über dem offenen Filter noch danach
+    im Tagesmenü, und sie gilt nicht als gesehen.
+  - Eine Liste, die jemand allein nutzt: keine Einführung. Englisch (393 px) und Französisch (320 px): Die Sätze
+    passen auf die Karte. Hell und dunkel fotografiert. Die Einführungen des Ateliers und der Einkaufsliste stehen
+    da wie zuvor.
+  - `npm run test:ci` (501 Suites, 9048 Tests), Lint, knip und Build grün. Startbudget, mit den Platzhaltern der CI
+    gemessen: 351,2 von 352 kB (davor 351,1), es bleiben 0,8 kB (Tech-Check P88). An der Grenze ist nichts geändert.
+  - Nicht geprüft: iPhone und Safari, das Auswahlfenster des iPhones in Schritt 2, die Tastatur im Filter. Mehr als
+    sechs Kandidaten (drei Kacheln je Reihe) nur im Test, nicht an der App. Wie die Einführung des Ateliers beginnt,
+    wenn jemand, der sie noch nicht kennt, aus dem Tagesmenü „Meine Auswahl“ öffnet (nur Rollen mit dieser Funktion).
 
 
 **Ablaufplan 2: Einführung am Menü mit seinen Bildschirmfotos (freigegeben und gebaut am 01.01.2027).**
@@ -2119,7 +2188,7 @@ kleiner aus. So kam am 01.01.2027 zuerst die falsche Zahl 349,0 kB in diesen Tra
 Commits 020d4f98e.
 Stand 02.01.2027, mit der Einführung der Einkaufsliste (Ablaufplan 14): 351,1 kB, 0,9 kB unter der Grenze; der
 Stand von `main` davor (Merge 4f75d7c9), genauso gemessen: 350,9 kB. Am Start kam dazu, wann das Fenster der
-Einkaufsliste offen dasteht (`einkaufslisteOffen.js`, eine Zeile in `Hauptapp.js`). Derselbe Fehler noch einmal:
+Einkaufsliste offen dasteht (heute `gemeldet.js`, eine Zeile in `Hauptapp.js`). Derselbe Fehler noch einmal:
 Die Zahlen 350,0 und 350,3 kB bei den Ablaufplänen 12 und 13 sind ohne die Platzhalter gemessen, mit ihnen lag
 `main` schon bei 350,9 kB. Gemessen wird so: bauen mit den sechs `REACT_APP_FIREBASE_…`-Platzhaltern aus
 `.github/workflows/ci.yml`, dann `node scripts/startBudget.js`. Die nächste Einführung, die am Start auch nur eine
@@ -2392,7 +2461,7 @@ hat er jeweils den ersten Weg: „Eigener Satz ohne Favorit“, „Abfrage im Sc
 | 2 | Nachzug an den bestehenden (Tabelle oben, was „ja“ trägt) | rund 8 | kleine Schritte an Seiten, die jeder sieht |
 | 3 | Einkaufsliste (gebaut am 02.01.2027, „Ablaufplan 14“) | 3 | täglicher Gebrauch; „Habe ich immer da“ und Bring! erklärt nichts |
 | 4 | App auf den Home-Bildschirm (iPhone) | 4 | ohne das gibt es am iPhone keine Mitteilungen; braucht seine Fotos |
-| 5 | Kochatelier: Tagesmenü | 2 bis 3 | der Zweck des Ateliers; heute unerklärt |
+| 5 | Kochatelier: Tagesmenü (gebaut am 02.01.2027, „Ablaufplan 15“) | 4 | der Zweck des Ateliers; heute unerklärt |
 | 6 | Rezept erstellen (Formular) | 3 bis 4 | Kern der App, aber ein Formular erklärt sich weitgehend selbst |
 | 7 | Listen („Meine Mise en Place“) | 2 und 3 | zwei kleine Seiten |
 | 8 | Ablauf eines Menüs | 4 bis 5 | viel versteckte Bedienung, aber nur für Gastgeber, und der Kalender erklärt sich schon selbst |
@@ -2474,7 +2543,9 @@ ihm und eine Entscheidung, wo sie beginnt (beim ersten Öffnen der App oder in d
 Den Knopf „Zum Tagesmenü“ hat er am 01.01.2027 selbst genannt („der FAB Button unten rechts“) und dazu entschieden:
 keine eigene Folge, sondern ein Schritt in der Einführung der Seite an einem nachgebauten Knopf, der nichts öffnet
 (Ablaufplan 11 oben, „Einführung in der App“; R14). Von dieser Folge bleiben das Tagesmenü selbst und das Menü an
-der Kachel als Vorschlag.
+der Kachel als Vorschlag. Gebaut am 02.01.2027 nach seiner Auswahl der Stellen und dem freigegebenen Ablaufplan 15
+(oben, „Einführung in der App“): vier Schritte als eigene Einführung des Tagesmenüs; die Tabelle darunter ist der
+Vorschlag von davor.
 
 | Stelle | Was der Handgriff tut | Art | Empfehlung |
 |---|---|---|---|
@@ -2851,6 +2922,14 @@ kämen dann aus dem Fahrplan.
     Einführung in den Filter hineinführt (ein Schritt, bis zu allen Listen, hin und zurück). Beantwortet am selben
     Tag: „Ja, so bauen“ (nicht gewählt: „Erst ändern“); zum Filter: „Ein Schritt, Filter öffnet sich“ (nicht
     gewählt: „Bis zu allen Listen“, „Hin und zurück“).
+70. **Pull Request für die Einführung des Tagesmenüs öffnen und mergen?** Vorgelegt am 02.01.2027 als Auswahlfrage,
+    mit den Bildern der Schritte. Offen.
+71. **Abnahme am iPhone: die Einführung des Tagesmenüs.** Offen. Er braucht dafür eine gemeinsame Liste mit
+    mindestens einem gemeinsamen Kandidaten und „Intro erneut anzeigen“. Zu achten ist auf das Auswahlfenster des
+    iPhones in Schritt 2 (geht es auf, bleibt die Kachel nach der Antwort stehen?) und auf den Filter am Ende.
+72. **Schritt 1 des Tagesmenüs: bei mehr als zwei Reihen Kacheln nur die ersten zwei im Rahmen?** Der Plan sagte
+    „im Rahmen: die Kacheln“. Vorgelegt am 02.01.2027 als Auswahlfrage, mit dem Bild. Offen.
+73. **Womit geht es nach dem Tagesmenü weiter?** Vorgelegt am 02.01.2027 als Auswahlfrage. Offen.
 
 ## Nebenbefunde
 
