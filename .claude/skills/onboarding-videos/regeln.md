@@ -186,6 +186,11 @@ ihn übermittelt hat; nachprüfen lässt er sich von hier aus nicht.
   Rahmen steht und ein Ring die Stelle zum Tippen zeigt: „So lassen“ (nicht gewählt: „Nur die Stelle hell“). Womit
   es danach weitergeht: „Kochatelier: Tagesmenü“ (nicht gewählt: „Start aufräumen“, „App auf den Home-Bildschirm“,
   „Nichts, ich nehme erst ab“).
+  Zu den Stellen des Tagesmenüs im Kochatelier am selben Tag im Auswahl-Dialog (Mehrfachauswahl): „Die Kacheln:
+  eure Kandidaten“, „„…“ an der Kachel“, „„Zurück zum Swipestapel““; zu den weiteren: „Filter: andere Liste“ und
+  „Filter: alle Listen“ (nicht gewählt: „Keine weiteren“, das war Claudes Empfehlung). Wie die Einführung mit der
+  Auswahl „Erzähl, wie war es?“ umgeht: „Übung, nichts gespeichert“ (nicht gewählt: „Tipp zählt nur“). Wann sie
+  beginnt: „Wenn das Tagesmenü offen ist“ (nicht gewählt: „Sobald der Knopf erscheint“).
 - **Heißt**: Ein Video erklärt genau eine Seite der App und nur das, was dort zu sehen und zu tun ist. Es führt
   nicht über mehrere Seiten (kein Weg „vom Rezept in den Kochmodus“), und es ist kurz. Für das Kochbuch hat er die
   vier Punkte selbst genannt; sie sind der Inhalt von `kochbuch`. Nennt er für eine Seite nur einen Punkt (im Menü
@@ -646,6 +651,9 @@ ihn übermittelt hat; nachprüfen lässt er sich von hier aus nicht.
     gespeichert“): Die Zeile ist durchgestrichen und zählt unten mit, am Konto wird nichts gemerkt, und nach der
     Einführung ist der Haken wieder weg; frühere eigene Haken bleiben. Der Satz sagt das („Es ist eine Übung: Nach
     der Einführung ist der Haken wieder weg.“). „Bring!“ zählt nur (seine Antwort vom selben Tag).
+  - Auch die Auswahl „Erzähl, wie war es?“ an einer Kachel des Tagesmenüs ist in der Einführung eine Übung (seine
+    Antwort vom 02.01.2027: „Übung, nichts gespeichert“): Die Auswahl des Handys öffnet sich, die Antwort wird nicht
+    gespeichert, die Kachel bleibt.
   - Spielt eine ganze Einführung in einem Fenster (die der Einkaufsliste), steht in jedem ihrer Schritte das ganze
     Fenster hell und scharf im Rahmen, der Satz darunter, und ein Ring liegt um die Stelle zum Tippen (eine Zeile,
     der Kopf eines Abschnitts, ein Knopf). So hatte Claude es gebaut, obwohl Ablaufplan 14 „im Rahmen“ nur die

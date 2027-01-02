@@ -94,8 +94,9 @@ App geprüft ist er am selben Tag („Ablaufplan 14“, „Gebaut“, „Geprüf
 Beim Prüfen fiel auf, dass am kleinsten Handy (320 px breit) der aufgeklappte Abschnitt „Habe ich immer da“ die
 Liste verdrängt, auch ohne Einführung: Er steht auf seinen Wunsch als Befund M33 im Tech-Check-Dashboard (Frage 64,
 „Nebenbefunde“), behoben ist er nicht.
-Als Nächstes hat er „Kochatelier: Tagesmenü“ gewählt (Frage 67). Die Stellen dazu sind ihm am 02.01.2027 zur Auswahl
-vorgelegt („Die Stellen des Tagesmenüs“, Frage 68); einen Ablaufplan gibt es noch nicht, gebaut ist nichts.
+Als Nächstes hat er „Kochatelier: Tagesmenü“ gewählt (Frage 67) und am 02.01.2027 fünf Stellen dazu („Die Stellen
+des Tagesmenüs“, Frage 68): die Kacheln, „…“ an der Kachel, „Zurück zum Swipestapel“ und den Filter für eine andere
+Liste und für alle Listen. Gebaut ist nichts.
 Daneben stehen Technik und Skill für aufgenommene Filme, es gibt zwei, Kochbuch und Kochmodus, beide nicht
 abgenommen; ob sie weiterlaufen, ist offen, Frage 9).
 
@@ -1536,7 +1537,9 @@ gespeichert“ und „Nur mit allen drei Stellen“.
 
 
 **Die Stellen des Tagesmenüs im Kochatelier, zur Auswahl vorgelegt am 02.01.2027 (Frage 68).** Gewählt hat er das
-Tagesmenü als nächste Einführung (Frage 67). Einen Ablaufplan gibt es noch nicht, gebaut ist nichts.
+Tagesmenü als nächste Einführung (Frage 67). Gewählt hat er am selben Tag alle drei empfohlenen Stellen und beide
+weiteren (den Filter für eine andere Liste und für alle Listen), „Erzähl, wie war es?“ als Übung und den Beginn beim
+offenen Tagesmenü (Frage 68). Gebaut ist nichts.
 
 - **Am Code gelesen** (`Tagesmenu.js`, `kochatelier/Kachel.js`, `kochatelier/kachelMenue.js`,
   `kochatelier/useAnsicht.js`, `utils/listenRezepte.js`, `public/FAQ.md`): Das Tagesmenü ist keine eigene Seite,
@@ -2766,7 +2769,10 @@ kämen dann aus dem Fahrplan.
     Einführung nicht, erfährt er es, bevor an der Grenze etwas geändert wird.
 68. **Welche Stellen des Tagesmenüs im Kochatelier soll die Einführung erklären?** Vorgelegt am 02.01.2027 als
     Mehrfachauswahl („Die Stellen des Tagesmenüs“), dazu: wie sie mit „Erzähl, wie war es?“ umgeht und wann sie
-    beginnt. Offen.
+    beginnt. Beantwortet am selben Tag: „Die Kacheln: eure Kandidaten“, „„…“ an der Kachel“, „„Zurück zum
+    Swipestapel““; zu den weiteren „Filter: andere Liste“ und „Filter: alle Listen“ (nicht gewählt: „Keine
+    weiteren“); zu „Erzähl, wie war es?“: „Übung, nichts gespeichert“ (nicht gewählt: „Tipp zählt nur“); zum Beginn:
+    „Wenn das Tagesmenü offen ist“ (nicht gewählt: „Sobald der Knopf erscheint“). Daraus entsteht Ablaufplan 15.
 
 ## Nebenbefunde
 
