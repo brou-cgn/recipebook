@@ -171,6 +171,21 @@ ihn übermittelt hat; nachprüfen lässt er sich von hier aus nicht.
   startendes Gerät leert die Sitzung am Konto): „Als Befund eintragen“ (nicht gewählt: „Gleich beheben“, „Nichts
   tun“). Womit es danach weitergeht: „Einkaufsliste“ (nicht gewählt: „Erst am iPhone abnehmen“, „App auf den
   Home-Bildschirm“).
+  Zu den Stellen der Einkaufsliste am selben Tag im Auswahl-Dialog (Mehrfachauswahl): „Zutat abhaken“, „„Habe ich
+  immer da““, „Knopf „Bring!““; zu den weiteren „Keine weiteren“ (nicht gewählt: „Abfrage „Was hast du immer
+  da?““, „Stift „Zutat bearbeiten““, „„Zurücksetzen““); wie die Einführung mit „Bring!“ umgeht, dessen echter Tipp
+  die App verlässt: „Tipp zählt nur, ein Satz“ (nicht gewählt: „Mit deinen Fotos von Bring!“).
+  Zu Ablaufplan 14 (Einführung der Einkaufsliste) am selben Tag im Auswahl-Dialog: zur Freigabe „Ja, so bauen“
+  (nicht gewählt: „Erst ändern“); ob der Haken in Schritt 1 gespeichert wird: „Übung, nichts gespeichert“ (nicht
+  gewählt: „Echt, der Haken bleibt“); wo die Einführung beginnt: „Nur mit allen drei Stellen“ (nicht gewählt: „An
+  jeder Liste“).
+  Nach dem Bau der Einführung der Einkaufsliste am selben Tag im Auswahl-Dialog: zum Pull Request „Ja, öffnen und
+  mergen“ (nicht gewählt: „Nein, noch nicht“). Zum Fehler der Einkaufsliste am kleinsten Handy, der beim Prüfen
+  auffiel (bei 320 px Breite verdrängt der aufgeklappte Abschnitt „Habe ich immer da“ die Liste): „Als Befund
+  eintragen“ (nicht gewählt: „Gleich beheben“, „Nichts tun“). Dass in jedem Schritt das ganze Fenster hell im
+  Rahmen steht und ein Ring die Stelle zum Tippen zeigt: „So lassen“ (nicht gewählt: „Nur die Stelle hell“). Womit
+  es danach weitergeht: „Kochatelier: Tagesmenü“ (nicht gewählt: „Start aufräumen“, „App auf den Home-Bildschirm“,
+  „Nichts, ich nehme erst ab“).
 - **Heißt**: Ein Video erklärt genau eine Seite der App und nur das, was dort zu sehen und zu tun ist. Es führt
   nicht über mehrere Seiten (kein Weg „vom Rezept in den Kochmodus“), und es ist kurz. Für das Kochbuch hat er die
   vier Punkte selbst genannt; sie sind der Inhalt von `kochbuch`. Nennt er für eine Seite nur einen Punkt (im Menü
@@ -627,6 +642,15 @@ ihn übermittelt hat; nachprüfen lässt er sich von hier aus nicht.
   - Im Kochbuch ist die Wahl der Liste in der Einführung eine Übung: Der Tipp auf das Symbol öffnet die Auswahl des
     Handys mit den eigenen Listen wie immer, das Mitglied wählt eine, und das Rezept liegt danach in keiner Liste.
     Der Satz sagt das („Zum Üben, gespeichert wird nichts: So legst du später ein Rezept hinein.“).
+  - In der Einkaufsliste ist der Haken in der Einführung eine Übung (seine Antwort vom 02.01.2027: „Übung, nichts
+    gespeichert“): Die Zeile ist durchgestrichen und zählt unten mit, am Konto wird nichts gemerkt, und nach der
+    Einführung ist der Haken wieder weg; frühere eigene Haken bleiben. Der Satz sagt das („Es ist eine Übung: Nach
+    der Einführung ist der Haken wieder weg.“). „Bring!“ zählt nur (seine Antwort vom selben Tag).
+  - Spielt eine ganze Einführung in einem Fenster (die der Einkaufsliste), steht in jedem ihrer Schritte das ganze
+    Fenster hell und scharf im Rahmen, der Satz darunter, und ein Ring liegt um die Stelle zum Tippen (eine Zeile,
+    der Kopf eines Abschnitts, ein Knopf). So hatte Claude es gebaut, obwohl Ablaufplan 14 „im Rahmen“ nur die
+    Stelle nannte; er hat es am 02.01.2027 im Auswahl-Dialog bestätigt: „So lassen“ (nicht gewählt: „Nur die Stelle
+    hell“).
 - **Deutung**:
   - Zum Fenster (01.01.2027): Gesagt hat er es zu drei Fenstern der Rezeptansicht. Gelesen ist es für jedes Fenster,
     das eine Einführung öffnet, also auch für die Einkaufsliste am Menü.
@@ -739,6 +763,10 @@ ihn übermittelt hat; nachprüfen lässt er sich von hier aus nicht.
   nicht „läuft im Hintergrund“; danach steht sie wie bei Beginn, und das eigene Rezept steht wieder vorn, an seinem
   Schritt. Was eine Seite in einer Übung über mehrere Schritte verändert, muss sie am Ende selbst zurücknehmen
   können: Die Einführung kennt weiter keine Daten.
+  Die vierte Übung ist der Haken der Einkaufsliste (Ablaufplan 14), ebenfalls über die ganze Einführung
+  (`uebungslauf: 'einkaufsliste'`), damit der Haken bis zum Ende zu sehen ist: `src/hooks/useGemerkteListe.js`
+  führt die Haken solange nur im Fenster und schreibt nichts (Option `uebung`); endet die Übung, gilt wieder, was am
+  Konto gemerkt ist. Solange sie läuft, lässt sich keine Zeile bearbeiten (`ShoppingListModal.js`).
 - **Prüfen**: In der laufenden App am Handy. Nach einem Tipp, der nur zählt, ist nichts geschehen: kein Fenster,
   kein Formular, kein Link, nichts veröffentlicht, kein Plan am Menü. Ein Fenster öffnet sich, im Fenster lässt sich
   nur das Kreuz antippen, und nach dem Schließen ist nichts gespeichert (kein Kochdatum, keine Bewertung, keine

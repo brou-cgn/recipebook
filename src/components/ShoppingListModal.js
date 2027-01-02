@@ -15,6 +15,8 @@ import VorratAuswahl from './VorratAuswahl';
 import useVorrat from '../hooks/useVorrat';
 import useGemerkteListe from '../hooks/useGemerkteListe';
 import useUndoableDelete from '../hooks/useUndoableDelete';
+import { useMeldeEinkaufsliste } from './einfuehrung/einkaufslisteOffen';
+import { useUebungslauf } from './einfuehrung/uebungslauf';
 import { ordneNachVorrat } from '../utils/vorrat';
 import { portionenZumMerken } from '../utils/einkaufPortionen';
 import { zeigeHinweis } from '../utils/hinweis';
@@ -43,6 +45,10 @@ const istHeute = (ms) => new Date(ms).toDateString() === new Date().toDateString
  *
  * Bring! holt die Liste über einen Freigabe-Link: `shareId`, sonst legt `onEnableSharing` ihn an. Ohne beides fehlt der Knopf.
  * Ein Event hat keinen Link: Dort ist `shareId` seine ID, und `eventOwnerId` sagt dem Server, wem es gehört.
+ *
+ * Ihre Einführung (einfuehrung/einkaufsliste.js) beginnt, sobald die Liste mit einer offenen Zeile, dem Abschnitt „Habe ich immer da“
+ * und dem Knopf „Bring!“ dasteht. Solange sie läuft, ist der Haken eine Übung: Er wird nicht gemerkt und ist danach wieder weg, und
+ * eine Zeile lässt sich nicht bearbeiten.
  */
 function ShoppingListModal({ items, title, onClose: onCloseProp, shareId, eventOwnerId, onEnableSharing, bringButtonIcon, accentTheme, person = null, listeId = null, mitVorrat = true, portionen = null, wieZuletzt = null }) {
   const [closing, onClose] = useFadeOutClose(onCloseProp);
@@ -60,6 +66,7 @@ function ShoppingListModal({ items, title, onClose: onCloseProp, shareId, eventO
   const [editText, setEditText] = useState('');
   const [bringLoading, setBringLoading] = useState(false);
   const vorrat = useVorrat(mitVorrat ? person : null);
+  const uebung = useUebungslauf('einkaufsliste');
   // Eine Zeile, die gerade bearbeitet wird, bleibt stehen, auch wenn der Vorrat erst jetzt geladen ist.
   // `geholt`: Zeilen aus dem Vorrat, die jemand für dieses Mal auf die Liste geholt hat
   const platz = vorrat.status === 'bereit' ? ordneNachVorrat(listItems, vorrat.zutaten) : [];
@@ -71,6 +78,7 @@ function ShoppingListModal({ items, title, onClose: onCloseProp, shareId, eventO
     listeId,
     schluessel: listItems.map((item) => item.schluessel),
     portionen: portionen && portionenZumMerken(portionen.vorgabe, portionen.gewaehlt),
+    uebung,
     istErledigt: (stand) => listItems
       .filter((item) => stehtAufListe(item, stand.geholt))
       .every((item) => stand.haken.includes(item.schluessel)),
@@ -104,6 +112,10 @@ function ShoppingListModal({ items, title, onClose: onCloseProp, shareId, eventO
   const zeigeVorrat = vorrat.status !== 'aus' && listItems.length > 0;
   const zeigeAuswahl = zeigeVorrat && (vorrat.status === 'ungefragt' || auswahlOffen);
   const meldung = meldungen[meldungen.length - 1];
+  // Läuft die Einführung, bleibt die Liste gemeldet: Mit dem Haken der Übung kann die letzte offene Zeile abgehakt sein
+  useMeldeEinkaufsliste(uebung || (
+    vorrat.status === 'bereit' && !auswahlOffen && Boolean(shareId || onEnableSharing) && zuKaufen.some((zeile) => !zeile.checked)
+  ));
 
   const hole = (zeile) => {
     aendere((stand) => ({ ...stand, geholt: [...stand.geholt, zeile.schluessel] }));
@@ -134,6 +146,7 @@ function ShoppingListModal({ items, title, onClose: onCloseProp, shareId, eventO
   }));
 
   const startEditing = (id, currentText) => {
+    if (uebung) return;
     setEditingId(id);
     setEditText(currentText);
   };

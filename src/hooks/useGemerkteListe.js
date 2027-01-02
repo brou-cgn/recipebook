@@ -12,20 +12,26 @@ const vereint = (a, b) => [...new Set([...a, ...b])];
  *
  * Bis zur ersten eigenen Änderung folgt der Stand dem Server (auch einem zweiten Gerät), danach führt dieses Gerät.
  *
+ * In der Übung der Einführung (components/einfuehrung/einkaufsliste.js) ist eine Änderung nur zu sehen: Gemerkt wird sie nicht,
+ * und mit dem Ende der Übung steht wieder da, was vorher dastand.
+ *
  * @param {Object} optionen
  * @param {string|null} optionen.uid - ohne uid oder listeId gilt der Stand nur, solange die Liste offen ist
  * @param {string|null} optionen.listeId - z. B. „menue_<ID>“
  * @param {string[]} optionen.schluessel - Schlüssel aller Zeilen (schluesselJeZeile), beim Öffnen festgehalten
  * @param {{ portionen: Object, vorgabe: string }|null} [optionen.portionen] - mitzumerken (portionenZumMerken)
+ * @param {boolean} [optionen.uebung] - die Übung der Einführung läuft
  * @param {(stand: { haken: string[], geholt: string[] }) => boolean} optionen.istErledigt
  * @returns {{ haken: string[], geholt: string[], gemerktAm: number|null, aendere: (fn: Function) => void }}
  *   `gemerktAm`: Zeitpunkt der letzten Änderung, solange der gemerkte Stand unverändert zu sehen ist
  */
-export default function useGemerkteListe({ uid, listeId, schluessel, portionen = null, istErledigt }) {
+export default function useGemerkteListe({ uid, listeId, schluessel, portionen = null, uebung = false, istErledigt }) {
   const [fingerabdruck] = useState(() => fingerabdruckVon(schluessel));
   const [portionenBeimOeffnen] = useState(portionen);
   const [stand, setStand] = useState(LEER);
   const [gemerktAm, setGemerktAm] = useState(null);
+  // Was in der Übung geändert wurde; null, solange dort nichts geändert ist
+  const [geuebt, setGeuebt] = useState(null);
   const standRef = useRef(LEER);
   const geaendertRef = useRef(false);
   const geladenRef = useRef(false);
@@ -77,13 +83,21 @@ export default function useGemerkteListe({ uid, listeId, schluessel, portionen =
     return beende;
   }, [uid, listeId, fingerabdruck, zeige, speichere]);
 
+  useEffect(() => {
+    if (!uebung) setGeuebt(null);
+  }, [uebung]);
+
   const aendere = useCallback((fn) => {
+    if (uebung) {
+      setGeuebt((bisher) => fn(bisher || standRef.current));
+      return;
+    }
     geaendertRef.current = true;
     setGemerktAm(null);
     zeige(fn(standRef.current));
     // Ohne den gemerkten Stand zu kennen nichts überschreiben; das Abo speichert, sobald er da ist
     if (geladenRef.current) speichere();
-  }, [zeige, speichere]);
+  }, [uebung, zeige, speichere]);
 
-  return { ...stand, gemerktAm, aendere };
+  return { ...(uebung && geuebt ? geuebt : stand), gemerktAm, aendere };
 }

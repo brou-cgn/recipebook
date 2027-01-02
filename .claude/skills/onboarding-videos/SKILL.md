@@ -317,7 +317,9 @@ An der laufenden App im Handyformat gegen die Emulatoren, nicht am Film.
   das Kreuz eines Fensters.
 - Geh die Schritte auch im Format eines kleinen Handys (320 × 568): Steht die Stelle in einem Menü oder einer Liste,
   die über der Seite liegt, ragt der Rahmen sonst über deren Kanten, oder die Liste schneidet die Stelle an (dafür
-  nennt der Schritt sie mit `innerhalb`).
+  nennt der Schritt sie mit `innerhalb`). Spielt die Einführung in einem Fenster und verändert ein Handgriff dessen
+  Inhalt (ein Abschnitt klappt auf), geh dort auch den Schritt danach: In der Einkaufsliste schob der aufgeklappte
+  Abschnitt den Knopf des letzten Schritts aus dem niedrigen Fenster.
 - Die Testdaten der Sichtprüfung sind der leichte Fall: kurze Titel, je Fenster ein Eintrag. Den schweren baust du
   für die Probe selbst: ein Rezept, dessen Titel drei Zeilen braucht (dann steht eine Stelle beim Öffnen am unteren
   Rand, R13), mit fünf Kochtagen und vier Bewertungen (dann wächst ein Fenster über den Bildschirm, R12) und einem

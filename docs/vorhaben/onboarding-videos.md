@@ -86,7 +86,14 @@ der laufenden App geprüft („Gebaut, Teil 2“, „Geprüft, Teil 2“). In `m
 auf sein „Ja, öffnen und mergen“ vom selben Tag (Frage 57); am iPhone nicht abgenommen (Frage 58).
 Beim Prüfen fiel ein Fehler der Kochsitzung auf, der mit der Einführung nichts zu tun hat: Er steht auf seinen Wunsch
 als Befund P89 im Tech-Check-Dashboard (Frage 59, „Nebenbefunde“), behoben ist er nicht.
-Als Nächstes hat er die Einkaufsliste gewählt (Frage 60): Zuerst bekommt er ihre Stellen zur Auswahl.
+Als Nächstes hat er die Einkaufsliste gewählt (Frage 60) und am 02.01.2027 ihre Stellen (Frage 61): abhaken, „Habe
+ich immer da“, „Bring!“. Ablaufplan 14 dazu hat er am 02.01.2027 freigegeben (Frage 62). Gebaut und an der laufenden
+App geprüft ist er am selben Tag („Ablaufplan 14“, „Gebaut“, „Geprüft“). In `main` mit PR #4118 vom 02.01.2027,
+geöffnet auf sein „Ja, öffnen und mergen“ vom selben Tag (Frage 63); am iPhone nicht abgenommen (Frage 65).
+Beim Prüfen fiel auf, dass am kleinsten Handy (320 px breit) der aufgeklappte Abschnitt „Habe ich immer da“ die
+Liste verdrängt, auch ohne Einführung: Er steht auf seinen Wunsch als Befund M33 im Tech-Check-Dashboard (Frage 64,
+„Nebenbefunde“), behoben ist er nicht.
+Als Nächstes hat er „Kochatelier: Tagesmenü“ gewählt (Frage 67); er bekommt zuerst die Stellen zur Auswahl.
 Daneben stehen Technik und Skill für aufgenommene Filme, es gibt zwei, Kochbuch und Kochmodus, beide nicht
 abgenommen; ob sie weiterlaufen, ist offen, Frage 9).
 
@@ -181,7 +188,11 @@ ergänzt“, „Gebaut, Teil 2“). Das sind die drei Stellen, an denen eine Sei
 Seite in `seiten.js`: Er steht da, solange die Rezeptansicht die Kopfzeile der App ausblendet. Rollt eine Stelle
 beim Wischen in einer Spur (die Schrittkarte), nennt der Schritt die Spur als `bedienbar`, sonst hält die
 Scroll-Sperre den Wisch an; und mit `danach` liegt der Rahmen nach dem Handgriff um eine andere Stelle (unten,
-„Ablaufplan 13, ergänzt“, „Gebaut, Teil 1“).
+„Ablaufplan 13, ergänzt“, „Gebaut, Teil 1“). Seit der Einführung der Einkaufsliste (02.01.2027) kann auch ein
+Fenster eine Seite sein, das an mehreren Stellen der App aufgeht: Es meldet selbst, wann es mit allen seinen Stellen
+dasteht (`einkaufslisteOffen.js`; im Schritt einer anderen Einführung meldet es nichts), und `Hauptapp.js` nennt es
+vor den Seiten, über denen es liegt. Jeder Schritt zeigt dann das ganze Fenster und legt einen Ring um die Stelle
+zum Tippen (unten, „Ablaufplan 14“, „Gebaut“).
 
 **Sätze einrichten (R6, gebaut am 31.12.2026):** Einstellungen › Allgemein › Onboarding, „Sätze der Einführungen“
 (`src/components/einstellungen/EinfuehrungTexte.js`), je Seite, Schritt und Sprache ein Feld; leer heißt Vorgabe.
@@ -297,6 +308,8 @@ Blende weich ein- und ausblendet oder springen lässt.
 | Menü oben rechts (drei Striche) | Vom Eigentümer genannt (01.01.2027): nur „Kurzbefehl installieren“, mit seinen Bildschirmfotos. Fünf Schritte: der Eintrag, drei Bilder mit markiertem Knopf, der echte Tipp auf den Eintrag; siehe „Ablaufplan 2“ | gebaut am 01.01.2027 nach dem freigegebenen Ablaufplan 2, mit seinen Fotos vom selben Tag (PR #4102); nicht abgenommen |
 | Rezeptansicht | Auftrag des Eigentümers vom 01.01.2027 („Rezeptdetailansicht“). Von ihm gewählt am 01.01.2027 (unten, „Stellen zur Auswahl“): Schloss (veröffentlichen), Favorit, Einkaufsliste, Kochtagebuch, Bewerten, Teilen, Portionen, runder Knopf (Bearbeiten oder eigene Version), Kochmodus. Ablaufplan 3 (unten): drei kurze Folgen, von ihm freigegeben am 01.01.2027. Am Favoriten zählt der Tipp seit demselben Tag nur (Ablaufplan 10). Seit dem 02.01.2027 steht im Fenster der Einkaufsliste, solange die Einführung es zeigt, die Abfrage „Was hast du immer da?“ nicht (Ablaufplan 12) | gebaut am 01.01.2027 nach dem freigegebenen Ablaufplan 3 (PR #4103); Abweichungen vom Plan von ihm bestätigt. Am iPhone am 01.01.2027 zum ersten Mal durchgegangen: vier Wünsche (`regeln.md`, R12 und R13); die Korrektur ist gebaut (PR #4107, von ihm am 01.01.2027 freigegeben, Frage 27); abgenommen ist sie nicht |
 | Menüansicht (ein geöffnetes Menü der Festtafel) | Auftrag des Eigentümers vom 01.01.2027 („Menüdetailansicht“). Von ihm gewählt am 01.01.2027 (unten, „Stellen zur Auswahl“): Einkaufsliste, „Uhrzeiten festlegen“, „Ablauf planen“, Teilen. Ablaufplan 4 (unten): eine Folge am eigenen Menü, von ihm freigegeben am 01.01.2027 | gebaut am 01.01.2027 nach dem freigegebenen Ablaufplan 4 (PR #4106); das Fenster der Portionen steht seit der Korrektur vom selben Tag scharf da, der Satz darunter (PR #4107; `regeln.md`, R12); nicht abgenommen |
+| Kochmodus | Von ihm gewählt am 02.01.2027 (unten, „Ablaufplan 13, ergänzt“): die Schrittkarte wischen (echt), der Timer und die Lasche „Kochmodus“ (der Tipp zählt nur). Der Multikochmodus als eigene Folge am nächsten Rezept, nur mit dem Schalter „parallel kochen“: „Rezept dazunehmen“, das Fenster „Was kochst du dazu?“, die Leiste zum Wechseln, als Übung, gespeichert wird nichts | gebaut am 02.01.2027 nach dem freigegebenen Ablaufplan 13 (PR #4116, #4117); nicht abgenommen |
+| Einkaufsliste (ein Fenster, an Rezept und Menü) | Von ihm gewählt am 02.01.2027 (unten, „Die Stellen der Einkaufsliste“): eine Zutat abhaken (Übung, am Konto wird nichts gemerkt), „Habe ich immer da“ aufklappen (echt), „Bring!“ (der Tipp zählt nur). Ablaufplan 14 (unten), von ihm freigegeben am 02.01.2027. Sie beginnt nur an einer Liste, die das Mitglied selbst öffnet und an der alle drei Stellen stehen | gebaut am 02.01.2027 nach dem freigegebenen Ablaufplan 14 (PR #4118); das ganze Fenster im Rahmen mit einem Ring an der Stelle hat er am selben Tag bestätigt (Frage 66); nicht abgenommen |
 
 **Stellen zur Auswahl: Rezeptansicht und Menüansicht (vorgelegt und von ihm gewählt am 01.01.2027).**
 Sein Auftrag: erst die Stellen per Auswahl, er bestätigt, was zählt, dann der Ablaufplan („Entschieden“). Angesehen
@@ -1347,6 +1360,178 @@ eigene Folge mit einem Schritt“) gilt nicht mehr; an seine Stelle tritt diese 
     im Test: Was es schreibt, nimmt dieses Gerät in der Übung nicht an). Nicht geprüft: die Rollen Lesen und
     Kommentieren; ein Timer, der während der Übung abläuft; ein echtes Tablet.
 
+**Die Stellen der Einkaufsliste, zur Auswahl vorgelegt am 02.01.2027 (Frage 61).** Gewählt hat er die Einkaufsliste
+als nächste Einführung (Frage 60). Aus seiner Auswahl ist Ablaufplan 14 entstanden (unten).
+
+- **Am Code gelesen** (`ShoppingListModal.js`, `VorratFach.js`, `VorratAuswahl.js`, `useGemerkteListe.js`,
+  `public/FAQ.md`): Die Liste ist ein Fenster und geht an vier Stellen auf: am Rezept, am Menü, an einer privaten
+  Liste und am Event. Am Menü, an der Liste und bei verlinkten Rezepten steht davor das Fenster „Portionen für
+  Einkaufsliste“. Ein Haken und ein zurückgeholter Eintrag werden je Person am Konto gemerkt, auf allen Geräten, bis
+  alles abgehakt ist, „Zurücksetzen“ getippt wird oder sich die Liste ändert. Der Stift ändert eine Zeile nur,
+  solange die Liste offen ist. „Bring!“ übergibt alles nicht Abgehakte, verlässt die App und legt beim ersten Mal
+  einen Freigabe-Link für Rezept oder Menü an; an privaten Listen fehlt der Knopf. Am Event gibt es den Abschnitt
+  „Habe ich immer da“ nicht.
+- **An der laufenden App angesehen** (Chromium im Handyformat 393 × 793 und 320 × 568, Rolle Bearbeiten, ohne
+  Einführung; am Rezept und am Menü, nicht an privater Liste und Event):
+  - Beim allerersten Öffnen steht unten die Abfrage „Was hast du immer da?“. Solange sie dasteht, fehlen der
+    Abschnitt „Habe ich immer da“, der Zähler, „Zurücksetzen“ und „Bring!“. Bei 393 px sind vier von fünf Zeilen zu
+    sehen, bei 320 px keine: Die Abfrage füllt das Fenster (483 von 568 px). „Nicht jetzt“ speichert einen leeren
+    Vorrat, „übernehmen“ den gewählten; danach steht das Fach da.
+  - Ein Haken steht sofort am Konto (`users/{uid}/einkaufslisten/…`), „Zurücksetzen“ löscht ihn dort wieder. Nach
+    dem Schließen und erneuten Öffnen ist der Haken noch da.
+  - Das Fach klappt auf einen Tipp auf. Steht nichts aus dem Vorrat auf der Liste, zeigt es nur „Nichts davon steht
+    auf dieser Liste“ oder „Noch nichts ausgewählt“ und „Auswahl ändern“.
+  - In den Grunddaten der Testumgebung (`scripts/screenshots/seed.js`) trägt keine Zutat eine Kennung
+    (`ingredientID`): Dort steht im Fach nie etwas, auch mit gewähltem Vorrat. Ein Eintrag im Fach, das Zurückholen
+    und die Marke „diesmal kaufen“ waren deshalb an diesem Tag nur am Code gelesen. Berichtigt beim Bau am selben
+    Tag: Der Satz „Für den Bau brauchen die Testdaten ein Rezept mit Kennungen“ stimmte nicht. Die Sichtprüfung
+    setzt für die Bildschirme des Vorrats schon Zutaten mit Kennungen an die Linsensuppe (`ZUTATEN_MIT_ID` in
+    `scripts/screenshots/capture.js`); die Einführung nutzt dieselben.
+- **Empfohlen:** eine Zutat abhaken, der Abschnitt „Habe ich immer da“, der Knopf „Bring!“.
+- **Weitere, nicht empfohlen:** die Abfrage „Was hast du immer da?“ (sie erklärt sich in zwei Zeilen selbst, und bei
+  320 px ist neben ihr kein Platz für den Satz der Einführung; ohne eigenen Schritt begänne die Einführung, sobald
+  sie beantwortet ist), der Stift „Zutat bearbeiten“, „Zurücksetzen“.
+- **Nicht vorgeschlagen:** das Fenster „Portionen für Einkaufsliste“ (am Menü zeigt es schon die Einführung der
+  Menüansicht), „Auswahl ändern“ im aufgeklappten Fach, die Marken „diesmal kaufen“ und „große Menge“, der Zähler
+  und „Haken vom …“ (Anzeigen).
+- **Dazu gefragt:** wie die Einführung mit „Bring!“ umgeht, dessen echter Tipp die App verlässt: Der Tipp zählt nur,
+  mit einem Satz (empfohlen), oder mit seinen Bildschirmfotos der Bring!-App wie beim Kurzbefehl (R11). Der echte
+  Tipp steht nicht zur Wahl: Er gäbe die Liste heraus und legte einen Freigabe-Link an (R12).
+- **Gewählt** (seine Antworten im Auswahl-Dialog am 02.01.2027): die drei empfohlenen Stellen, „Keine weiteren“,
+  zu „Bring!“: „Tipp zählt nur, ein Satz“.
+
+**Ablaufplan 14: Einführung der Einkaufsliste (freigegeben und gebaut am 02.01.2027, Frage 62).** Aus seiner
+Auswahl der Stellen. Freigegeben mit „Ja, so bauen“; zu den zwei Punkten zur Entscheidung: „Übung, nichts
+gespeichert“ und „Nur mit allen drei Stellen“.
+
+- **Beginn:** Das Mitglied öffnet eine Einkaufsliste selbst, also nicht im Schritt einer anderen Einführung
+  (Rezeptansicht, Menüansicht), und an der Liste stehen alle drei Stellen: mindestens eine Zeile, der Abschnitt
+  „Habe ich immer da“ und der Knopf „Bring!“. Das ist die Liste eines Rezepts oder Menüs. An einer privaten Liste
+  fehlt „Bring!“, am Event „Habe ich immer da“: Dort wartet die Einführung und gilt nicht als gesehen (zur
+  Entscheidung, unten). Wer die Abfrage „Was hast du immer da?“ noch vor sich hat, beantwortet sie zuerst; die
+  Einführung beginnt danach im selben Fenster.
+- **Wer sie sieht:** wie jede Einführung nur am Handy, nur mit Onboarding-Testmodus und Berechtigung, keine Gäste.
+- **Schritt 1 von 3, eine Zutat abhaken:** Im Rahmen steht die erste Zeile, die noch keinen Haken hat. Satz: „Hake ab,
+  was du schon hast oder was im Einkaufswagen liegt. Es ist eine Übung: Nach der Einführung ist der Haken wieder
+  weg. Tippe auf das Kästchen.“ Das Mitglied tippt auf das Kästchen: Die Zeile ist durchgestrichen, unten zählt
+  „1 / 5 erledigt“. Empfohlen als Übung (R12): Am Konto wird nichts gemerkt (zur Entscheidung, unten).
+- **Schritt 2 von 3, „Habe ich immer da“:** Im Rahmen steht der eingeklappte Abschnitt unter der Liste. Satz: „Was du
+  immer da hast, steht hier statt auf der Liste. Fehlt doch etwas, tippst du es an, und es steht für dieses Mal
+  wieder oben. Tippe darauf, und es klappt auf.“ Der Tipp ist echt: Der Abschnitt klappt auf, gespeichert wird
+  dabei nichts. Wer noch nichts gewählt hat („Nicht jetzt“), liest einen eigenen Satz (R15): „Hier stünde, was du
+  immer da hast. Du hast noch nichts gewählt: Das holst du nach der Einführung über „Auswahl ändern“ nach. Tippe
+  darauf, und es klappt auf.“ Einen Eintrag zurückholen und „Auswahl ändern“ lassen sich im Schritt nicht bedienen.
+- **Schritt 3 von 3, „Bring!“:** Im Rahmen steht der Knopf unten rechts. Satz: „Für unterwegs übergibst du die Liste
+  an Bring!: alles, was nicht abgehakt ist, ohne das, was du immer da hast. Tippe darauf, und die Einführung ist zu
+  Ende.“ Der Tipp zählt nur (seine Antwort vom 02.01.2027): Die App wird nicht verlassen, nichts geht an Bring!, es
+  entsteht kein Freigabe-Link.
+- **Ende:** Die Einführung ist weg, die Liste steht offen da wie vorher: Der Haken der Übung ist wieder weg, frühere
+  eigene Haken stehen unverändert. Der Abschnitt „Habe ich immer da“ bleibt aufgeklappt, so ist gleich zu sehen,
+  was darin steht. „Überspringen“ steht in jedem Schritt und endet genauso.
+- **Zur Entscheidung:**
+  1. Der Haken in Schritt 1. Als Übung (empfohlen): zu sehen, aber nicht gemerkt, danach wieder weg. So hat er bei
+     der Stimme im Atelier, der Liste im Kochbuch und dem Favoriten entschieden. Oder echt: Der Haken bleibt am
+     Konto, auf allen Geräten, bis das Mitglied ihn wegnimmt; der Satz sagt das dann.
+  2. Wo die Einführung beginnt. Nur an einer Liste mit allen drei Stellen (empfohlen): immer drei Schritte, vier
+     Sätze, jeder sieht alles. Folge: Wer Listen nur aus privaten Listen oder Events öffnet, sieht sie erst an
+     einem Rezept oder Menü; wer keinen Freigabe-Link anlegen darf (Rollen Lesen und Kommentieren), nur an einem
+     Rezept oder Menü, das schon einen hat. Oder an jeder Liste: Was dort fehlt, entfällt, und der letzte Schritt
+     sagt das Ende an. Folge: sechs statt vier Sätze, und wer an einer privaten Liste beginnt, bekommt „Bring!“ nie
+     erklärt.
+- **Was es nach sich zieht:**
+  - Solange die Einführung läuft, ist das Fenster niedriger, damit der Satz darunter Platz hat (wie bei den anderen
+    Fenstern, R12); die Liste rollt darin. Bei 320 px Breite sind dann etwa zwei Zeilen zu sehen.
+  - Vier neue Sätze in Deutsch, Englisch und Französisch, einrichtbar in Einstellungen › Allgemein (R6).
+  - Die Einführungen von Rezeptansicht und Menüansicht bleiben, wie sie sind; außerhalb der Einführung ändert sich
+    an der Einkaufsliste nichts.
+  - Die Testdaten der Sichtprüfung bekommen ein Rezept, dessen Zutaten Kennungen tragen: Sonst steht im Abschnitt
+    nie etwas. (Beim Bau berichtigt: Das Rezept gab es schon, oben, „Die Stellen der Einkaufsliste“.)
+  - Startbudget: 1,7 kB Luft (Tech-Check P88). Die neue Einführung braucht eine Zeile im Startcode; gemessen wird
+    beim Bauen. Reicht die Luft nicht, erfährt er es, bevor am Budget etwas geändert wird. (Beim Bau berichtigt:
+    Es waren 1,1 kB, unten, „Geprüft“. Gereicht hat es.)
+- **Hier nicht prüfbar:** iPhone und Safari; das echte Symbol des Knopfs „Bring!“ (die Testdaten zeigen eine
+  Tasche); ob die Kennungen der Zutaten im echten Bestand so vollständig sind wie in den Testdaten.
+- **Gebaut (02.01.2027, Commit 12d5cd96, PR #4118):**
+  - Schritte in `src/components/einfuehrung/einkaufsliste.js`, als Seite `einkaufsliste` in `seiten.js`. Vier Sätze
+    in Deutsch, Englisch und Französisch (`einkaufslisteHaken`, `einkaufslisteVorrat`, `einkaufslisteVorratLeer`,
+    `einkaufslisteBring`), einrichtbar unter dem Bereich „Einkaufsliste“ (R6).
+  - Das Fenster als Seite: `ShoppingListModal.js` meldet über `einkaufslisteOffen.js`, dass es dasteht, sobald der
+    Vorrat beantwortet und die Abfrage zu ist, „Bring!“ im Fuß steht und mindestens eine Zeile offen ist. Steht
+    beim Öffnen schon eine Einführung im Bild (der Schritt der Rezeptansicht), meldet es nichts. `Hauptapp.js`
+    nennt die Einkaufsliste als erste der offenen Seiten, sie liegt über Rezept und Menü. Ob der Abschnitt
+    „Habe ich immer da“ dasteht, liest die Einführung am Fenster ab (am Event fehlt er: Dort wartet sie).
+  - Schritt 1 ist eine Übung über die ganze Einführung (`uebungslauf: 'einkaufsliste'`): `useGemerkteListe` führt
+    die Haken solange nur im Fenster und schreibt nichts; danach gilt wieder, was am Konto gemerkt ist.
+  - Schritt 2 liest am Kopf des Abschnitts ab, dass er aufgeklappt ist. Ob noch nichts gewählt ist, sagt der
+    Abschnitt selbst (`data-leer` in `VorratFach.js`); danach richtet sich der Satz.
+  - Schritt 3: Der Tipp kommt beim Knopf nicht an (`ohneWirkung`).
+  - Platz: Solange die Einführung das Fenster zeigt, gibt bei wenig Höhe zuerst die Liste nach und erst dann der
+    Abschnitt, der dann in sich rollt (zwei Regeln in `ShoppingListModal.css` unter `[data-einfuehrung-platz]`).
+    Für alle Einführungen: Ist das Fenster niedriger geworden, rollt die Mechanik die Stelle mit dem Ring wieder
+    ins Bild, wenn sie in einer Liste steht, die rollt (`SeitenEinfuehrung.js`).
+  - Sichtprüfung: `einkaufsliste-einfuehrung-haken`, `-vorrat`, `-bring` und `einkaufsliste-leer-einfuehrung-vorrat`;
+    ihr Aufräumen bricht ab, wenn danach eine Liste am Konto gemerkt ist oder das Rezept einen Freigabe-Link hat.
+  - Tests: `src/components/einfuehrung/einkaufsliste.test.js` (15, an der echten Liste), zwei weitere in
+    `SeitenEinfuehrung.test.js`.
+- **Von Claude beim Bauen entschieden** (bei der Abgabe gesagt; Punkt 1 hat er bestätigt, die anderen nicht):
+  1. Der Rahmen liegt um das ganze Fenster, hell und scharf wie bei den anderen Fenstern (R12); um die Stelle zum
+     Tippen liegt ein Ring (die erste offene Zeile, der Kopf des Abschnitts, der Knopf). Der Plan nannte „Im
+     Rahmen steht die erste Zeile“: Allein im Rahmen stünde sie in einem sonst unscharfen Fenster. Von ihm am
+     02.01.2027 bestätigt: „So lassen“ (Frage 66).
+  2. Durchgelassen wird in Schritt 1 ein Tipp in der ganzen Zeile mit dem Ring, weil das Kästchen nur 18 px misst.
+     Einen Haken setzt weiter nur das Kästchen.
+  3. Solange die Übung läuft, lässt sich keine Zeile bearbeiten (Stift, Doppeltipp): Sonst stünde mitten in der
+     Einführung ein Eingabefeld da.
+  4. Steht am Vorrat etwas, aber nichts davon auf dieser Liste („Habe ich immer da (0)“, „Nichts davon steht auf
+     dieser Liste“; an der Menüliste der Testdaten so gesehen), liest das Mitglied den normalen Satz von Schritt 2.
+     Der eigene Satz gilt nur, wenn noch nichts gewählt ist.
+  5. Bei 320 px Breite ist weniger zu sehen, als der Plan sagte („etwa zwei Zeilen“): in Schritt 1 die Zeile mit
+     dem Ring und je nach Sprache eine weitere, in Schritt 2 höchstens eine, in Schritt 3 keine (dort stehen der
+     aufgeklappte Abschnitt, gekürzt und in sich rollend, und der Knopf). Die Stelle des Schritts ist immer ganz
+     zu sehen.
+- **Geprüft (02.01.2027)** an der laufenden App, Chromium mit echten Fingertipps, gegen die Emulatoren, Rolle
+  Bearbeiten; der letzte Durchgang aller Fälle lief mit dem Stand von Commit 12d5cd96:
+  - Neues Konto, nie nach dem Vorrat gefragt (393 × 793, 375 × 667, 320 × 568): Erst steht die Abfrage da, ohne
+    Einführung. Nach „übernehmen“ beginnt die Einführung im selben Fenster. Mit „Nicht jetzt“ (393 und 320 px)
+    ebenso, in Schritt 2 mit dem Satz für den leeren Vorrat. Mit schon gewähltem Vorrat beginnt sie sofort.
+  - Je Schritt: Das Fenster steht hell im Rahmen, die Karte mit dem Satz darunter und ganz im Bild, der Ring an
+    der Stelle und im Fenster. Maße bei 393 px: Fenster von 16 bis 617, Karte von 637 bis 777, sieben Zeilen ganz
+    zu sehen (in Schritt 3 drei). Bei 375 px vier Zeilen (in Schritt 3 keine). Bei 320 px: Fenster von 16 bis 369,
+    Karte von 389 bis 552, eine Zeile; in Schritt 3 ist der Abschnitt 96 px hoch und rollt, „Bring!“ steht im Ring.
+  - Tipps daneben bewirken nichts. Schritt 1: Kopf des Abschnitts, „Bring!“, Kreuz, Stift, eine andere Zeile,
+    Doppeltipp auf den Text der Zeile (kein Haken, kein Eingabefeld, nichts am Konto). Schritt 2: eine Zeile,
+    „Bring!“. Schritt 3: ein Eintrag des Abschnitts, „Auswahl ändern“, der Kopf des Abschnitts (er bleibt offen,
+    keine Abfrage). Bei 320 px liegt die zweite Zeile in Schritt 2 verdeckt unter dem Abschnitt; der Probe-Tipp
+    auf ihre Stelle trifft dort den Kopf des Abschnitts, und der klappt auf, wie es der Schritt will.
+  - An den Daten, nach dem Tipp auf „Bring!“: Der Haken ist weg („0 / 9 erledigt“), der Abschnitt offen; unter
+    `users/{uid}/einkaufslisten/` steht kein Dokument, am Rezept kein Freigabe-Link, an Bring! ging keine Anfrage
+    (mitgeschnitten), und `einkaufsliste` steht am Konto unter den gesehenen. Danach ist alles echt: Ein Haken steht
+    am Konto und ist nach dem Schließen und Öffnen noch da; die Einführung kommt nicht wieder.
+  - Mit vier eigenen Haken von früher (320 px): Der Ring liegt an der ersten offenen Zeile, sie ist ins Bild
+    gerollt. Am Konto stehen während und nach der Einführung dieselben vier Haken.
+  - „Überspringen“ in Schritt 2: Die Einführung ist weg, der Haken auch, nichts am Konto, gilt als gesehen.
+  - Die Folge der Rezeptansicht wird nicht gestört: Ihr vierter Schritt zeigt das Fenster, die Einführung der
+    Einkaufsliste beginnt dort nicht und gilt danach nicht als gesehen; es folgt ihr fünfter Schritt.
+  - Keine Einführung, und dann auch nicht als gesehen vermerkt: Rolle Lesen an einem Rezept ohne Freigabe-Link und
+    die Einkaufsliste einer privaten Liste (beide ohne „Bring!“). Am Event nur im Test (kein Abschnitt).
+  - Am Menü: Die Einführung läuft; am Ende steht keine Liste am Konto und kein Freigabe-Link am Menü.
+  - Englisch (393 px) und Französisch (320 px, mit leerem Vorrat): Die Sätze stehen vollständig da, die Karte ganz
+    im Bild. Dunkle Ansicht: wie hell.
+  - Ein Fehler meiner ersten Fassung, der erst bei 320 px auffiel: In Schritt 3 schob der aufgeklappte Abschnitt
+    den Fuß mit „Bring!“ aus dem niedrigen Fenster, der Tipp ging ins Leere. Daher die zwei Regeln zum Platz.
+  - Bildschirme der Sichtprüfung hell und dunkel aufgenommen und angesehen: die vier neuen und zwei der
+    Einkaufsliste ohne Einführung (`einkaufsliste-vorrat-offen`, `einkaufsliste-haken`), zwölf Aufnahmen.
+  - `npm run test:ci` (499 Suites, 9008 Tests), Lint, knip und der Build sind grün. Startbudget: 351,1 kB von
+    352 kB, vorher 350,9; es bleiben 0,9 kB Luft (Tech-Check P88). Die Grenze ist nicht geändert. Die früher hier
+    notierten Werte (350,3 und 350,0 kB, „1,7 kB Luft“) waren ohne die Platzhalter gemessen, mit denen die CI baut;
+    mit ihnen ist der Startcode rund 0,6 kB größer. Verglichen sind hier zwei Builds mit Platzhaltern.
+  - Nicht prüfbar: iPhone und Safari; das echte Symbol des Knopfs „Bring!“; die Kennungen im echten Bestand.
+    Nicht geprüft: die Rolle Kommentieren, ein Tablet, ein zweites Gerät, das während der Übung Haken setzt (am
+    Code gelesen: Die Übung zeigt ihren eigenen Stand, bis sie endet).
+  - Aufgefallen, ohne Einführung und nicht behoben: Bei 320 px Breite verdrängt der aufgeklappte Abschnitt die
+    Liste ganz („Nebenbefunde“). Die Einführung lässt den Abschnitt am Ende offen, wie freigegeben; an einem so
+    kleinen Handy steht das Mitglied danach also vor diesem Bild und muss den Abschnitt selbst zuklappen.
+
 
 **Ablaufplan 2: Einführung am Menü mit seinen Bildschirmfotos (freigegeben und gebaut am 01.01.2027).**
 Plan 1 vom selben Tag (ein Schritt auf dem Eintrag, die Bilder nur als Wissen für den Satz) hat er nicht freigegeben:
@@ -1804,6 +1989,13 @@ Vergleichbar mit der Grenze ist nur
 ein Build mit den Platzhaltern der CI (`.github/workflows/ci.yml`, Schritt „Build“): Ohne sie fällt er 0,6 kB
 kleiner aus. So kam am 01.01.2027 zuerst die falsche Zahl 349,0 kB in diesen Tracker und in die Nachricht des
 Commits 020d4f98e.
+Stand 02.01.2027, mit der Einführung der Einkaufsliste (Ablaufplan 14): 351,1 kB, 0,9 kB unter der Grenze; der
+Stand von `main` davor (Merge 4f75d7c9), genauso gemessen: 350,9 kB. Am Start kam dazu, wann das Fenster der
+Einkaufsliste offen dasteht (`einkaufslisteOffen.js`, eine Zeile in `Hauptapp.js`). Derselbe Fehler noch einmal:
+Die Zahlen 350,0 und 350,3 kB bei den Ablaufplänen 12 und 13 sind ohne die Platzhalter gemessen, mit ihnen lag
+`main` schon bei 350,9 kB. Gemessen wird so: bauen mit den sechs `REACT_APP_FIREBASE_…`-Platzhaltern aus
+`.github/workflows/ci.yml`, dann `node scripts/startBudget.js`. Die nächste Einführung, die am Start auch nur eine
+Zeile braucht, kann die Grenze reißen (Tech-Check P88).
 
 **Nicht geprüft, weil hier kein iPhone läuft:** Safari (der Weichzeichner, die Blende zwischen zwei Schritten, die
 Berührungen, das Wischen im Karussell und der Karte des Ateliers), die Bildschirmtastatur im Suchfenster (die Karte soll über der Pille stehen),
@@ -2070,7 +2262,7 @@ hat er jeweils den ersten Weg: „Eigener Satz ohne Favorit“, „Abfrage im Sc
 |---|---|---|---|
 | 1 | Kochmodus (gebaut am 02.01.2027 in zwei Teilen: die Folge des Kochmodus mit drei Schritten und die Übung des Multikochmodus als eigene Folge mit drei Schritten; „Ablaufplan 13, ergänzt“) | 3 und 3 | Die erste Folge der Rezeptansicht endet mit dem Tipp in den Kochmodus und lässt das Mitglied dort allein |
 | 2 | Nachzug an den bestehenden (Tabelle oben, was „ja“ trägt) | rund 8 | kleine Schritte an Seiten, die jeder sieht |
-| 3 | Einkaufsliste | 3 | täglicher Gebrauch; „Habe ich immer da“ und Bring! erklärt nichts |
+| 3 | Einkaufsliste (gebaut am 02.01.2027, „Ablaufplan 14“) | 3 | täglicher Gebrauch; „Habe ich immer da“ und Bring! erklärt nichts |
 | 4 | App auf den Home-Bildschirm (iPhone) | 4 | ohne das gibt es am iPhone keine Mitteilungen; braucht seine Fotos |
 | 5 | Kochatelier: Tagesmenü | 2 bis 3 | der Zweck des Ateliers; heute unerklärt |
 | 6 | Rezept erstellen (Formular) | 3 bis 4 | Kern der App, aber ein Formular erklärt sich weitgehend selbst |
@@ -2127,7 +2319,8 @@ die Marke eines laufenden Timers (sie steht nur da, während ein Timer läuft un
 Drehen ins Querformat (keine Stelle zum Antippen; ob ein Satz es nennt, steht im Ablaufplan zur Wahl) und
 „Weiteres Rezept dazunehmen“ (nur mit dem Schalter; später eine eigene Folge).
 
-**3 · Einkaufsliste.** Ein Fenster, keine Seite: Die Einführung begänne wie die am Menü oben rechts, wenn das
+**3 · Einkaufsliste.** Gebaut am 02.01.2027 nach Ablaufplan 14 (oben); die Tabelle ist der Stand davor.
+Ein Fenster, keine Seite: Die Einführung begänne wie die am Menü oben rechts, wenn das
 Fenster zum ersten Mal außerhalb einer anderen Einführung offen ist. Die Folgen von Rezeptansicht und Menüansicht
 öffnen es schon, erklären darin aber nichts.
 
@@ -2490,6 +2683,35 @@ kämen dann aus dem Fahrplan.
     Empfehlung, erst am iPhone abzunehmen (13 Folgen gebaut, keine abgenommen). Beantwortet am selben Tag:
     „Einkaufsliste“ (nicht gewählt: „Erst am iPhone abnehmen“, „App auf den Home-Bildschirm“). Als Nächstes
     bekommt er die Stellen der Einkaufsliste zur Auswahl.
+61. **Welche Stellen der Einkaufsliste soll die Einführung erklären, und wie geht sie mit „Bring!“ um?** Vorgelegt
+    am 02.01.2027 als Mehrfachauswahl („Einführung in der App“, „Die Stellen der Einkaufsliste“). Beantwortet am
+    selben Tag: „Zutat abhaken“, „„Habe ich immer da““, „Knopf „Bring!““; „Keine weiteren“ (nicht gewählt: „Abfrage
+    „Was hast du immer da?““, „Stift „Zutat bearbeiten““, „„Zurücksetzen““); zu „Bring!“: „Tipp zählt nur, ein
+    Satz“ (nicht gewählt: „Mit deinen Fotos von Bring!“).
+62. **Ablaufplan 14 (Einführung der Einkaufsliste) freigeben?** Vorgelegt am 02.01.2027 als Auswahlfrage
+    („Einführung in der App“, „Ablaufplan 14“), dazu zwei Punkte zur Entscheidung: ob der Haken in Schritt 1 eine
+    Übung ist oder echt, und ob die Einführung nur an einer Liste mit allen drei Stellen beginnt oder an jeder.
+    Beantwortet am selben Tag: „Ja, so bauen“ (nicht gewählt: „Erst ändern“); „Übung, nichts gespeichert“ (nicht
+    gewählt: „Echt, der Haken bleibt“); „Nur mit allen drei Stellen“ (nicht gewählt: „An jeder Liste“).
+63. **Pull Request für Ablaufplan 14 (die Einführung der Einkaufsliste)?** Vorgelegt am 02.01.2027 als
+    Auswahlfrage, mit den Bildern der Schritte. Beantwortet am selben Tag: „Ja, öffnen und mergen“ (nicht gewählt:
+    „Nein, noch nicht“). PR #4118.
+64. **Einkaufsliste am kleinsten Handy: Der aufgeklappte Abschnitt „Habe ich immer da“ verdrängt die Liste. Was
+    soll damit geschehen?** Vorgelegt am 02.01.2027 als Auswahlfrage; der Fund steht unter „Nebenbefunde“.
+    Beantwortet am selben Tag: „Als Befund eintragen“ (nicht gewählt: „Gleich beheben“, „Nichts tun“). Tech-Check
+    M33.
+65. **Abnahme am iPhone: die Einführung der Einkaufsliste.** Offen. Sie beginnt an der Einkaufsliste eines Rezepts
+    oder Menüs, die er selbst öffnet (nicht im Schritt der Rezeptansicht), nach „Intro erneut anzeigen“. Zu achten
+    ist auf den Tipp auf das Kästchen, darauf, dass der Haken danach wieder weg ist, und auf das echte Symbol des
+    Knopfs „Bring!“.
+66. **Einführung der Einkaufsliste: das ganze Fenster hell im Rahmen, ein Ring an der Stelle zum Tippen?** Der Plan
+    nannte „im Rahmen steht die erste Zeile“. Vorgelegt am 02.01.2027 als Auswahlfrage, mit den Bildern.
+    Beantwortet am selben Tag: „So lassen“ (nicht gewählt: „Nur die Stelle hell“). Steht bei R12 in `regeln.md`.
+67. **Womit geht es nach der Einkaufsliste weiter?** Vorgelegt am 02.01.2027 als Auswahlfrage, mit der Empfehlung,
+    erst den Start aufzuräumen (Tech-Check P88: noch 0,9 kB unter der Grenze der CI). Beantwortet am selben Tag:
+    „Kochatelier: Tagesmenü“ (nicht gewählt: „Start aufräumen“, „App auf den Home-Bildschirm“, „Nichts, ich nehme
+    erst ab“). Als Nächstes bekommt er die Stellen des Tagesmenüs zur Auswahl. Reicht das Startbudget für die neue
+    Einführung nicht, erfährt er es, bevor an der Grenze etwas geändert wird.
 
 ## Nebenbefunde
 
@@ -2542,6 +2764,16 @@ dabei:
   erfolgreich getestet gemeldet. Die Ursache ist nicht gefunden. Vermutung: Die erste Antwort des Abos kommt aus dem
   Zwischenspeicher des Geräts, das sich damit für abgeglichen hält und 0,6 s später seinen eigenen leeren Stand
   schreibt (`src/contexts/CookingSessionContext.js`, Abo und Schreiben von `cookingSessions`).
+
+- **M33** (neu am 02.01.2027, beim Prüfen der Einführung der Einkaufsliste; offen. Er hat am selben Tag gewählt:
+  „Als Befund eintragen“, Frage 64) Einkaufsliste am
+  kleinsten Handy (320 × 568 px), ohne jede Einführung: Ist „Habe ich immer da“ aufgeklappt (sieben Einträge), ist
+  von der Liste keine Zeile mehr zu sehen, und abhaken lässt sich nichts, bis der Abschnitt wieder zu ist. Der Fuß
+  braucht bei dieser Breite zwei Zeilen, die zweite mit dem Knopf „Bring!“ ist unten abgeschnitten. Bei 375 × 667
+  und 393 × 793 px ist es in Ordnung (zweieinhalb Zeilen und mehr, der Fuß in einer Zeile). Ursache am Code
+  gelesen: Der Abschnitt gibt nie Höhe ab (`.vorrat-fach`, `flex-shrink: 0`), seine Einträge dürfen bis 30 % der
+  Bildschirmhöhe einnehmen (höchstens 204 px), der Fuß bricht um, und das Fenster schneidet ab, was nicht passt
+  (`src/components/VorratFach.css`, `ShoppingListModal.css`). Am echten Gerät nicht geprüft.
 
 Nicht eingetragen ist das Kochmodus-Symbol auf hellem Foto: Die App wählt dunkle Symbole, wenn am Foto „hell“
 vermerkt ist (`useSymbole` in `src/components/rezeptansicht/Rezeptbilder.js`; die Angabe entsteht beim Hochladen im

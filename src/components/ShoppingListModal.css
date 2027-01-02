@@ -82,6 +82,19 @@
   flex: 1;
 }
 
+/* Nur in der Einführung (einfuehrung/einkaufsliste.js): Dort ist das Fenster niedriger, damit der Satz darunter Platz hat. Am
+   kleinen Handy schöbe der aufgeklappte Abschnitt „Habe ich immer da“ sonst den Fuß mit „Bring!“ aus dem Fenster. Zuerst gibt die
+   Liste nach, und erst wenn von ihr nichts mehr zu sehen ist, der Abschnitt: Er rollt dann in sich. */
+[data-einfuehrung-platz] .shopping-list-body {
+  flex-shrink: 99999;
+}
+
+[data-einfuehrung-platz] .vorrat-fach {
+  flex-shrink: 1;
+  min-height: 0;
+  overflow-y: auto;
+}
+
 .shopping-list-empty {
   padding: 1rem;
   color: var(--color-text-soft);
