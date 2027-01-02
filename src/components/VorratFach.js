@@ -48,7 +48,8 @@ function VorratFach({ status, zeilen, leererVorrat, onHole, onAuswahlAendern }) 
   const vorschau = [...namen, ...weitere].join(', ') || t(leererVorrat ? 'nichtsAusgewaehlt' : 'nichtsDavon');
 
   return (
-    <div className="vorrat-fach">
+    // data-leer: Die Einführung der Einkaufsliste hat für den leeren Vorrat einen eigenen Satz (einfuehrung/einkaufsliste.js)
+    <div className="vorrat-fach" data-leer={leererVorrat ? '' : undefined}>
       <button
         ref={kopfRef}
         type="button"

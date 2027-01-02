@@ -1,5 +1,6 @@
 import React, { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import CookingSessionDock from '../components/CookingSessionDock';
+import { useEinkaufslisteOffen } from '../components/einfuehrung/einkaufslisteOffen';
 import Header from '../components/Header';
 import MobileSearchOverlay from '../components/MobileSearchOverlay';
 import UndoLeisten from '../components/UndoLeisten';
@@ -110,11 +111,14 @@ export default function Hauptapp({ anmeldung, startlinks, weiterImKochbuch, onSt
   // oben rechts hat seine eigene: Solange es offen ist, steht die Seite darunter nicht frei da. Die Rezeptansicht steht nicht da,
   // solange sie den Kochmodus zeigt (dann fehlt die Kopfzeile der App) oder aus dem Ablauf eines Menüs geöffnet ist. Der Kochmodus hat
   // seine eigene; ob er hochkant dasteht, liest sie an der Seite ab. Die Menüansicht liegt unter einem daraus geöffneten Rezept; an
-  // welchen Menüs ihre Einführung etwas zeigt, liest sie an der Seite ab.
+  // welchen Menüs ihre Einführung etwas zeigt, liest sie an der Seite ab. Die Einkaufsliste ist ein Fenster über Rezept oder Menü:
+  // Es meldet selbst, wann es für seine Einführung dasteht, und geht dann allem darunter vor.
   const [menueOffen, setMenueOffen] = useState(false);
   const [headerVisible, setHeaderVisible] = useState(true);
   const rezeptOffen = nav.selectedRecipe && !nav.isSettingsOpen && !nav.profil && !nav.formularOffen && !rezepte.ablaufWeg.weg;
+  const einkaufslisteOffen = useEinkaufslisteOffen();
   const offeneSeite = [
+    ['einkaufsliste', einkaufslisteOffen],
     ['menue', menueOffen],
     ['rezeptansicht', rezeptOffen && headerVisible],
     ['kochmodus', rezeptOffen && !headerVisible],

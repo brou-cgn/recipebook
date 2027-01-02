@@ -1,7 +1,7 @@
 /**
  * Texte der Einführung einer Seite (src/components/einfuehrung/SeitenEinfuehrung.js): der Rahmen aller Einführungen und je Seite ein Satz
  * je Schritt (kueche.js, kochbuch.js, festtafel.js, atelier.js, chefkoch.js, menue.js, rezeptansicht.js,
- * kochmodus.js, menueansicht.js). Aufbau und Regeln: src/i18n/texte.js.
+ * kochmodus.js, menueansicht.js, einkaufsliste.js). Aufbau und Regeln: src/i18n/texte.js.
  *
  * Ein Satz sagt, was zu tun ist und was dann geschieht, in höchstens zwei Zeilen. `{name}` ist die Beschriftung der hervorgehobenen Stelle,
  * wie die Seite sie gerade zeigt („Neue Rezepte“, „Italienische Küche“).
@@ -107,6 +107,12 @@ export default {
     menueansichtUhrzeiten: 'Hier legst du fest, wann welcher Gang kommt. Tippe darauf, und es geht weiter.',
     menueansichtPlanen: 'Hier plant die App deinen Abend: wann du womit anfangen musst. Tippe darauf, und die Einführung ist zu Ende.',
     menueansichtAnsehen: 'Hier siehst du den Ablauf des Abends: wann du womit anfangen musst. Tippe darauf, und die Einführung ist zu Ende.',
+    // Einkaufsliste, das Fenster über Rezept und Menü (einkaufsliste.js): Der Haken ist eine Übung, der Tipp auf „Bring!“ zählt nur
+    einkaufslisteHaken: 'Hake ab, was du schon hast oder was im Einkaufswagen liegt. Es ist eine Übung: Nach der Einführung ist der Haken wieder weg. Tippe auf das Kästchen.',
+    einkaufslisteVorrat: 'Was du immer da hast, steht hier statt auf der Liste. Fehlt doch etwas, tippst du es an, und es steht für dieses Mal wieder oben. Tippe darauf, und es klappt auf.',
+    // Wer noch nichts ausgewählt hat (regeln.md R15)
+    einkaufslisteVorratLeer: 'Hier stünde, was du immer da hast. Du hast noch nichts gewählt: Das holst du nach der Einführung über „Auswahl ändern“ nach. Tippe darauf, und es klappt auf.',
+    einkaufslisteBring: 'Für unterwegs übergibst du die Liste an Bring!: alles, was nicht abgehakt ist, ohne das, was du immer da hast. Tippe darauf, und die Einführung ist zu Ende.',
   },
   en: {
     name: 'Introduction',
@@ -177,6 +183,10 @@ export default {
     menueansichtUhrzeiten: 'Here you set when each course is served. Tap it and we move on.',
     menueansichtPlanen: 'Here the app plans your evening: when to start on what. Tap it and the introduction is over.',
     menueansichtAnsehen: 'Here you see the plan for the evening: when to start on what. Tap it and the introduction is over.',
+    einkaufslisteHaken: 'Tick off what you already have or what is in your trolley. Just practice: after the introduction, the tick is gone again. Tap the box.',
+    einkaufslisteVorrat: 'What is always in your kitchen is listed here instead of on the list. If something has run out after all, tap it and it is back on the list for this time. Tap here and it opens.',
+    einkaufslisteVorratLeer: 'This is where the things that are always in your kitchen would be. You have not chosen any yet: you can do that after the introduction via “Edit selection”. Tap here and it opens.',
+    einkaufslisteBring: 'For the shop, you hand the list over to Bring!: everything that is not ticked off, without what is always in your kitchen. Tap it and the introduction is over.',
   },
   fr: {
     name: 'Introduction',
@@ -247,5 +257,9 @@ export default {
     menueansichtUhrzeiten: 'Ici, tu fixes l’heure de chaque plat. Touche-le, et on continue.',
     menueansichtPlanen: `Ici, l’app planifie ta soirée${NBSP}: quand commencer quoi. Touche-le, et l’introduction est terminée.`,
     menueansichtAnsehen: `Ici, tu vois le déroulé de la soirée${NBSP}: quand commencer quoi. Touche-le, et l’introduction est terminée.`,
+    einkaufslisteHaken: `Coche ce que tu as déjà ou ce qui est dans ton chariot. C’est pour t’exercer${NBSP}: après l’introduction, la coche a disparu. Touche la case.`,
+    einkaufslisteVorrat: 'Ce que tu as toujours chez toi figure ici, et non sur la liste. S’il en manque quand même, touche-le, et il revient sur la liste pour cette fois. Touche ici, et la section s’ouvre.',
+    einkaufslisteVorratLeer: `Ici figurerait ce que tu as toujours chez toi. Tu n’as encore rien choisi${NBSP}: tu le feras après l’introduction avec «${NBSP}Modifier la sélection${NBSP}». Touche ici, et la section s’ouvre.`,
+    einkaufslisteBring: `Pour les courses, tu envoies la liste à Bring!${NBSP}: tout ce qui n’est pas coché, sans ce que tu as toujours chez toi. Touche le bouton, et l’introduction est terminée.`,
   },
 };

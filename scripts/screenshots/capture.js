@@ -491,10 +491,12 @@ const EINFUEHRUNG_ITALIENISCH = 'rezept-aglio-olio';
 // Folge (folgen.js, regeln.md R8), gehört ihr Name dazu: Sonst begänne sie in jedem Bildschirm, der über die Seite führt.
 // Ebenso das Menü oben rechts: Seine Einführung läge sonst über dem Eintrag, den ein Bildschirm darin antippen will.
 // Die Rezeptansicht hat drei Folgen, je geöffnetem Rezept läuft eine; „Chefkoch & mehr“ hat eine für „Mein Netzwerk“. Der Kochmodus
-// hat seine eigene: Sonst läge sie über jedem Bildschirm, der ihn öffnet. Und eine zweite für mehrere Rezepte zugleich.
+// hat seine eigene: Sonst läge sie über jedem Bildschirm, der ihn öffnet. Und eine zweite für mehrere Rezepte zugleich. Ebenso die
+// Einkaufsliste: Ihre läge über jedem Bildschirm, der eine Liste mit Vorrat und „Bring!“ öffnet.
 const EINFUEHRUNG_SEITEN = [
   'kueche', 'kochbuch', 'festtafel', 'atelier', 'chefkoch', 'chefkoch-netzwerk', 'menue',
   'rezeptansicht', 'rezeptansicht-danach', 'rezeptansicht-veroeffentlichen', 'kochmodus', 'kochmodus-mehrere', 'menueansicht',
+  'einkaufsliste',
 ];
 /** Testmodus an, und nur diese eine Folge steht noch aus: die Einführung einer Seite oder eine ihrer weiteren Folgen */
 async function nurEinfuehrungVon(seite) {
@@ -560,6 +562,39 @@ const oeffneKochmodus = (titel) => async (page) => {
   await page.locator('[aria-label="Kochmodus aktivieren"]').first().click();
 };
 const tippeKreuz = (kopf) => (page) => page.locator(`${kopf} .row-icon-button`).click();
+// Die Einkaufsliste in ihrer Einführung: die Linsensuppe mit Zutaten, die Kennungen tragen (ZUTATEN_MIT_ID), und einem Vorrat am
+// Konto. Abhaken ist eine Übung, „Habe ich immer da“ klappt echt auf, der Tipp auf „Bring!“ zählt nur. Danach steht am Konto keine
+// gemerkte Liste und am Rezept kein Freigabe-Link, sonst scheitert der Bildschirm (regeln.md R12).
+const einkaufslisteEinfuehrung = (vorrat) => {
+  const gemerkt = async () => `users/${await accountUid()}/einkaufslisten/rezept_${EINFUEHRUNG_REZEPT.id}`;
+  return {
+    davor: async () => {
+      await setDoc(`vorrat/${await accountUid()}`, { zutaten: vorrat, updatedAt: new Date() });
+      await deleteDoc(await gemerkt()).catch(() => {});
+      await patchDoc(`recipes/${EINFUEHRUNG_REZEPT.id}`, { ingredients: ZUTATEN_MIT_ID });
+    },
+    oeffne: async (page) => {
+      await openRecipe(page, EINFUEHRUNG_REZEPT.titel);
+      await page.getByLabel('Einkaufsliste öffnen').first().click();
+    },
+    schritte: ['haken', 'vorrat', 'bring'],
+    weiter: [
+      (page) => page.locator('.shopping-list-item:not(.checked) .shopping-list-checkbox').first().click(),
+      (page) => page.locator('.vorrat-fach-kopf--klappbar').click(),
+    ],
+    danach: async () => {
+      const liste = await getDoc(await gemerkt()).catch(() => null);
+      const link = (await getDoc(`recipes/${EINFUEHRUNG_REZEPT.id}`)).fields.shareId ?? null;
+      await deleteDoc(await gemerkt()).catch(() => {});
+      await deleteDoc(`vorrat/${await accountUid()}`).catch(() => {});
+      await patchDoc(`recipes/${EINFUEHRUNG_REZEPT.id}`, {
+        ingredients: RECIPES.find((r) => r.id === EINFUEHRUNG_REZEPT.id).ingredients, shareId: undefined,
+      });
+      if (liste?.fields) throw new Error(`Die Übung hat eine Einkaufsliste am Konto gemerkt: ${JSON.stringify(liste.fields)}`);
+      if (link) throw new Error(`Die Einführung hat einen Freigabe-Link am Rezept angelegt: ${JSON.stringify(link)}`);
+    },
+  };
+};
 // Nach dem Kochen: zwei Fenster öffnen sich echt und schließen über ihr Kreuz, der Tipp auf „Teilen“ zählt nur
 const NACH_DEM_KOCHEN = [
   tippeStelle('rezept-kochtagebuch'),
@@ -695,6 +730,11 @@ const SEITEN_EINFUEHRUNGEN = {
       if (rezepte.length > 0) throw new Error(`Die Übung hat die Kochsitzung am Konto geändert: ${JSON.stringify(rezepte)}`);
     },
   },
+  // Sieben der sechzehn Zutaten hat das Mitglied immer da: Sie stehen im Abschnitt statt auf der Liste
+  einkaufsliste: einkaufslisteEinfuehrung(['salz', 'pfeffer', 'olivenoel', 'gemuesebruehe', 'muskat', 'honig', 'lorbeerblatt']),
+  // Dieselbe Folge für ein Mitglied, das die Abfrage „Was hast du immer da?“ mit „Nicht jetzt“ beantwortet hat: Der Abschnitt ist
+  // leer, und der zweite Schritt sagt das mit einem eigenen Satz (regeln.md R15)
+  'einkaufsliste-leer': { folge: 'einkaufsliste', nur: ['vorrat'], ...einkaufslisteEinfuehrung([]) },
   // Rezeptansicht, nach dem Kochen, am eigenen Rezept: Der letzte Tipp auf „Bearbeiten“ zählt nur, wie der auf „Teilen“
   'rezeptansicht-danach': {
     oeffne: (page) => openRecipe(page, EINFUEHRUNG_REZEPT.titel),
@@ -3503,6 +3543,11 @@ async function wischeNachLinks(page, zeile, abRechts = 12) {
   for (let i = 1; i <= 8; i += 1) await touch('touchMove', [{ x: x - i * 11, y }]);
   await touch('touchEnd', []);
 }
+
+
+
+
+
 
 async function login(page) {
   await page.goto(URL, { waitUntil: 'load' });

@@ -255,7 +255,8 @@ function lageImBild({ breite, hoehe, stelle }) {
  *   was zur Stelle gehört, lässt die Scroll-Sperre der Dialoge rollen (hooks/useModalScrollLock.js). Mit `ring` trägt es einen eigenen Ring: Dann zeigt der Rahmen, worum es geht (ein Fenster der App,
  *   hell und scharf), und der Ring, wo der Tipp hingehört (sein Kreuz). Ein Fenster mit `DialogHuelle` macht der Karte mit dem Satz
  *   Platz: Es rückt nach oben und wird, wenn nötig, niedriger, und die Karte steht darunter. Wo das nicht geht, steht sie neben
- *   der Stelle oder am Rand des Bildschirms, der dem Ring gegenüberliegt (regeln.md R12).
+ *   der Stelle oder am Rand des Bildschirms, der dem Ring gegenüberliegt (regeln.md R12). Der Ring kann auch an einer Stelle in
+ *   einer Liste des Fensters liegen (eine Zeile der Einkaufsliste): Die Einführung hält sie im Bild, wenn das Fenster niedriger wird.
  * - `bis(ziel)`: ein zweites Element, bis zu dem der Rahmen reicht, oder null. Es zeigt, was der Handgriff davor geöffnet hat (die
  *   Zeitleiste unter ihrer Kachel); bedienen lässt sich weiter nur die Stelle selbst.
  * - `fenster`: Selektor eines Dialogs der App, in dem die Stelle liegt. Jedes andere offene Fenster geht vor: Solange es offen ist,
@@ -400,6 +401,9 @@ export default function SeitenEinfuehrung({ schritte: anfangs, eigeneTexte, onEn
       grund.setAttribute('data-einfuehrung-platz', mass ? '' : 'ohne');
       grund.style.setProperty('--einfuehrung-platz', `${mass}px`);
       platz = { grund, mass };
+      // Das Fenster ist jetzt niedriger. Steht die Stelle mit dem Ring in einer Liste darin, die rollt (eine Zeile der
+      // Einkaufsliste), bleibt sie im Bild
+      if (ring?.isConnected && rolltIn(ring)) ring.scrollIntoView?.({ block: 'nearest' });
     };
 
     // Hat der Handgriff das Fenster des nächsten Schritts geöffnet, macht es der Karte Platz, sobald es dasteht und noch ehe es

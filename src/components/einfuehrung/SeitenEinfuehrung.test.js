@@ -1023,15 +1023,15 @@ describe('ein Fenster der App als Stelle: hell und scharf im Rahmen, der Ring an
   // Das Fenster geht erst auf, wenn die Seite es öffnet (`zuerstZu`)
   let oeffneFenster;
 
-  // `mitGrund`: Das Fenster steht wie in der App in seinem Grund (DialogHuelle.js)
-  function Fenster({ bleibt, mitGrund, zuerstZu }) {
+  // `mitGrund`: Das Fenster steht wie in der App in seinem Grund (DialogHuelle.js); `rollt`: Sein Inhalt ist eine Liste, die rollt
+  function Fenster({ bleibt, mitGrund, zuerstZu, rollt }) {
     const [offen, setOffen] = useState(!zuerstZu);
     const [fassung, setFassung] = useState(0);
     zeichneKreuzNeu = () => setFassung((zahl) => zahl + 1);
     oeffneFenster = () => setOffen(true);
     if (!offen) return null;
     const fenster = (
-      <div id="fenster" role="dialog" aria-modal="true" aria-label="Kochtagebuch">
+      <div id="fenster" role="dialog" aria-modal="true" aria-label="Kochtagebuch" style={rollt ? { overflowY: 'auto' } : undefined}>
         <button key={fassung} id="kreuz" onClick={() => { geklickt('kreuz'); if (!bleibt) setOffen(false); }}>Fenster schließen</button>
         <button id="drin" onClick={() => geklickt('drin')}>Kochdatum speichern</button>
       </div>
@@ -1166,6 +1166,31 @@ describe('ein Fenster der App als Stelle: hell und scharf im Rahmen, der Ring an
       expect(grund()).toHaveAttribute('data-einfuehrung-platz');
       // Karte 120, darüber und darunter je 16, dazu der Rand des Rahmens (8)
       expect(platz()).toBe('160px');
+    });
+
+    describe('das Fenster ist danach niedriger', () => {
+      const nachgerollt = () => Element.prototype.scrollIntoView.mock.contexts;
+
+      beforeEach(() => {
+        Element.prototype.scrollIntoView = jest.fn();
+      });
+
+      afterEach(() => {
+        delete Element.prototype.scrollIntoView;
+      });
+
+      test('steht die Stelle mit dem Ring in einer Liste darin, die rollt (eine Zeile der Einkaufsliste), rollt sie ins Bild', () => {
+        jest.spyOn(Element.prototype, 'scrollHeight', 'get').mockReturnValue(500);
+        oeffneMitGrund([FENSTER], { rollt: true });
+        expect(nachgerollt()).toContain(document.getElementById('kreuz'));
+        expect(Element.prototype.scrollIntoView).toHaveBeenCalledWith({ block: 'nearest' });
+      });
+
+      test('steht sie fest im Fenster (sein Kreuz), rollt nichts', () => {
+        oeffneMitGrund([FENSTER]);
+        expect(grund()).toHaveAttribute('data-einfuehrung-platz');
+        expect(nachgerollt()).not.toContain(document.getElementById('kreuz'));
+      });
     });
 
     test('das Maß hängt am Satz: Wird die Karte höher, wächst der Platz mit', () => {

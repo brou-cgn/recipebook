@@ -1,5 +1,6 @@
 import atelier from './atelier';
 import chefkoch from './chefkoch';
+import einkaufsliste from './einkaufsliste';
 import festtafel from './festtafel';
 import folgenVon from './folgen';
 import kochbuch from './kochbuch';
@@ -11,7 +12,7 @@ import rezeptansicht from './rezeptansicht';
 
 /**
  * Die Seiten mit einer Einführung, in der Reihenfolge der unteren Leiste, danach das Menü oben rechts, das geöffnete Rezept mit seinem
- * Kochmodus und das geöffnete Menü; je Seite `bereich` (ihr Name
+ * Kochmodus, das geöffnete Menü und die Einkaufsliste, ein Fenster über beiden; je Seite `bereich` (ihr Name
  * in i18n/texte/bereiche.js) und `schritte` (Aufbau: SeitenEinfuehrung.js). Das ist die Folge der Seite selbst, sie heißt wie die Seite.
  *
  * Kam später eine Funktion dazu, hat die Seite außerdem `folgen`: je weiterer Folge ihr Name und ihre Schritte
@@ -25,7 +26,7 @@ import rezeptansicht from './rezeptansicht';
  * Eine neue Seite braucht hier ihren Eintrag, ihre Sätze in i18n/texte/einfuehrung.js und in app/Hauptapp.js die Angabe, wann sie offen
  * dasteht. Die Felder in Einstellungen › Allgemein entstehen daraus von selbst, auch die einer weiteren Folge.
  */
-const SEITEN = { kueche, kochbuch, festtafel, atelier, chefkoch, menue, rezeptansicht, kochmodus, menueansicht };
+const SEITEN = { kueche, kochbuch, festtafel, atelier, chefkoch, menue, rezeptansicht, kochmodus, menueansicht, einkaufsliste };
 
 export default SEITEN;
 
