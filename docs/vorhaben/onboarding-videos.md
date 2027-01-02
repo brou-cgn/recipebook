@@ -96,8 +96,8 @@ Liste verdrängt, auch ohne Einführung: Er steht auf seinen Wunsch als Befund M
 „Nebenbefunde“), behoben ist er nicht.
 Als Nächstes hat er „Kochatelier: Tagesmenü“ gewählt (Frage 67) und am 02.01.2027 fünf Stellen dazu („Die Stellen
 des Tagesmenüs“, Frage 68): die Kacheln, „…“ an der Kachel, „Zurück zum Swipestapel“ und den Filter für eine andere
-Liste und für alle Listen. Ablaufplan 15 dazu liegt ihm seit dem 02.01.2027 zur Freigabe vor (Frage 69). Gebaut ist
-nichts.
+Liste und für alle Listen. Ablaufplan 15 dazu hat er am 02.01.2027 freigegeben (Frage 69), mit einem Schritt am
+Filter.
 Daneben stehen Technik und Skill für aufgenommene Filme, es gibt zwei, Kochbuch und Kochmodus, beide nicht
 abgenommen; ob sie weiterlaufen, ist offen, Frage 9).
 
@@ -1602,8 +1602,9 @@ offenen Tagesmenü (Frage 68). Gebaut ist nichts.
   übernächsten.
 
 
-**Ablaufplan 15: Einführung des Tagesmenüs im Kochatelier (zur Freigabe vorgelegt am 02.01.2027, Frage 69).** Aus
-seiner Auswahl der Stellen (Frage 68). Gebaut ist nichts.
+**Ablaufplan 15: Einführung des Tagesmenüs im Kochatelier (vorgelegt und freigegeben am 02.01.2027, Frage 69).** Aus
+seiner Auswahl der Stellen (Frage 68). Freigegeben mit „Ja, so bauen“; zum Filter hat er „Ein Schritt, Filter
+öffnet sich“ gewählt (Fassung 1 unter „Zur Entscheidung“).
 
 - **Beginn:** wenn im Kochatelier das Tagesmenü einer gemeinsamen Liste zum ersten Mal mit mindestens einer Kachel
   dasteht: nach dem Tipp auf „Zum Tagesmenü“, oder von selbst, wenn der Stapel zu Ende ist (seine Antwort: „Wenn das
@@ -2847,7 +2848,9 @@ kämen dann aus dem Fahrplan.
     „Wenn das Tagesmenü offen ist“ (nicht gewählt: „Sobald der Knopf erscheint“). Daraus entsteht Ablaufplan 15.
 69. **Ablaufplan 15 freigeben** (Einführung des Tagesmenüs im Kochatelier: die Kacheln, das Symbol an der Kachel als
     Übung, „Zurück zum Swipestapel“, der Filter). Vorgelegt am 02.01.2027 als Auswahlfrage, dazu: wie weit die
-    Einführung in den Filter hineinführt (ein Schritt, bis zu allen Listen, hin und zurück). Offen.
+    Einführung in den Filter hineinführt (ein Schritt, bis zu allen Listen, hin und zurück). Beantwortet am selben
+    Tag: „Ja, so bauen“ (nicht gewählt: „Erst ändern“); zum Filter: „Ein Schritt, Filter öffnet sich“ (nicht
+    gewählt: „Bis zu allen Listen“, „Hin und zurück“).
 
 ## Nebenbefunde
 

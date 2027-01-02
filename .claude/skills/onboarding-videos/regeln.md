@@ -191,6 +191,10 @@ ihn übermittelt hat; nachprüfen lässt er sich von hier aus nicht.
   „Filter: alle Listen“ (nicht gewählt: „Keine weiteren“, das war Claudes Empfehlung). Wie die Einführung mit der
   Auswahl „Erzähl, wie war es?“ umgeht: „Übung, nichts gespeichert“ (nicht gewählt: „Tipp zählt nur“). Wann sie
   beginnt: „Wenn das Tagesmenü offen ist“ (nicht gewählt: „Sobald der Knopf erscheint“).
+  Ablaufplan 15 dazu (vier Schritte: die Kacheln, das Symbol an der Kachel als Übung, „Zurück zum Swipestapel“, der
+  Filter) hat er am selben Tag im Auswahl-Dialog freigegeben: „Ja, so bauen“ (nicht gewählt: „Erst ändern“). Wie
+  weit die Einführung in den Filter hineinführt, obwohl er beide Filter-Stellen gewählt hatte: „Ein Schritt, Filter
+  öffnet sich“ (nicht gewählt: „Bis zu allen Listen“, „Hin und zurück“).
 - **Heißt**: Ein Video erklärt genau eine Seite der App und nur das, was dort zu sehen und zu tun ist. Es führt
   nicht über mehrere Seiten (kein Weg „vom Rezept in den Kochmodus“), und es ist kurz. Für das Kochbuch hat er die
   vier Punkte selbst genannt; sie sind der Inhalt von `kochbuch`. Nennt er für eine Seite nur einen Punkt (im Menü
