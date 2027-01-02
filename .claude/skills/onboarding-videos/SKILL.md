@@ -314,6 +314,11 @@ An der laufenden App im Handyformat gegen die Emulatoren, nicht am Film.
   Admin am eigenen der Testdaten: Dort fehlen Knöpfe, eine Folge endet an einem anderen Schritt (dessen Satz dann
   das Ende ansagen muss, R12), und ein echter Handgriff kann an den Rechten scheitern. An der Rezeptansicht fiel so
   erst beim Prüfen auf, dass für die Rolle „Lesen“ der Schritt „Teilen“ der letzte ist.
+- Geh sie auch mit einem Konto, das so neu ist wie das Mitglied: ohne Favoriten, ohne Vorrat, ohne eigene Listen.
+  Das Testkonto hat manches schon, und eine Seite zeigt beim ersten Mal anderes: Das Fenster der Einkaufsliste
+  stellt dann die einmalige Abfrage „Was hast du immer da?“, und die Festtafel ist nach dem Tipp auf die Favoriten
+  leer. Beides fiel erst am 02.01.2027 bei einer Nachprüfung auf. Sieh ein Fenster dabei auch bei 320 px Breite an:
+  Dort bleibt von seinem Inhalt am wenigsten.
 - Nach einer Änderung an der Mechanik (`SeitenEinfuehrung.js`, `SeitenEinfuehrung.css`, `sperre.js`, `fenster.js`)
   jede Einführung ansehen, nicht nur die, um die es ging, und `npm run test:ci` ganz laufen lassen. Am 01.01.2027
   fiel ein Fehler am Menü erst in `Header.test.js` auf; die Tests der Einführungen zeigten ihn nicht. Ein neuer

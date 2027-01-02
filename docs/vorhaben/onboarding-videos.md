@@ -1,7 +1,7 @@
 # Vorhaben: Onboarding-Videos
 
 Tracker nach `CLAUDE.md`. Hier steht, was entschieden, was erledigt und was offen ist.
-Zu Beginn jeder Arbeit daran zuerst lesen, nicht auf alte Chats verlassen. Stand: 01.01.2027 (Der Eigentümer hat
+Zu Beginn jeder Arbeit daran zuerst lesen, nicht auf alte Chats verlassen. Stand: 02.01.2027 (Der Eigentümer hat
 am 31.12.2026 entschieden, dass das Onboarding in der App läuft: Es startet beim ersten Öffnen einer Seite, und der
 Anwender klickt sich selbst durch, `regeln.md`, R5. Die Hervorhebung ist gewählt, R4. Die Einführungen aller fünf
 Seiten der unteren Leiste sind gebaut (Küche, Kochbuch, Festtafel, Kochatelier, Chefkoch & mehr), ihre Sätze sind in
@@ -72,6 +72,9 @@ gebaut und geprüft: dort „Gebaut“ und „Anders als im Plan“, dazu „Gep
 im Auswahl-Dialog entschieden: Der Schritt kommt weiter in jeder Liste, und sein Satz nennt die gemeinsame Liste
 („Satz nennt gemeinsame Liste“, Frage 43). In `main` mit PR #4114 vom 02.01.2027, geöffnet auf sein „Ja, öffnen und
 mergen“ vom selben Tag (Frage 41). Am iPhone abgenommen ist er nicht (Frage 42).
+Am 02.01.2027 hat er gewählt, zuerst die zwei Prüfpunkte des Fahrplans an der App ansehen zu lassen (Frage 44):
+Beide sind bestätigt, der Befund steht im „Fahrplan“, „Die zwei Prüfpunkte, an der App angesehen“. Geändert ist
+dafür nichts; was daraus folgt, entscheidet er (Fragen 45 bis 47).
 Daneben stehen Technik und Skill für aufgenommene Filme, es gibt zwei, Kochbuch und Kochmodus, beide nicht
 abgenommen; ob sie weiterlaufen, ist offen, Frage 9).
 
@@ -1519,6 +1522,17 @@ drankommt, wählt er; für jede Seite folgen danach wie immer die Stellen zur Au
 - Ablaufplan 8 (zweiter Dialog am selben Tag): „Ja, so bauen“; „Mein Netzwerk“: „Eigene kurze Folge“. Gebaut am
   01.01.2027 („Einführung in der App“, „Ablaufplan 8“).
 
+**Seine Antworten (02.01.2027).**
+
+- Womit weiter, im Auswahl-Dialog: „Erst die zwei Prüfpunkte“ (nicht gewählt: „Kochmodus“, „Einkaufsliste“,
+  „Nichts, ich nehme erst ab“). Der Befund steht unten („Die zwei Prüfpunkte, an der App angesehen“).
+- Seine Frage vom selben Tag, wörtlich: „Sieht ein Anwender mit Bearbeiten-Berechtigung auch das Erklärungsvideo
+  für "Meine Auswahl"?“ Antwort: in der Vorgabe nicht. Die zwei Schritte an „Meine Auswahl“ kommen nur, wenn die
+  Rolle die Berechtigung „Testmodus Tagesmenü“ hat (`mitAuswahl` in `src/components/einfuehrung/atelier.js`); in
+  der Vorgabe hat sie nur der Admin. Ohne sie steht der Knopf im Atelier nicht da, und die Einführung hat fünf
+  statt sieben Schritte (so an der App gesehen, „Geprüft am Knopf „Zum Tagesmenü““). Mit der Berechtigung kommen
+  Knopf und beide Schritte von selbst. Eine Frage, kein Wunsch: geändert ist nichts.
+
 **Grundlage und Grenzen.** Gelesen am Code auf dem Stand von `main` nach PR #4107 (Handy-Ansicht, Rolle Bearbeiten),
 nicht an der laufenden App angesehen und nicht durchgetippt; abgeglichen mit `public/FAQ.md`. Die Stellen der
 Rezeptansicht und der Menüansicht waren schon am 01.01.2027 an der App angesehen (oben, „Stellen zur Auswahl“). Vor
@@ -1583,7 +1597,7 @@ Auswahl der Stellen für diese vier Seiten nachholen, wie bei Rezeptansicht und 
 | | Tutorial-Karte | Spielt das Video im Fenster, andere Quellen verlassen die App | Fenster | eher nicht |
 | | Rezept wieder aus einer Liste nehmen | Dieselbe Auswahl noch einmal | echt | nein, solange die App dort nichts meldet (Tech-Check P85) |
 | Festtafel (4 Schritte) | nichts Wesentliches | Marken „Privates Menü“ und Favorit sind Anzeige | | nein |
-| | zu prüfen | Schritt 1 filtert auf Favoriten. Wer noch keinen hat, sieht dann eine leere Liste mit Hinweis; wie ein Menü Favorit wird, zeigt keine Einführung | | an der App ansehen; wenn es stört, den Stern in der Menüansicht zeigen (unten) |
+| | geprüft am 02.01.2027 | Schritt 1 filtert auf Favoriten. Ein neues Mitglied hat keinen: In Schritt 2 steht es vor einer leeren Seite, deren Hinweis unscharf hinter der Blende liegt; der zweite Tipp holt die Menüs zurück. Wie ein Menü Favorit wird, zeigt keine Einführung | | bestätigt („Die zwei Prüfpunkte“, unten); was daraus folgt, ist ihm zur Wahl gestellt (Frage 45) |
 | Kochatelier (7 Schritte) | Fenster des Filters | Der letzte Schritt öffnet den Filter und endet; das Mitglied steht allein im Fenster. Nach R12 (neuer als diese Einführung) zeigte ein weiterer Schritt das Fenster, der Satz darunter | Fenster | **ja**: an R12 angleichen; vorher ansehen, ob das Fenster ein Kreuz hat |
 | | Knopf „Zum Tagesmenü“ | Zeigt die gemeinsamen Kandidaten; steht erst da, wenn es einen gibt | echt | **ja**, als eigene Folge (unten, „Kochatelier: Tagesmenü“). Von ihm am 01.01.2027 genannt und anders entschieden: ein Schritt in der Folge der Seite an einem nachgebauten Knopf, der nichts öffnet (Ablaufplan 11, R14); gebaut am 01.01.2027 |
 | | Tipp auf die Karte | Öffnet das Rezept, „Zurück“ führt in den Stapel | führt weg | eher nicht als Schritt (dieselbe Stelle wie das Wischen); gehört in den Satz des ersten Schritts |
@@ -1601,12 +1615,64 @@ Auswahl der Stellen für diese vier Seiten nachholen, wie bei Rezeptansicht und 
 | | Fotos wischen, Versionen wechseln, verlinktes Rezept, Quelle | Nur mit passenden Daten | echt | eher nicht |
 | | Drucken; Löschen | Druckdialog des Handys; endgültig | | nein |
 | | Handy quer drehen | Öffnet den Kochmodus | | kein Schritt möglich; gehört in den Satz am Kochmodus-Knopf |
-| | zu prüfen | Wer noch nie nach seinem Vorrat gefragt wurde, also jedes neue Mitglied, sieht in der Einkaufsliste die Abfrage „Was hast du immer da?“ (so steht es im Code). Die Einführung öffnet das Fenster genau dann, und ihr Satz sagt nur „Hier entsteht die Einkaufsliste für dieses Rezept“ | | an der App ansehen, mit einem Konto ohne Vorrat; gilt ebenso am Menü |
+| | geprüft am 02.01.2027 | Ein neues Mitglied sieht im Fenster der Einkaufsliste die Abfrage „Was hast du immer da?“. Der Satz nennt sie nicht, beantworten lässt sie sich im Schritt nicht, und bei 320 px Breite ist von der Liste keine Zeile zu sehen | | bestätigt („Die zwei Prüfpunkte“, unten); was daraus folgt, ist ihm zur Wahl gestellt (Frage 46). Am Menü gilt es nicht: Dort zeigt die Einführung nur das Fenster der Portionen |
 | Menüansicht (5 Schritte) | Schloss „Menü veröffentlichen“ | Steht am eigenen privaten Menü; veröffentlicht | zählt nur | **ja**: dieselbe Stelle, die er am Rezept nachgetragen hat; als eigene Folge am privaten Menü wie dort. In der Auswahl vom 01.01.2027 fehlte sie |
 | | „Weinbegleitung erstellen“ | Schätzt per KI und speichert am Menü | zählt nur | **ja**, zusammen mit dem Wein am Rezept (unten) |
 | | Favorit (Stern) | Merkt das Menü, ein zweiter Tipp nimmt es zurück | zählt nur (wie seit Ablaufplan 10 am Rezept) | zur Wahl: am 01.01.2027 nicht gewählt; neu ist nur der Grund (Festtafel, oben) |
 | | Rezeptkachel lange drücken | Vorschau wie im Kochbuch | echt | eher nicht: wird im Kochbuch gezeigt |
 | | „Menü bearbeiten“, Rezeptkachel öffnen | | | nein: am 01.01.2027 nicht gewählt |
+
+### Die zwei Prüfpunkte, an der App angesehen (02.01.2027)
+
+Auf seine Antwort vom 02.01.2027 („Erst die zwei Prüfpunkte“, Frage 44). Angesehen an der laufenden App gegen die
+Emulatoren, im Handyformat, mit einem Konto ohne Favoriten und ohne Vorrat in der Rolle Bearbeiten (R1), die
+Einkaufsliste auch als Admin; dazu je ein Vergleichskonto. Geändert ist nichts, weder an den Einführungen noch an
+der App. Nicht geprüft: iPhone und Safari, die dunkle Ansicht, Englisch und Französisch, die Rollen Lesen und
+Kommentieren.
+
+**Festtafel, Schritte 1 und 2 (Favoriten).** Bestätigt.
+
+- Ein neues Mitglied hat keinen Favoriten. Nach dem Tipp in Schritt 1 („Tippe hier, und du siehst nur deine
+  Favoriten.“) ist die Seite leer: Überschrift „Meine Festtafel“, darunter „Keine favorisierten Menüs!“ und „Markiere
+  Menüs als Favorit, so findest du sie schneller.“ Beides liegt hinter der Blende und ist unscharf, scharf ist nur
+  der Knopf. Bei 393 und bei 320 px Breite gleich.
+- Schritt 2 („Tippe noch einmal, und alle Menüs sind wieder da.“) löst es auf: Der Knopf bleibt, der zweite Tipp
+  zeigt wieder alle Menüs. Die Einführung bleibt nirgends hängen.
+- Mit einem Favoriten bleibt in Schritt 2 dessen Kachel stehen.
+- Wie ein Menü Favorit wird (der Favoriten-Knopf in der Menüansicht), sagt keine Einführung, und der Hinweis der
+  Seite sagt es auch nicht.
+- Dabei aufgefallen, an der App und nicht an der Einführung: Im gewählten Zustand trägt der Favoriten-Knopf der
+  Festtafel kein Symbol, solange in Einstellungen › Bilder & Icons keines für „Menü-Favoriten (aktiv)“ hinterlegt
+  ist (Vorgabe leer, `src/utils/buttonIconDefaults.js`): ein oranger Kreis. Die Menüansicht zeigt in dem Fall
+  ersatzweise einen Stern, die Festtafel nicht (`src/components/MenuList.js`). Ob im echten Projekt ein Symbol
+  hinterlegt ist, ist von hier nicht zu sehen (Frage 47).
+
+**Rezeptansicht, Schritt 4 (Fenster der Einkaufsliste).** Bestätigt, am kleinen Handy deutlicher als angenommen.
+
+- Wer nie nach seinem Vorrat gefragt wurde, sieht im Fenster die Abfrage „Was hast du immer da?“ mit 15 Pillen,
+  „Nicht jetzt“ und „15 übernehmen“. Der Satz sagt dazu nichts: „Hier entsteht die Einkaufsliste für dieses Rezept.
+  Tippe auf das Kreuz, und das Fenster schließt sich wieder.“ Als Admin und in der Rolle Bearbeiten gleich.
+- Von den sechs Zeilen der Liste sind im Schritt zu sehen: bei 393 × 793 px drei (die Abfrage nimmt 344 von 623 px
+  des Fensters), bei 375 × 667 px eine, bei 320 × 568 px keine. Dort ist auch die Abfrage unten abgeschnitten, ihre
+  zwei Knöpfe stehen nicht im Bild.
+- Pillen, „Nicht jetzt“, „übernehmen“ und die Haken der Liste reagieren im Schritt nicht, nur das Kreuz (so gebaut,
+  R12). Das Mitglied sieht also eine Frage mit einem großen Knopf, die es nicht beantworten kann.
+- Gespeichert wird nichts (`vorrat/{uid}` bleibt leer). Beim ersten eigenen Öffnen nach der Einführung fragt die App
+  wieder, wie in `docs/vorhaben/vorrat.md` entschieden („Nur Schließen ohne Antwort fragt beim nächsten Mal wieder“).
+- Mit gewähltem Vorrat und nach „Nicht jetzt“ steht statt der Abfrage das eingeklappte Fach „Habe ich immer da“:
+  Bei 393 px sind dann alle sechs Zeilen zu sehen, bei 320 px zwei.
+- Am Menü gilt es nicht: Dort zeigt die Einführung das Fenster „Portionen für Einkaufsliste“; die Liste und damit
+  die Abfrage öffnet sich in der Einführung nie. Die Annahme „gilt ebenso am Menü“ war falsch.
+- Ohne Einführung, zum Vergleich: Bei 320 px zeigt auch das erste eigene Öffnen keine Zeile der Liste, die Abfrage
+  füllt das Fenster; ihre Knöpfe sind dort zu erreichen. Bei 375 px sind es zwei Zeilen, bei 393 px vier.
+
+**Was daraus folgen könnte.** Vorschläge von Claude, ihm am 02.01.2027 als Auswahlfragen gestellt (Fragen 45 bis 47):
+
+- Festtafel: für Mitglieder ohne Favoriten ein eigener Satz in Schritt 2, der die leere Seite erklärt (empfohlen);
+  oder der Tipp auf den Favoriten-Knopf zählt nur, ein Schritt statt zwei; oder so lassen.
+- Einkaufsliste: Solange die Einführung das Fenster zeigt, steht die Abfrage nicht darin (empfohlen; erklärt würde
+  sie in der Einführung der Einkaufsliste, Rang 3 unten); oder der Satz nennt die Abfrage; oder so lassen.
+- Favoriten-Knopf ohne Symbol: als Befund in den Tech-Check.
 
 ### Neue Einführungen, in der empfohlenen Reihenfolge
 
@@ -1934,6 +2000,19 @@ kämen dann aus dem Fahrplan.
     versprach ihn aber („… sobald du Kandidaten hast“). Beantwortet am 02.01.2027 im Auswahl-Dialog: „Satz nennt
     gemeinsame Liste“ (nicht gewählt: „Nur in gemeinsamen Listen“, „So lassen“). Der Schritt kommt weiter in jeder
     Liste; der Satz beginnt seither mit „Gibt es in einer gemeinsamen Liste Kandidaten, führt dieser Knopf zu ihnen.“
+44. **Womit weiter bei den Einführungen?** Beantwortet am 02.01.2027 im Auswahl-Dialog: „Erst die zwei Prüfpunkte“
+    (nicht gewählt: „Kochmodus“, „Einkaufsliste“, „Nichts, ich nehme erst ab“). Der Befund steht im „Fahrplan“, „Die
+    zwei Prüfpunkte, an der App angesehen“.
+45. **Festtafel: die leere Seite im Favoriten-Schritt?** Ein neues Mitglied hat keinen Favoriten und steht nach dem
+    ersten Tipp vor einer leeren Seite. Gestellt am 02.01.2027 als Auswahlfrage: ein eigener Satz in Schritt 2 für
+    Mitglieder ohne Favoriten (empfohlen; Vorschlag: „Noch hast du keinen Favoriten: Dazu machst du ein Menü in seiner
+    Ansicht. Tippe noch einmal, und alle Menüs sind wieder da.“), der Tipp zählt nur (ein Schritt statt zwei), oder
+    so lassen. Offen.
+46. **Rezeptansicht: die Abfrage „Was hast du immer da?“ im Schritt der Einkaufsliste?** Ein neues Mitglied sieht sie
+    im Fenster, kann sie dort nicht beantworten, und am kleinen Handy verdeckt sie die Liste. Gestellt am 02.01.2027
+    als Auswahlfrage: im Schritt nicht zeigen (empfohlen), der Satz nennt sie, oder so lassen. Offen.
+47. **Favoriten-Knopf der Festtafel ohne Symbol im gewählten Zustand** (an der App, nicht an der Einführung; „Die
+    zwei Prüfpunkte“): als Befund in den Tech-Check? Gestellt am 02.01.2027 als Auswahlfrage. Offen.
 
 ## Nebenbefunde
 
