@@ -79,7 +79,7 @@ afterEach(() => {
 test('zeigt den ersten Schritt: Text mit dem Namen der Stelle, Fortschritt und „Überspringen“', () => {
   oeffne([TIPPEN, WISCHEN]);
   expect(karte()).toHaveTextContent('Schritt 1 von 2');
-  expect(karte()).toHaveTextContent('Tippe auf „Neue Rezepte“, um das Kochbuch neu zu sortieren.');
+  expect(karte()).toHaveTextContent('Mit „Neue Rezepte“ sortierst du das Kochbuch neu.');
   expect(screen.getByRole('button', { name: 'Überspringen' })).toBeInTheDocument();
   expect(wurzel()).not.toHaveAttribute('hidden');
   // Solange sie zu sehen ist, lädt die App nicht von selbst neu (utils/neueVersion.js)
@@ -562,7 +562,7 @@ test('weiter geht es erst, wenn der Anwender es selbst getan hat, und nach einem
 
   vor(500);
   expect(karte()).toHaveTextContent('Schritt 2 von 2');
-  expect(karte()).toHaveTextContent('Wische die Kachel nach rechts.');
+  expect(karte()).toHaveTextContent('Swipe die Kachel nach rechts.');
   expect(wurzel()).toHaveAttribute('data-geste', 'wischen');
 });
 
@@ -683,7 +683,7 @@ test('bei einem Schritt zum Halten bewirkt ein kurzer Tipp nichts, langes Drück
 
 test('eine Auswahl unter einem Symbol: Bedient wird die Auswahl, fertig ist der Schritt, wenn sie sich ändert', () => {
   oeffne([WAEHLEN, TIPPEN]);
-  expect(karte()).toHaveTextContent('Tippe auf das Symbol und wähle eine deiner Listen.');
+  expect(karte()).toHaveTextContent('Der Tipp auf eine Sammlung fügt das Rezept zu deiner Sammlung hinzu.');
   // Tab erreicht neben „Überspringen“ auch die Stelle (hooks/useDialog.js)
   expect(document.getElementById('symbol-rahmen')).toHaveAttribute('data-zum-dialog');
 
@@ -791,7 +791,7 @@ test('das Fenster, in dem die Stelle liegt, gehört zum Schritt', () => {
   oeffne([{ text: 'kochbuchFilter', fenster: '.suche', ziel: () => document.getElementById('filter'), erledigt: (ziel) => ziel.getAttribute('aria-pressed') === 'true' }]);
   vor(300);
   expect(wurzel()).not.toHaveAttribute('hidden');
-  expect(karte()).toHaveTextContent('Tippe auf „Italienische Küche“, um nur diese Rezepte zu sehen.');
+  expect(karte()).toHaveTextContent('Mit „Italienische Küche“ siehst du nur die passenden Rezepte.');
 });
 
 test('sie wartet, bis das Startbild der App weg ist', () => {
@@ -822,8 +822,8 @@ test('verschwindet sie mitten im Schritt, bleibt an der Seite nichts zurück', (
 });
 
 test.each([
-  ['en', 'Step 1 of 2', 'Tap “Neue Rezepte” to sort the cookbook differently.', 'Skip', 'Introduction'],
-  ['fr', 'Étape 1 sur 2', 'Touche «\u00a0Neue Rezepte\u00a0» pour trier les recettes autrement.', 'Passer', 'Introduction'],
+  ['en', 'Step 1 of 2', 'With “Neue Rezepte” you sort the cookbook differently.', 'Skip', 'Introduction'],
+  ['fr', 'Étape 1 sur 2', 'Avec «\u00a0Neue Rezepte\u00a0», tu tries les recettes autrement.', 'Passer', 'Introduction'],
 ])('spricht die Sprache des Anwenders (%s)', (sprache, fortschritt, text, ueberspringen, name) => {
   oeffne([TIPPEN, WISCHEN], { sprache });
   const dialog = screen.getByRole('dialog', { name });
@@ -848,7 +848,7 @@ describe('eigene Sätze aus den Einstellungen (Einstellungen › Allgemein)', ()
   test('ein eigener Satz ersetzt die Vorgabe; {name} füllt sich wie dort mit der Beschriftung der Stelle', () => {
     mitSaetzen({ kochbuchSortieren: { de: 'Mit „{name}“ siehst du zuerst, was neu ist.' } });
     expect(karte()).toHaveTextContent('Mit „Neue Rezepte“ siehst du zuerst, was neu ist.');
-    expect(karte()).not.toHaveTextContent('neu zu sortieren');
+    expect(karte()).not.toHaveTextContent('sortierst du das Kochbuch neu');
     // Der Rahmen der Einführung bleibt, wie er ist
     expect(karte()).toHaveTextContent('Schritt 1 von 2');
   });
@@ -857,13 +857,13 @@ describe('eigene Sätze aus den Einstellungen (Einstellungen › Allgemein)', ()
     mitSaetzen({ kochbuchSortieren: { de: 'Mein Satz.' } });
     fireEvent.click(document.getElementById('pille'));
     vor(1000);
-    expect(karte()).toHaveTextContent('Wische die Kachel nach rechts.');
+    expect(karte()).toHaveTextContent('Swipe die Kachel nach rechts.');
   });
 
   test('gilt je Sprache: Wer Englisch nutzt, bekommt ohne englischen Satz die englische Vorgabe', () => {
     mitSaetzen({ kochbuchSortieren: { de: 'Mein Satz.' } }, { sprache: 'en' });
     const englisch = screen.getByRole('dialog', { name: 'Introduction' });
-    expect(englisch).toHaveTextContent('Tap “Neue Rezepte” to sort the cookbook differently.');
+    expect(englisch).toHaveTextContent('With “Neue Rezepte” you sort the cookbook differently.');
     expect(englisch).not.toHaveTextContent('Mein Satz.');
   });
 
@@ -998,7 +998,7 @@ describe('ein Tipp, der die Stelle selbst wegnimmt: das Kreuz eines Fensters, da
     expect(karte()).toHaveTextContent('Schritt 1 von 2');
     vor(250);
     expect(karte()).toHaveTextContent('Schritt 2 von 2');
-    expect(karte()).toHaveTextContent('Tippe auf „Neue Rezepte“, um das Kochbuch neu zu sortieren.');
+    expect(karte()).toHaveTextContent('Mit „Neue Rezepte“ sortierst du das Kochbuch neu.');
   });
 
   test('als letzter Schritt ist die Einführung damit zu Ende, und sie gilt als gesehen', () => {
@@ -1400,7 +1400,7 @@ describe('ein Schritt mit Bildschirmfoto: was außerhalb der App folgt (regeln.m
     expect(stelle()).toHaveStyle({ left: '10%', top: '75%', width: '80%', height: '10%' });
     expect(screen.getByRole('button', { name: 'Weiter' })).toBe(stelle());
     expect(karte()).toHaveTextContent('Schritt 1 von 2');
-    expect(karte()).toHaveTextContent('Zuerst öffnet sich diese Seite. Tippe dort auf „Kurzbefehl erhalten“.');
+    expect(karte()).toHaveTextContent('Zuerst öffnet sich diese Seite. Dort tippst du auf „Kurzbefehl erhalten“.');
   });
 
   test('der Rahmen liegt um die Stelle im Foto, enger als um eine Stelle der Seite, die Karte darüber', () => {
@@ -1435,7 +1435,7 @@ describe('ein Schritt mit Bildschirmfoto: was außerhalb der App folgt (regeln.m
     expect(wurzel()).toHaveAttribute('data-blende', 'zu');
     vor(250);
     expect(karte()).toHaveTextContent('Schritt 2 von 2');
-    expect(karte()).toHaveTextContent('Tippe auf „Neue Rezepte“, um das Kochbuch neu zu sortieren.');
+    expect(karte()).toHaveTextContent('Mit „Neue Rezepte“ sortierst du das Kochbuch neu.');
     expect(foto()).toBeNull();
     expect(wurzel()).not.toHaveAttribute('data-bild');
   });
@@ -1576,7 +1576,7 @@ describe('eine nachgebaute Stelle: Die Seite zeigt sie nur, solange ihr Schritt 
     vor(1000);
     expect(karte()).toHaveTextContent('Schritt 2 von 2');
     expect(nachbau()).toBeInTheDocument();
-    expect(karte()).toHaveTextContent('Gibt es in einer gemeinsamen Liste Kandidaten, führt dieser Knopf zu ihnen');
+    expect(karte()).toHaveTextContent('Gibt es in einer gemeinsamen Sammlung Kandidaten, führt dieser Knopf zu ihnen');
   });
 
   test('der Tipp zählt, öffnet aber nichts; mit dem nächsten Schritt ist die Stelle wieder weg', () => {

@@ -738,7 +738,7 @@ describe('Header - Kurzbefehl installieren', () => {
       await waitFor(() => expect(karte).toHaveTextContent('Schritt 5 von 5'));
       // Die Einführung hat den Eintrag wieder übernommen, sein Name steht im Satz
       await waitFor(() => expect(eintrag()).toHaveAttribute('data-zum-dialog'));
-      await waitFor(() => expect(karte).toHaveTextContent('Jetzt in echt: Tippe auf „Kurzbefehl installieren“.'));
+      await waitFor(() => expect(karte).toHaveTextContent('Jetzt in echt: „Kurzbefehl installieren“ kopiert deinen Schlüssel und öffnet die Seite von eben.'));
       expect(mockCreateShortcutToken).not.toHaveBeenCalled();
       expect(onEnde).not.toHaveBeenCalled();
 

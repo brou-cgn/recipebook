@@ -570,8 +570,8 @@ ihn übermittelt hat; nachprüfen lässt er sich von hier aus nicht.
     Knopf, auf den es ankommt, hat den Rahmen (R4), der Satz steht darüber. Bedienbar sind nur dieser Knopf im Foto
     und „Überspringen“ (R5); der Tipp auf den Knopf bringt den nächsten Schritt.
   - Damit die Fotos vor dem echten Tipp kommen, zählt der erste Tipp auf die Stelle der App nur: Er beginnt die
-    Vorschau und löst nichts aus. Der Satz sagt das („sieh dir erst an, was dann kommt“). Erst der letzte Schritt
-    lässt den Tipp durch. Das war die einzige Ausnahme von „Die Handgriffe wirken wirklich“ (R5), und sie stand
+    Vorschau und löst nichts aus. Der Satz sagt das („Vorab siehst du, wie die Einrichtung abläuft.“; bis zum
+    02.01.2027, vor R16: „sieh dir erst an, was dann kommt“). Erst der letzte Schritt lässt den Tipp durch. Das war die einzige Ausnahme von „Die Handgriffe wirken wirklich“ (R5), und sie stand
     nur dort, wo der echte Tipp die App verließe. Seit dem 01.01.2027 regelt R12, wann ein Tipp nur zählt.
   - Welche Fotos: je Bildschirm außerhalb der App eins, auf dem es etwas zu tippen gibt. Von seinen sechs Fotos
     sind das drei (iCloud-Seite, Kurzbefehle-App, Abfrage des Schlüssels mit leerem Feld), so steht es im
@@ -651,6 +651,8 @@ ihn übermittelt hat; nachprüfen lässt er sich von hier aus nicht.
     der Kopf eines Abschnitts, ein Knopf). So hatte Claude es gebaut, obwohl Ablaufplan 14 „im Rahmen“ nur die
     Stelle nannte; er hat es am 02.01.2027 im Auswahl-Dialog bestätigt: „So lassen“ (nicht gewählt: „Nur die Stelle
     hell“).
+  - Geändert am 02.01.2027 (R16): Der Hinweis auf eine Übung heißt in allen vier Übungen „Jetzt nur zum Üben.“ und
+    steht einmal je Übung. Die Sätze, die die Punkte oben zitieren, sind die Fassungen bis dahin.
 - **Deutung**:
   - Zum Fenster (01.01.2027): Gesagt hat er es zu drei Fenstern der Rezeptansicht. Gelesen ist es für jedes Fenster,
     das eine Einführung öffnet, also auch für die Einkaufsliste am Menü.
@@ -706,20 +708,25 @@ ihn übermittelt hat; nachprüfen lässt er sich von hier aus nicht.
   - Echt bleibt, was nur die Ansicht ändert und sich mit einem Tipp zurücknehmen lässt (Portionen, sortieren,
     filtern), und der letzte Handgriff einer Folge, der woandershin führt (der Kochmodus am Ende der ersten Folge
     des Rezepts). Das stand so in den freigegebenen Plänen; der Favorit gehörte bis zum 01.01.2027 dazu.
-  - Der Satz eines Schritts, dessen Tipp nur zählt, sagt das: Er endet mit „Tippe darauf, und es geht weiter.“, im
-    letzten Schritt mit „Tippe darauf, und die Einführung ist zu Ende.“
+  - Geändert am 02.01.2027 (R16): Der Satz eines Schritts, dessen Tipp nur zählt, sagt, wozu der Knopf da ist, und
+    hat keine Schlussformel; im letzten Schritt einer Folge endet er mit „Viel Spaß!“. Bis dahin endete er mit
+    „Tippe darauf, und es geht weiter.“, im letzten Schritt mit „Tippe darauf, und die Einführung ist zu Ende.“
+    Das war Claudes Wortlaut, er hatte ihn nie eigens abgenommen.
   - Ist ein solcher Schritt je nach Rolle oder Rezept einmal der letzte und einmal nicht, hat er für beide Fälle
-    einen Satz. So an der Rezeptansicht „Teilen“: Wer keinen runden Knopf hat, liest dort „… und die Einführung ist
-    zu Ende.“ Diesen vierzehnten Satz hat Claude beim Bauen ergänzt (01.01.2027); er hat ihn am selben Tag im
-    Auswahl-Dialog bestätigt („Alle vier so lassen“, Tracker, „Ablaufplan 3“, „Anders als im Plan“).
+    einen Satz. So an der Rezeptansicht „Teilen“: Wer keinen runden Knopf hat, liest dort den Satz mit „Viel Spaß!“
+    am Ende (bis zum 02.01.2027: „… und die Einführung ist zu Ende.“). Diesen vierzehnten Satz hat Claude beim Bauen
+    ergänzt (01.01.2027); er hat ihn am selben Tag im Auswahl-Dialog bestätigt („Alle vier so lassen“, Tracker,
+    „Ablaufplan 3“, „Anders als im Plan“).
   - „Genauso aufgebaut“ ist gelesen als: derselbe Rahmen um den runden Knopf, ein Satz, der sagt, wozu er da ist,
     und ein Tipp, der nur zählt. Anders ist nur das Satzende: Im Kochbuch und auf der Festtafel ist der Knopf nicht
-    der letzte Schritt, der Satz endet deshalb mit „… und es geht weiter.“ Die Stelle in der Folge hat er im
-    Auswahl-Dialog gewählt (R3). Auf der leeren Festtafel gibt es nur diesen einen Schritt, und dort öffnet der Tipp
+    der letzte Schritt, der Satz endet deshalb ohne „Viel Spaß!“ (bis zum 02.01.2027 mit „… und es geht weiter.“).
+    Die Stelle in der Folge hat er im Auswahl-Dialog gewählt (R3). Auf der leeren Festtafel gibt es nur diesen einen Schritt, und dort öffnet der Tipp
     das Formular weiterhin wirklich: Er ist der letzte Handgriff und führt zum ersten Menü.
   - Legt ein Knopf gleich in einer bestimmten Liste an, nennt der Satz die Liste, in der das Rezept wirklich landet,
     nicht die Überschrift daneben: am Plus von „Meine Kochideen“ die Inspirationssammlung. Das hat er so gewählt
-    (01.01.2027).
+    (01.01.2027). Geändert am 02.01.2027: Den Satz am Plus hat er selbst neu geschrieben, ohne die
+    Inspirationssammlung zu nennen („Hier legst du Rezepte an, die du dir für später merken möchtest.“, R16). Sein
+    neuerer Wortlaut gilt; für einen weiteren Knopf dieser Art steht die Frage im Ablaufplan.
   - Wo er vom Vorschlag abwich, musste der Satz mit: Die Sätze am Schloss und an „Ablauf planen“ hat Claude an
     seine Wahl angepasst (Tracker, Ablaufpläne 3 und 4); abgenommen hat er sie in dieser Fassung nicht.
 - **Umgesetzt**: Schritt mit `ohneWirkung` und Schritt mit `fenster` in `src/components/einfuehrung/SeitenEinfuehrung.js`.
@@ -860,7 +867,7 @@ ihn übermittelt hat; nachprüfen lässt er sich von hier aus nicht.
     ein neues Mitglied nach der Einführung vergeblich.
   - Der Schritt kommt in jeder Liste, auch in einer, die ein Mitglied allein nutzt. Dort gibt es den Knopf nie
     (gemeinsame Kandidaten setzen ein zweites Mitglied voraus). Der Satz nennt deshalb die gemeinsame Liste, so
-    stimmt er für alle (seine Antwort vom 02.01.2027). Gelesen für jede nachgebaute Stelle: Ihr Satz nennt die
+    stimmt er für alle (seine Antwort vom 02.01.2027; im Satz heißt sie seit R16 „gemeinsame Sammlung“). Gelesen für jede nachgebaute Stelle: Ihr Satz nennt die
     Bedingung so, dass er auch für den stimmt, der die Stelle nie bekommt.
   - Gesagt hat er es zu diesem einen Knopf. Gelesen ist es als Weg für jede Stelle, die ein neues Mitglied beim
     ersten Besuch noch nicht hat und die sich nachbauen lässt, ohne Daten zu erfinden (ein Knopf, kein Inhalt).
@@ -909,6 +916,86 @@ ihn übermittelt hat; nachprüfen lässt er sich von hier aus nicht.
   der Festtafel steht nach dem ersten Tipp der Satz für die leere Seite; mit einem Favoriten der bisherige. Im
   Schritt der Einkaufsliste steht im Fenster die Liste und keine Abfrage; nach der Einführung stellt das erste
   eigene Öffnen sie, und am Konto ist kein Vorrat gespeichert.
+
+### R16 · Ein Satz beschreibt seine Stelle, statt zum Tippen aufzufordern
+
+- **Wunsch** (02.01.2027, in einem Chat mit Claude außerhalb des Repos): „Stelle mir alle Texte der Onboarding Videos
+  zusammen. Ich möchte sie mit dir überarbeiten.“ Dazu nannte er fünf Schritte: „Zusammenstellen aller Texte (du)“,
+  „Beispielhafte Umschreibung von Texten in neuem Stil (ich)“, „Überarbeitung aller Texte in dem neuen Stil (du)“,
+  „Freigabe oder Reworkinstruktionen (ich)“, „Überarbeitung des Skills auf dieser Basis (du)“.
+  Seine acht Beispiele, von ihm in das Dokument mit allen Sätzen geschrieben
+  (https://claude.ai/artifact/ErWr63qJCyYDmR4kgFy2ti, privat beim Eigentümer):
+  - Küche, Plus an „Meine Kochideen“: „Hier legst du Rezepte an, die du dir für später merken möchtest. Sie sind nur
+    für dich sichtbar.“
+  - Küche, Karussell: „Swipe nach links für weitere Rezepte.“
+  - Küche, untere Leiste: „Hier wechselst du in die anderen Appbereiche“
+  - Kochbuch, Kachel: „Swipe die Kachel nach links.“
+  - Kochbuch, Wahl der Liste: „Der Tipp auf eine Sammlung, fügt „{name}“ zu deiner Sammlung hinzu.“
+  - Kochbuch, Suche: „Hier kannst du in allen Rezepten suchen und filtern.“
+  - Kochbuch, Suche schließen: „Die Suche schließt du durch einen Tipp neben das Suchfeld.“
+  - Kochbuch, Filter lösen: „Halte das Suchsymbol gedrückt, um alle Filter zu lösen.“
+
+  Danach im Auswahl-Dialog: ob der Hinweis auf eine Übung bleibt: „Kurzer Hinweis bleibt“ (als „Jetzt nur zum
+  Üben.“); was im letzten Schritt steht, dessen Tipp nichts öffnet, als eigene Antwort: „Hier änderst du das Rezept.
+  Viel Spaß!“ (vorgeschlagen war „Damit endet die Einführung.“); wie die Listen der App in den Sätzen heißen:
+  „Sammlung“ (empfohlen war „Liste“, wie die App sagt); zum Beginn der Überarbeitung: „Ja, starte Schritt 3“.
+  Zur ersten Fassung aller Sätze: „Du verwendest zu häufig "Hier"“. Zur zweiten: „Tonalität ist gut“, und im
+  Auswahl-Dialog zur Freigabe: „Freigegeben, weiter bis PR“.
+  Vorab, ebenfalls im Auswahl-Dialog: Englisch und Französisch erst nach der Freigabe der deutschen Sätze („EN/FR
+  nach Freigabe“); eigene Sätze in den Einstellungen der App hat er keine eingetragen („Nein, keine“).
+- **Heißt**: Für die Vorgabe jedes Satzes einer Einführung, in allen drei Sprachen:
+  - Der Satz sagt, wozu die Stelle da ist oder was dort geschieht. Er fordert nicht zum Tippen auf: Die Stelle ist
+    hervorgehoben (R4). „Tippe auf …“, „Tippe hier“ und „Tippe darauf“ gibt es nicht mehr.
+  - Eine Geste nennt er nur, wo sie sich nicht von selbst versteht: ein Swipe, langes Halten, ein zweiter Tipp auf
+    dieselbe Stelle, ein Tipp neben etwas, das Kreuz eines Fensters.
+  - Es heißt „Swipe“, nicht „Wische“.
+  - Keine Schlussformel: „Tippe darauf, und es geht weiter.“ und „…, und die Einführung ist zu Ende.“ entfallen
+    (R12, dort geändert).
+  - „Viel Spaß!“ beendet den letzten Satz einer Folge, wenn ihr letzter Tipp nichts öffnet: Er zählt nur, oder er
+    beendet eine Übung. Führt der letzte Tipp weiter (in den Kochmodus, in ein Menü, in einen anderen Bereich),
+    steht es nicht da.
+  - „Jetzt nur zum Üben.“ steht einmal je Übung (R12), nicht in jedem ihrer Schritte.
+  - Die Listen der App heißen in den Sätzen „Sammlung“. Die Einkaufsliste bleibt „Liste“.
+  - Die Satzanfänge wechseln. „Hier“ steht nur vereinzelt und nie am Anfang zweier Schritte hintereinander.
+  - Kurz: ein Satz, höchstens zwei.
+- **Deutung**:
+  - „Texte der Onboarding Videos“: gelesen als die Sätze der Einführungen in der App (R5), 65 je Sprache. Nicht
+    überarbeitet sind die Einblendungen der zwei aufgenommenen Filme (ob sie weiterlaufen, ist offen: Tracker,
+    Frage 9), der Rahmen („Schritt x von y“, „Überspringen“) und die Texte der Fotos für Vorlesehilfen.
+  - Die neun Punkte unter „Heißt“ hat Claude aus seinen Beispielen und Antworten abgeleitet und ihm im Dokument
+    vorgelegt. Freigegeben hat er die Sätze, die danach entstanden sind, nicht jeden Punkt einzeln.
+  - Vier seiner Beispiele stehen mit seiner Freigabe leicht anders da. Am Plus der Küche: „Bis du sie
+    veröffentlichst, bleiben sie privat.“ (Rezepte einer geteilten Inspirationssammlung sehen auch deren Mitglieder;
+    freigegeben war „Sie bleiben privat, bis du sie veröffentlichst.“, umgestellt, weil `src/i18n/texte.test.js`
+    „Sie“ am Satzanfang nicht zulässt). An der Leiste mit Punkt. An der Kachel „nach rechts“: So wischt die App (R3).
+    Bei der Wahl der Liste „… fügt das Rezept zu deiner Sammlung hinzu. Jetzt nur zum Üben.“: `{name}` liefert dort
+    nicht den Titel des Rezepts.
+  - Sein Satz am Plus der Küche nennt die Inspirationssammlung nicht mehr. Das ersetzt seine Wahl vom 01.01.2027
+    („„… für deine Inspirationssammlung““, R3 und R12).
+  - „Sammlung“ ist gelesen für die Listen der App: die Wahl im Kochbuch, die gemeinsame Liste und die Liste im
+    Filter des Ateliers, „Meine Mise en Place“. Die App selbst sagt dort weiter „Liste“ (Knöpfe, Überschriften,
+    FAQ); geändert sind nur die Sätze der Einführungen. Ob die App folgen soll, hat er nicht gesagt.
+  - Eine Aufforderung bleibt, wo das Mitglied etwas wählen oder eine Geste ausführen muss („Wähle ein Rezept, das du
+    dazunimmst.“, „Swipe die Kachel nach rechts.“, „Halte das Suchsymbol gedrückt, …“).
+  - Der Stil ändert den Wortlaut, nicht, was ein Satz sagen muss: Was R11, R12, R14 und R15 von einem Satz
+    verlangen, steht weiter darin (die Knopfnamen der Fotos, die Bedingung am nachgebauten Knopf, der Satz für die
+    leere Ansicht, „später“ an „Meine Auswahl“, die nach den Übungs-Wischen leer ist).
+  - Englisch und Französisch folgen dem deutschen Stil; übersetzt hat sie Claude („collection“; „Have fun!“ und
+    „Amuse-toi bien !“; „Just practice for now.“ und „Pour l’instant, c’est juste un exercice.“). Gelesen hat er sie
+    nicht.
+  - Die vier Sätze der Einkaufsliste (Ablaufplan 14) kamen dazu, als die 61 übrigen schon bei ihm zur Freigabe
+    lagen. Claude hat sie nach denselben Punkten umgeschrieben; gelesen hat er sie in dieser Fassung nicht (Tracker,
+    „Neuer Stil der Sätze“).
+  - Einen eigenen Satz aus den Einstellungen (R6) betrifft das nicht: Die Punkte gelten für die Vorgaben.
+- **Umgesetzt**: `src/i18n/texte/einfuehrung.js`, alle 65 Sätze in Deutsch, Englisch und Französisch (02.01.2027).
+  Was sich am Wortlaut prüfen lässt, prüft `src/i18n/texte/einfuehrung.test.js`. Für neue Sätze: `SKILL.md`, „Sätze“.
+  R11, R12 und R14 nennen seither die neuen Wortlaute.
+- **Prüfen**: Am Satz: Er stimmt auch für jemanden, der noch nicht getippt hat, und nennt keine Geste, die sich von
+  selbst versteht. Der letzte Satz einer Folge endet nur dann mit „Viel Spaß!“, wenn ihr letzter Tipp nichts öffnet;
+  ist ein Schritt je nach Rolle oder Rezept einmal der letzte, hat er dafür einen eigenen Satz (R12). Je Übung steht
+  einmal „Jetzt nur zum Üben.“. Zwei Schritte hintereinander beginnen nicht beide mit „Hier“. Der Test scheitert an
+  „Tippe“, „Wische“ und einer Schlussformel. In der App: Einstellungen › Allgemein zeigt die Vorgaben grau in den
+  leeren Feldern.
 
 ## Ausgangswerte
 

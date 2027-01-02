@@ -118,7 +118,7 @@ const DANACH = [
   schliesst('rezeptKochtagebuchZu', 'kochtagebuch', KOCHTAGEBUCH),
   oeffnet('rezeptBewerten', 'bewerten', BEWERTUNG),
   schliesst('rezeptBewertenZu', 'bewerten', BEWERTUNG),
-  // Teilen gibt es einmal: mit „… es geht weiter“, wenn ein runder Knopf folgt, sonst als letzten Schritt mit „… zu Ende“
+  // Teilen gibt es einmal: ohne Schluss, wenn ein runder Knopf folgt, sonst als letzten Schritt mit „Viel Spaß!“ am Ende (regeln.md R16)
   zaehltNur('rezeptTeilen', () => (runderKnopf() ? teilen() : null)),
   zaehltNur('rezeptTeilenEnde', () => (runderKnopf() ? null : teilen())),
   zaehltNur('rezeptBearbeiten', stelle('bearbeiten')),
