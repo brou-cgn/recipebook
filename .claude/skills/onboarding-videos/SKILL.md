@@ -321,6 +321,10 @@ An der laufenden App im Handyformat gegen die Emulatoren, nicht am Film.
   Dort bleibt von seinem Inhalt am wenigsten. Was daraus folgt, steht in `regeln.md`, R15: Eine leere Ansicht
   bekommt einen Satz, der sie erklärt, und eine einmalige Abfrage steht nicht in einem Fenster, das die Einführung
   zeigt. Leg ihm beides schon im Ablaufplan zur Wahl vor.
+  Fällt dir beim Prüfen etwas an der App auf, sieh im Tracker („Nebenbefunde“) und im Tech-Check-Dashboard nach, ob
+  es den Befund schon gibt, bevor du ihn als neu vorlegst: Der leere Favoriten-Knopf der Festtafel stand dort am
+  02.01.2027 längst als P86, und die Frage dazu war unnötig. Was im echten Projekt an Symbolen eingerichtet ist,
+  zeigt `scripts/ladeIcons.js`; in den Testdaten fehlen sie.
 - Nach einer Änderung an der Mechanik (`SeitenEinfuehrung.js`, `SeitenEinfuehrung.css`, `sperre.js`, `fenster.js`)
   jede Einführung ansehen, nicht nur die, um die es ging, und `npm run test:ci` ganz laufen lassen. Am 01.01.2027
   fiel ein Fehler am Menü erst in `Header.test.js` auf; die Tests der Einführungen zeigten ihn nicht. Ein neuer
