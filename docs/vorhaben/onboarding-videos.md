@@ -82,9 +82,11 @@ selben Tag gebaut und an der laufenden App geprüft: Abschnitt „Einführung in
 („Gebaut, Teil 1“, „Geprüft, Teil 1“). In `main` mit PR #4116 vom 02.01.2027, geöffnet auf sein „Ja, öffnen und
 mergen“ vom selben Tag (Frage 54); am iPhone nicht abgenommen (Frage 55). Teil 2, die Übung des Multikochmodus
 (eigene Folge mit drei Schritten, nur mit dem Schalter „parallel kochen“ der Rolle), ist am selben Tag gebaut und an
-der laufenden App geprüft („Gebaut, Teil 2“, „Geprüft, Teil 2“): Branch `claude/youthful-babbage-2ubqjl` (Commit
-6d2bd3c, noch kein PR); ob einer geöffnet wird, ist ihm als Frage 57 gestellt. Am iPhone nicht abgenommen (Frage 58).
-Beim Prüfen fiel ein Fehler der Kochsitzung auf, der mit der Einführung nichts zu tun hat (Frage 59, „Nebenbefunde“).
+der laufenden App geprüft („Gebaut, Teil 2“, „Geprüft, Teil 2“). In `main` mit PR #4117 vom 02.01.2027, geöffnet
+auf sein „Ja, öffnen und mergen“ vom selben Tag (Frage 57); am iPhone nicht abgenommen (Frage 58).
+Beim Prüfen fiel ein Fehler der Kochsitzung auf, der mit der Einführung nichts zu tun hat: Er steht auf seinen Wunsch
+als Befund P89 im Tech-Check-Dashboard (Frage 59, „Nebenbefunde“), behoben ist er nicht.
+Als Nächstes hat er die Einkaufsliste gewählt (Frage 60): Zuerst bekommt er ihre Stellen zur Auswahl.
 Daneben stehen Technik und Skill für aufgenommene Filme, es gibt zwei, Kochbuch und Kochmodus, beide nicht
 abgenommen; ob sie weiterlaufen, ist offen, Frage 9).
 
@@ -2476,14 +2478,14 @@ kämen dann aus dem Fahrplan.
     Schieben“, „Im Schritt schiebbar machen“).
 57. **Pull Request für Teil 2 von Ablaufplan 13 (die Übung des Multikochmodus)?** Vorgelegt am 02.01.2027 als
     Auswahlfrage, mit den Bildern der drei Schritte. Beantwortet am selben Tag: „Ja, öffnen und mergen“ (nicht
-    gewählt: „Nein, noch nicht“).
+    gewählt: „Nein, noch nicht“). PR #4117.
 58. **Abnahme am iPhone: die Übung des Multikochmodus.** Offen. Sie erscheint nur, wenn seine Rolle den Schalter
     „parallel kochen“ hat (Benutzerverwaltung, Funktionen nach Berechtigung), und erst am nächsten Rezept nach der
     Folge des Kochmodus. Zu achten ist auf das Fenster unter dem Satz, den Tipp auf die Leiste und darauf, dass
     danach nur sein Rezept kocht.
 59. **Kochsitzung: Ein startendes Gerät leert die Sitzung am Konto. Was soll damit geschehen?** Vorgelegt am
     02.01.2027 als Auswahlfrage; der Fund steht unter „Nebenbefunde“. Beantwortet am selben Tag: „Als Befund
-    eintragen“ (nicht gewählt: „Gleich beheben“, „Nichts tun“).
+    eintragen“ (nicht gewählt: „Gleich beheben“, „Nichts tun“). Tech-Check P89.
 60. **Womit geht es nach der Übung des Multikochmodus weiter?** Vorgelegt am 02.01.2027 als Auswahlfrage, mit der
     Empfehlung, erst am iPhone abzunehmen (13 Folgen gebaut, keine abgenommen). Beantwortet am selben Tag:
     „Einkaufsliste“ (nicht gewählt: „Erst am iPhone abnehmen“, „App auf den Home-Bildschirm“). Als Nächstes
@@ -2530,8 +2532,8 @@ dabei:
   `9bb957ff`) und gilt nur, solange eine Einführung das Fenster zeigt (`src/components/CookDateModal.css`,
   `RatingModal.css`, je unter `[data-einfuehrung-platz]`).
 
-- **Noch ohne Nummer** (neu am 02.01.2027, beim Prüfen der Übung des Multikochmodus; nicht im Dashboard, ihm als
-  Frage 59 vorgelegt) Kochsitzung, Abgleich zwischen Geräten, nur mit dem Schalter „parallel kochen“: Steht am Konto
+- **P89** (neu am 02.01.2027, beim Prüfen der Übung des Multikochmodus; offen. Er hat am selben Tag gewählt: „Als
+  Befund eintragen“, Frage 59) Kochsitzung, Abgleich zwischen Geräten, nur mit dem Schalter „parallel kochen“: Steht am Konto
   die Kochsitzung eines anderen Geräts (ein Rezept am dritten Schritt) und startet dann dieses Gerät die App, steht
   am Konto eine Sekunde später eine leere Sitzung. Dieses Gerät selbst hat das Rezept übernommen; am Konto steht es
   erst wieder, wenn sich hier etwas ändert (das Rezept wird geöffnet). Ein Gerät, das in der Zwischenzeit mitliest,
@@ -2539,8 +2541,7 @@ dabei:
   drei Läufen; an echten Geräten nicht geprüft, und er hat den Abgleich mit zwei Geräten am 07.11.2026 als
   erfolgreich getestet gemeldet. Die Ursache ist nicht gefunden. Vermutung: Die erste Antwort des Abos kommt aus dem
   Zwischenspeicher des Geräts, das sich damit für abgeglichen hält und 0,6 s später seinen eigenen leeren Stand
-  schreibt (`src/contexts/CookingSessionContext.js`, Abo und Schreiben von `cookingSessions`). Im Dashboard gibt es
-  dazu keinen Befund (nachgesehen am 02.01.2027).
+  schreibt (`src/contexts/CookingSessionContext.js`, Abo und Schreiben von `cookingSessions`).
 
 Nicht eingetragen ist das Kochmodus-Symbol auf hellem Foto: Die App wählt dunkle Symbole, wenn am Foto „hell“
 vermerkt ist (`useSymbole` in `src/components/rezeptansicht/Rezeptbilder.js`; die Angabe entsteht beim Hochladen im
