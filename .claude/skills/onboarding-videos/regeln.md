@@ -179,6 +179,13 @@ ihn übermittelt hat; nachprüfen lässt er sich von hier aus nicht.
   (nicht gewählt: „Erst ändern“); ob der Haken in Schritt 1 gespeichert wird: „Übung, nichts gespeichert“ (nicht
   gewählt: „Echt, der Haken bleibt“); wo die Einführung beginnt: „Nur mit allen drei Stellen“ (nicht gewählt: „An
   jeder Liste“).
+  Nach dem Bau der Einführung der Einkaufsliste am selben Tag im Auswahl-Dialog: zum Pull Request „Ja, öffnen und
+  mergen“ (nicht gewählt: „Nein, noch nicht“). Zum Fehler der Einkaufsliste am kleinsten Handy, der beim Prüfen
+  auffiel (bei 320 px Breite verdrängt der aufgeklappte Abschnitt „Habe ich immer da“ die Liste): „Als Befund
+  eintragen“ (nicht gewählt: „Gleich beheben“, „Nichts tun“). Dass in jedem Schritt das ganze Fenster hell im
+  Rahmen steht und ein Ring die Stelle zum Tippen zeigt: „So lassen“ (nicht gewählt: „Nur die Stelle hell“). Womit
+  es danach weitergeht: „Kochatelier: Tagesmenü“ (nicht gewählt: „Start aufräumen“, „App auf den Home-Bildschirm“,
+  „Nichts, ich nehme erst ab“).
 - **Heißt**: Ein Video erklärt genau eine Seite der App und nur das, was dort zu sehen und zu tun ist. Es führt
   nicht über mehrere Seiten (kein Weg „vom Rezept in den Kochmodus“), und es ist kurz. Für das Kochbuch hat er die
   vier Punkte selbst genannt; sie sind der Inhalt von `kochbuch`. Nennt er für eine Seite nur einen Punkt (im Menü
@@ -639,13 +646,14 @@ ihn übermittelt hat; nachprüfen lässt er sich von hier aus nicht.
     gespeichert“): Die Zeile ist durchgestrichen und zählt unten mit, am Konto wird nichts gemerkt, und nach der
     Einführung ist der Haken wieder weg; frühere eigene Haken bleiben. Der Satz sagt das („Es ist eine Übung: Nach
     der Einführung ist der Haken wieder weg.“). „Bring!“ zählt nur (seine Antwort vom selben Tag).
+  - Spielt eine ganze Einführung in einem Fenster (die der Einkaufsliste), steht in jedem ihrer Schritte das ganze
+    Fenster hell und scharf im Rahmen, der Satz darunter, und ein Ring liegt um die Stelle zum Tippen (eine Zeile,
+    der Kopf eines Abschnitts, ein Knopf). So hatte Claude es gebaut, obwohl Ablaufplan 14 „im Rahmen“ nur die
+    Stelle nannte; er hat es am 02.01.2027 im Auswahl-Dialog bestätigt: „So lassen“ (nicht gewählt: „Nur die Stelle
+    hell“).
 - **Deutung**:
   - Zum Fenster (01.01.2027): Gesagt hat er es zu drei Fenstern der Rezeptansicht. Gelesen ist es für jedes Fenster,
     das eine Einführung öffnet, also auch für die Einkaufsliste am Menü.
-  - Spielt eine ganze Einführung in einem Fenster (die der Einkaufsliste, 02.01.2027), gilt dasselbe für jeden
-    ihrer Schritte: Das ganze Fenster steht hell und scharf im Rahmen, der Satz darunter, und ein Ring liegt um die
-    Stelle zum Tippen (eine Zeile, der Kopf eines Abschnitts, ein Knopf). So gebaut, von ihm nicht bestätigt; sein
-    Ablaufplan 14 nannte „im Rahmen“ nur die Stelle.
   - Das Kreuz trägt im scharfen Fenster einen eigenen Ring: Der Rahmen zeigt, worum es geht, der Ring, wo der Tipp
     hingehört. Den Ring hat er nicht verlangt; ohne ihn müsste man das Kreuz im Fenster suchen.
   - „Darüber oder darunter“: Die Karte mit dem Satz steht immer unter dem Fenster, 16 px unter seinem Rahmen. Dafür

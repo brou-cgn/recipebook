@@ -88,10 +88,12 @@ Beim Prüfen fiel ein Fehler der Kochsitzung auf, der mit der Einführung nichts
 als Befund P89 im Tech-Check-Dashboard (Frage 59, „Nebenbefunde“), behoben ist er nicht.
 Als Nächstes hat er die Einkaufsliste gewählt (Frage 60) und am 02.01.2027 ihre Stellen (Frage 61): abhaken, „Habe
 ich immer da“, „Bring!“. Ablaufplan 14 dazu hat er am 02.01.2027 freigegeben (Frage 62). Gebaut und an der laufenden
-App geprüft ist er am selben Tag („Ablaufplan 14“, „Gebaut“, „Geprüft“): Branch `claude/youthful-babbage-2ubqjl`
-(Commit 12d5cd96, noch kein PR); ob einer geöffnet wird, ist ihm als Auswahlfrage gestellt (Frage 63). Am iPhone
-nicht abgenommen (Frage 65). Beim Prüfen fiel auf, dass am kleinsten Handy (320 px breit) der aufgeklappte Abschnitt
-„Habe ich immer da“ die Liste verdrängt, auch ohne Einführung („Nebenbefunde“, Frage 64); behoben ist es nicht.
+App geprüft ist er am selben Tag („Ablaufplan 14“, „Gebaut“, „Geprüft“). In `main` mit PR #4118 vom 02.01.2027,
+geöffnet auf sein „Ja, öffnen und mergen“ vom selben Tag (Frage 63); am iPhone nicht abgenommen (Frage 65).
+Beim Prüfen fiel auf, dass am kleinsten Handy (320 px breit) der aufgeklappte Abschnitt „Habe ich immer da“ die
+Liste verdrängt, auch ohne Einführung: Er steht auf seinen Wunsch als Befund M33 im Tech-Check-Dashboard (Frage 64,
+„Nebenbefunde“), behoben ist er nicht.
+Als Nächstes hat er „Kochatelier: Tagesmenü“ gewählt (Frage 67); er bekommt zuerst die Stellen zur Auswahl.
 Daneben stehen Technik und Skill für aufgenommene Filme, es gibt zwei, Kochbuch und Kochmodus, beide nicht
 abgenommen; ob sie weiterlaufen, ist offen, Frage 9).
 
@@ -307,7 +309,7 @@ Blende weich ein- und ausblendet oder springen lässt.
 | Rezeptansicht | Auftrag des Eigentümers vom 01.01.2027 („Rezeptdetailansicht“). Von ihm gewählt am 01.01.2027 (unten, „Stellen zur Auswahl“): Schloss (veröffentlichen), Favorit, Einkaufsliste, Kochtagebuch, Bewerten, Teilen, Portionen, runder Knopf (Bearbeiten oder eigene Version), Kochmodus. Ablaufplan 3 (unten): drei kurze Folgen, von ihm freigegeben am 01.01.2027. Am Favoriten zählt der Tipp seit demselben Tag nur (Ablaufplan 10). Seit dem 02.01.2027 steht im Fenster der Einkaufsliste, solange die Einführung es zeigt, die Abfrage „Was hast du immer da?“ nicht (Ablaufplan 12) | gebaut am 01.01.2027 nach dem freigegebenen Ablaufplan 3 (PR #4103); Abweichungen vom Plan von ihm bestätigt. Am iPhone am 01.01.2027 zum ersten Mal durchgegangen: vier Wünsche (`regeln.md`, R12 und R13); die Korrektur ist gebaut (PR #4107, von ihm am 01.01.2027 freigegeben, Frage 27); abgenommen ist sie nicht |
 | Menüansicht (ein geöffnetes Menü der Festtafel) | Auftrag des Eigentümers vom 01.01.2027 („Menüdetailansicht“). Von ihm gewählt am 01.01.2027 (unten, „Stellen zur Auswahl“): Einkaufsliste, „Uhrzeiten festlegen“, „Ablauf planen“, Teilen. Ablaufplan 4 (unten): eine Folge am eigenen Menü, von ihm freigegeben am 01.01.2027 | gebaut am 01.01.2027 nach dem freigegebenen Ablaufplan 4 (PR #4106); das Fenster der Portionen steht seit der Korrektur vom selben Tag scharf da, der Satz darunter (PR #4107; `regeln.md`, R12); nicht abgenommen |
 | Kochmodus | Von ihm gewählt am 02.01.2027 (unten, „Ablaufplan 13, ergänzt“): die Schrittkarte wischen (echt), der Timer und die Lasche „Kochmodus“ (der Tipp zählt nur). Der Multikochmodus als eigene Folge am nächsten Rezept, nur mit dem Schalter „parallel kochen“: „Rezept dazunehmen“, das Fenster „Was kochst du dazu?“, die Leiste zum Wechseln, als Übung, gespeichert wird nichts | gebaut am 02.01.2027 nach dem freigegebenen Ablaufplan 13 (PR #4116, #4117); nicht abgenommen |
-| Einkaufsliste (ein Fenster, an Rezept und Menü) | Von ihm gewählt am 02.01.2027 (unten, „Die Stellen der Einkaufsliste“): eine Zutat abhaken (Übung, am Konto wird nichts gemerkt), „Habe ich immer da“ aufklappen (echt), „Bring!“ (der Tipp zählt nur). Ablaufplan 14 (unten), von ihm freigegeben am 02.01.2027. Sie beginnt nur an einer Liste, die das Mitglied selbst öffnet und an der alle drei Stellen stehen | gebaut am 02.01.2027 nach dem freigegebenen Ablaufplan 14, Branch `claude/youthful-babbage-2ubqjl` (Commit 12d5cd96, noch kein PR); nicht abgenommen |
+| Einkaufsliste (ein Fenster, an Rezept und Menü) | Von ihm gewählt am 02.01.2027 (unten, „Die Stellen der Einkaufsliste“): eine Zutat abhaken (Übung, am Konto wird nichts gemerkt), „Habe ich immer da“ aufklappen (echt), „Bring!“ (der Tipp zählt nur). Ablaufplan 14 (unten), von ihm freigegeben am 02.01.2027. Sie beginnt nur an einer Liste, die das Mitglied selbst öffnet und an der alle drei Stellen stehen | gebaut am 02.01.2027 nach dem freigegebenen Ablaufplan 14 (PR #4118); das ganze Fenster im Rahmen mit einem Ring an der Stelle hat er am selben Tag bestätigt (Frage 66); nicht abgenommen |
 
 **Stellen zur Auswahl: Rezeptansicht und Menüansicht (vorgelegt und von ihm gewählt am 01.01.2027).**
 Sein Auftrag: erst die Stellen per Auswahl, er bestätigt, was zählt, dann der Ablaufplan („Entschieden“). Angesehen
@@ -1449,7 +1451,7 @@ gespeichert“ und „Nur mit allen drei Stellen“.
     Es waren 1,1 kB, unten, „Geprüft“. Gereicht hat es.)
 - **Hier nicht prüfbar:** iPhone und Safari; das echte Symbol des Knopfs „Bring!“ (die Testdaten zeigen eine
   Tasche); ob die Kennungen der Zutaten im echten Bestand so vollständig sind wie in den Testdaten.
-- **Gebaut (02.01.2027, Commit 12d5cd96):**
+- **Gebaut (02.01.2027, Commit 12d5cd96, PR #4118):**
   - Schritte in `src/components/einfuehrung/einkaufsliste.js`, als Seite `einkaufsliste` in `seiten.js`. Vier Sätze
     in Deutsch, Englisch und Französisch (`einkaufslisteHaken`, `einkaufslisteVorrat`, `einkaufslisteVorratLeer`,
     `einkaufslisteBring`), einrichtbar unter dem Bereich „Einkaufsliste“ (R6).
@@ -1471,10 +1473,11 @@ gespeichert“ und „Nur mit allen drei Stellen“.
     ihr Aufräumen bricht ab, wenn danach eine Liste am Konto gemerkt ist oder das Rezept einen Freigabe-Link hat.
   - Tests: `src/components/einfuehrung/einkaufsliste.test.js` (15, an der echten Liste), zwei weitere in
     `SeitenEinfuehrung.test.js`.
-- **Von Claude beim Bauen entschieden, von ihm nicht bestätigt** (bei der Abgabe gesagt):
+- **Von Claude beim Bauen entschieden** (bei der Abgabe gesagt; Punkt 1 hat er bestätigt, die anderen nicht):
   1. Der Rahmen liegt um das ganze Fenster, hell und scharf wie bei den anderen Fenstern (R12); um die Stelle zum
      Tippen liegt ein Ring (die erste offene Zeile, der Kopf des Abschnitts, der Knopf). Der Plan nannte „Im
-     Rahmen steht die erste Zeile“: Allein im Rahmen stünde sie in einem sonst unscharfen Fenster.
+     Rahmen steht die erste Zeile“: Allein im Rahmen stünde sie in einem sonst unscharfen Fenster. Von ihm am
+     02.01.2027 bestätigt: „So lassen“ (Frage 66).
   2. Durchgelassen wird in Schritt 1 ein Tipp in der ganzen Zeile mit dem Ring, weil das Kästchen nur 18 px misst.
      Einen Haken setzt weiter nur das Kästchen.
   3. Solange die Übung läuft, lässt sich keine Zeile bearbeiten (Stift, Doppeltipp): Sonst stünde mitten in der
@@ -2691,13 +2694,24 @@ kämen dann aus dem Fahrplan.
     Beantwortet am selben Tag: „Ja, so bauen“ (nicht gewählt: „Erst ändern“); „Übung, nichts gespeichert“ (nicht
     gewählt: „Echt, der Haken bleibt“); „Nur mit allen drei Stellen“ (nicht gewählt: „An jeder Liste“).
 63. **Pull Request für Ablaufplan 14 (die Einführung der Einkaufsliste)?** Vorgelegt am 02.01.2027 als
-    Auswahlfrage, mit den Bildern der Schritte. Offen.
+    Auswahlfrage, mit den Bildern der Schritte. Beantwortet am selben Tag: „Ja, öffnen und mergen“ (nicht gewählt:
+    „Nein, noch nicht“). PR #4118.
 64. **Einkaufsliste am kleinsten Handy: Der aufgeklappte Abschnitt „Habe ich immer da“ verdrängt die Liste. Was
-    soll damit geschehen?** Vorgelegt am 02.01.2027 als Auswahlfrage; der Fund steht unter „Nebenbefunde“. Offen.
+    soll damit geschehen?** Vorgelegt am 02.01.2027 als Auswahlfrage; der Fund steht unter „Nebenbefunde“.
+    Beantwortet am selben Tag: „Als Befund eintragen“ (nicht gewählt: „Gleich beheben“, „Nichts tun“). Tech-Check
+    M33.
 65. **Abnahme am iPhone: die Einführung der Einkaufsliste.** Offen. Sie beginnt an der Einkaufsliste eines Rezepts
     oder Menüs, die er selbst öffnet (nicht im Schritt der Rezeptansicht), nach „Intro erneut anzeigen“. Zu achten
     ist auf den Tipp auf das Kästchen, darauf, dass der Haken danach wieder weg ist, und auf das echte Symbol des
     Knopfs „Bring!“.
+66. **Einführung der Einkaufsliste: das ganze Fenster hell im Rahmen, ein Ring an der Stelle zum Tippen?** Der Plan
+    nannte „im Rahmen steht die erste Zeile“. Vorgelegt am 02.01.2027 als Auswahlfrage, mit den Bildern.
+    Beantwortet am selben Tag: „So lassen“ (nicht gewählt: „Nur die Stelle hell“). Steht bei R12 in `regeln.md`.
+67. **Womit geht es nach der Einkaufsliste weiter?** Vorgelegt am 02.01.2027 als Auswahlfrage, mit der Empfehlung,
+    erst den Start aufzuräumen (Tech-Check P88: noch 0,9 kB unter der Grenze der CI). Beantwortet am selben Tag:
+    „Kochatelier: Tagesmenü“ (nicht gewählt: „Start aufräumen“, „App auf den Home-Bildschirm“, „Nichts, ich nehme
+    erst ab“). Als Nächstes bekommt er die Stellen des Tagesmenüs zur Auswahl. Reicht das Startbudget für die neue
+    Einführung nicht, erfährt er es, bevor an der Grenze etwas geändert wird.
 
 ## Nebenbefunde
 
@@ -2751,8 +2765,8 @@ dabei:
   Zwischenspeicher des Geräts, das sich damit für abgeglichen hält und 0,6 s später seinen eigenen leeren Stand
   schreibt (`src/contexts/CookingSessionContext.js`, Abo und Schreiben von `cookingSessions`).
 
-- **Noch ohne Nummer** (neu am 02.01.2027, beim Prüfen der Einführung der Einkaufsliste; ihm als Auswahlfrage
-  vorgelegt, Frage 64; im Dashboard nicht eingetragen, weder dort noch hier stand er schon) Einkaufsliste am
+- **M33** (neu am 02.01.2027, beim Prüfen der Einführung der Einkaufsliste; offen. Er hat am selben Tag gewählt:
+  „Als Befund eintragen“, Frage 64) Einkaufsliste am
   kleinsten Handy (320 × 568 px), ohne jede Einführung: Ist „Habe ich immer da“ aufgeklappt (sieben Einträge), ist
   von der Liste keine Zeile mehr zu sehen, und abhaken lässt sich nichts, bis der Abschnitt wieder zu ist. Der Fuß
   braucht bei dieser Breite zwei Zeilen, die zweite mit dem Knopf „Bring!“ ist unten abgeschnitten. Bei 375 × 667

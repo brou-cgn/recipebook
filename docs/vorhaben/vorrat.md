@@ -94,7 +94,7 @@ Beim Menü ändert sich dadurch eins: Ein Rezept auf 0 Portionen zieht sein verl
 2 → 10 ml), Pera Navidad (1,5 Teelöffel, 1,5 → 7,5 ml) und Orangen-Vanillen-Crème mit Lebkuchen (3 Esslöffel
 Zwetschgen-Chili-Karamell, 3 → 45 ml).
 
-**Einführung der Einkaufsliste (02.01.2027, Branch `claude/youthful-babbage-2ubqjl`, Commit 12d5cd96, noch kein PR):**
+**Einführung der Einkaufsliste (02.01.2027, PR #4118):**
 Die Liste eines Rezepts oder Menüs hat am Handy eine geführte Einführung mit drei Schritten (abhaken, „Habe ich immer da“
 aufklappen, „Bring!“), hinter dem Onboarding-Testmodus. Plan, Bau und Prüfung stehen in `docs/vorhaben/onboarding-videos.md`
 („Ablaufplan 14“). Was sie an diesem Code berührt: `useGemerkteListe` kennt eine Übung (Option `uebung`), in der Haken nur im
@@ -125,5 +125,5 @@ vorher.
 - Datenfehler: „1 gelbe Zucchini“ in „Parmigiana e Burrata“ trägt die ID `gelierzucker`.
 - Am kleinsten Handy (320 × 568 px) verdrängt der aufgeklappte Abschnitt „Habe ich immer da“ die Liste ganz, und der Knopf
   „Bring!“ ist abgeschnitten (gesehen am 02.01.2027 beim Prüfen der Einführung, an der laufenden App gegen die Emulatoren; bei
-  375 px in Ordnung). Nicht behoben; dem Eigentümer als Frage vorgelegt (`docs/vorhaben/onboarding-videos.md`, „Nebenbefunde“,
-  Frage 64).
+  375 px in Ordnung). Nicht behoben; auf Wunsch des Eigentümers als Befund M33 im Tech-Check-Dashboard
+  (`docs/vorhaben/onboarding-videos.md`, „Nebenbefunde“, Frage 64).
