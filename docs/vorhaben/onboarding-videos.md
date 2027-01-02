@@ -101,8 +101,9 @@ Ebenfalls am 02.01.2027, in einem Chat mit Claude außerhalb des Repos, hat er a
 überarbeiten lassen: Ein Satz beschreibt seine Stelle jetzt, statt zum Tippen aufzufordern (`regeln.md`, R16;
 Abschnitt „Einführung in der App“, „Neuer Stil der Sätze“; Fragen 68 bis 71). Die 61 Sätze, die ihm vorlagen, hat
 er am selben Tag freigegeben; umgesetzt sind sie in Deutsch, Englisch und Französisch, dazu die vier Sätze der
-Einkaufsliste, die er in der neuen Fassung noch nicht gelesen hat (Frage 70). Am iPhone abgenommen ist nichts davon
-(Frage 71).
+Einkaufsliste, die er in der neuen Fassung noch nicht gelesen hat (Frage 70). In `main` mit PR #4119 vom 02.01.2027,
+geöffnet auf sein „Freigegeben, weiter bis PR“ und gemergt erst nach seinem Ja dazu (Frage 69). Am iPhone abgenommen
+ist nichts davon (Frage 71).
 
 **Ziel:** Mitglieder lernen die App kennen, je Seite eine kurze Einführung (`regeln.md`, R3 und R5): in der App
 selbst, beim ersten Öffnen der Seite, zum Selbst-Durchklicken. Aufgenommene Filme derselben Seiten entstehen per
@@ -226,7 +227,7 @@ Fassung untereinander, dazu Englisch und Französisch.
   und Französisch folgen erst nach der Freigabe der deutschen Sätze. Zur ersten Fassung schrieb er: „Du verwendest
   zu häufig "Hier"“; 28 Sätze bekamen daraufhin andere Anfänge. Zur zweiten: „Tonalität ist gut“, und zur Freigabe:
   „Freigegeben, weiter bis PR“.
-- **Umgesetzt:** alle 65 Sätze in `src/i18n/texte/einfuehrung.js`, in drei Sprachen. Deutsch sind sie im Schnitt 72
+- **Umgesetzt** (PR #4119): alle 65 Sätze in `src/i18n/texte/einfuehrung.js`, in drei Sprachen. Deutsch sind sie im Schnitt 72
   statt 93 Zeichen lang, der längste 136 statt 162; jeder bleibt unter den 160 Zeichen, die die Karte auch für einen
   eigenen Satz fasst (R6). Schritte, Stellen, Mechanik und die Namen der Folgen sind unverändert: Wer eine
   Einführung gesehen hat, sieht sie wegen der neuen Sätze nicht noch einmal (R8). Eigene Sätze in den Einstellungen
@@ -2777,7 +2778,7 @@ kämen dann aus dem Fahrplan.
     bis PR“. `regeln.md`, R16.
 69. **Pull Request für die neuen Sätze und den Skill?** Beantwortet am 02.01.2027 im Auswahl-Dialog: vorab „Du
     öffnest die PRs“, nach der Freigabe „Freigegeben, weiter bis PR“. Gemergt wird in diesem Fall erst nach seinem
-    Ja: So stand es bei beiden Antworten dabei.
+    Ja: So stand es bei beiden Antworten dabei. PR #4119.
 70. **Die vier Sätze der Einkaufsliste und die Übersetzungen im neuen Stil.** Offen. Die vier kamen dazu, als die 61
     übrigen schon zur Freigabe bei ihm lagen; sie stehen mit ihrem Wortlaut unter „Neuer Stil der Sätze“ und im
     Dokument. Englisch und Französisch hat Claude übersetzt; gelesen hat er sie nicht.
