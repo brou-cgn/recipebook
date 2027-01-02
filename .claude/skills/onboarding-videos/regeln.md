@@ -171,6 +171,10 @@ ihn übermittelt hat; nachprüfen lässt er sich von hier aus nicht.
   startendes Gerät leert die Sitzung am Konto): „Als Befund eintragen“ (nicht gewählt: „Gleich beheben“, „Nichts
   tun“). Womit es danach weitergeht: „Einkaufsliste“ (nicht gewählt: „Erst am iPhone abnehmen“, „App auf den
   Home-Bildschirm“).
+  Zu den Stellen der Einkaufsliste am selben Tag im Auswahl-Dialog (Mehrfachauswahl): „Zutat abhaken“, „„Habe ich
+  immer da““, „Knopf „Bring!““; zu den weiteren „Keine weiteren“ (nicht gewählt: „Abfrage „Was hast du immer
+  da?““, „Stift „Zutat bearbeiten““, „„Zurücksetzen““); wie die Einführung mit „Bring!“ umgeht, dessen echter Tipp
+  die App verlässt: „Tipp zählt nur, ein Satz“ (nicht gewählt: „Mit deinen Fotos von Bring!“).
 - **Heißt**: Ein Video erklärt genau eine Seite der App und nur das, was dort zu sehen und zu tun ist. Es führt
   nicht über mehrere Seiten (kein Weg „vom Rezept in den Kochmodus“), und es ist kurz. Für das Kochbuch hat er die
   vier Punkte selbst genannt; sie sind der Inhalt von `kochbuch`. Nennt er für eine Seite nur einen Punkt (im Menü

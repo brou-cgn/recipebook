@@ -86,8 +86,9 @@ der laufenden App geprüft („Gebaut, Teil 2“, „Geprüft, Teil 2“). In `m
 auf sein „Ja, öffnen und mergen“ vom selben Tag (Frage 57); am iPhone nicht abgenommen (Frage 58).
 Beim Prüfen fiel ein Fehler der Kochsitzung auf, der mit der Einführung nichts zu tun hat: Er steht auf seinen Wunsch
 als Befund P89 im Tech-Check-Dashboard (Frage 59, „Nebenbefunde“), behoben ist er nicht.
-Als Nächstes hat er die Einkaufsliste gewählt (Frage 60): Ihre Stellen liegen ihm seit dem 02.01.2027 zur Auswahl vor
-(Frage 61), gebaut ist davon nichts.
+Als Nächstes hat er die Einkaufsliste gewählt (Frage 60) und am 02.01.2027 ihre Stellen (Frage 61): abhaken, „Habe
+ich immer da“, „Bring!“. Ablaufplan 14 dazu liegt ihm seit dem 02.01.2027 zur Freigabe vor (Frage 62), gebaut ist
+davon nichts.
 Daneben stehen Technik und Skill für aufgenommene Filme, es gibt zwei, Kochbuch und Kochmodus, beide nicht
 abgenommen; ob sie weiterlaufen, ist offen, Frage 9).
 
@@ -1382,6 +1383,58 @@ als nächste Einführung (Frage 60). Ein Ablaufplan entsteht erst aus seiner Aus
 - **Dazu gefragt:** wie die Einführung mit „Bring!“ umgeht, dessen echter Tipp die App verlässt: Der Tipp zählt nur,
   mit einem Satz (empfohlen), oder mit seinen Bildschirmfotos der Bring!-App wie beim Kurzbefehl (R11). Der echte
   Tipp steht nicht zur Wahl: Er gäbe die Liste heraus und legte einen Freigabe-Link an (R12).
+- **Gewählt** (seine Antworten im Auswahl-Dialog am 02.01.2027): die drei empfohlenen Stellen, „Keine weiteren“,
+  zu „Bring!“: „Tipp zählt nur, ein Satz“.
+
+**Ablaufplan 14: Einführung der Einkaufsliste (zur Freigabe vorgelegt am 02.01.2027, Frage 62).** Aus seiner Auswahl
+der Stellen. Gebaut ist nichts.
+
+- **Beginn:** Das Mitglied öffnet eine Einkaufsliste selbst, also nicht im Schritt einer anderen Einführung
+  (Rezeptansicht, Menüansicht), und an der Liste stehen alle drei Stellen: mindestens eine Zeile, der Abschnitt
+  „Habe ich immer da“ und der Knopf „Bring!“. Das ist die Liste eines Rezepts oder Menüs. An einer privaten Liste
+  fehlt „Bring!“, am Event „Habe ich immer da“: Dort wartet die Einführung und gilt nicht als gesehen (zur
+  Entscheidung, unten). Wer die Abfrage „Was hast du immer da?“ noch vor sich hat, beantwortet sie zuerst; die
+  Einführung beginnt danach im selben Fenster.
+- **Wer sie sieht:** wie jede Einführung nur am Handy, nur mit Onboarding-Testmodus und Berechtigung, keine Gäste.
+- **Schritt 1 von 3, eine Zutat abhaken:** Im Rahmen steht die erste Zeile, die noch keinen Haken hat. Satz: „Hake ab,
+  was du schon hast oder was im Einkaufswagen liegt. Es ist eine Übung: Nach der Einführung ist der Haken wieder
+  weg. Tippe auf das Kästchen.“ Das Mitglied tippt auf das Kästchen: Die Zeile ist durchgestrichen, unten zählt
+  „1 / 5 erledigt“. Empfohlen als Übung (R12): Am Konto wird nichts gemerkt (zur Entscheidung, unten).
+- **Schritt 2 von 3, „Habe ich immer da“:** Im Rahmen steht der eingeklappte Abschnitt unter der Liste. Satz: „Was du
+  immer da hast, steht hier statt auf der Liste. Fehlt doch etwas, tippst du es an, und es steht für dieses Mal
+  wieder oben. Tippe darauf, und es klappt auf.“ Der Tipp ist echt: Der Abschnitt klappt auf, gespeichert wird
+  dabei nichts. Wer noch nichts gewählt hat („Nicht jetzt“), liest einen eigenen Satz (R15): „Hier stünde, was du
+  immer da hast. Du hast noch nichts gewählt: Das holst du nach der Einführung über „Auswahl ändern“ nach. Tippe
+  darauf, und es klappt auf.“ Einen Eintrag zurückholen und „Auswahl ändern“ lassen sich im Schritt nicht bedienen.
+- **Schritt 3 von 3, „Bring!“:** Im Rahmen steht der Knopf unten rechts. Satz: „Für unterwegs übergibst du die Liste
+  an Bring!: alles, was nicht abgehakt ist, ohne das, was du immer da hast. Tippe darauf, und die Einführung ist zu
+  Ende.“ Der Tipp zählt nur (seine Antwort vom 02.01.2027): Die App wird nicht verlassen, nichts geht an Bring!, es
+  entsteht kein Freigabe-Link.
+- **Ende:** Die Einführung ist weg, die Liste steht offen da wie vorher: Der Haken der Übung ist wieder weg, frühere
+  eigene Haken stehen unverändert. Der Abschnitt „Habe ich immer da“ bleibt aufgeklappt, so ist gleich zu sehen,
+  was darin steht. „Überspringen“ steht in jedem Schritt und endet genauso.
+- **Zur Entscheidung:**
+  1. Der Haken in Schritt 1. Als Übung (empfohlen): zu sehen, aber nicht gemerkt, danach wieder weg. So hat er bei
+     der Stimme im Atelier, der Liste im Kochbuch und dem Favoriten entschieden. Oder echt: Der Haken bleibt am
+     Konto, auf allen Geräten, bis das Mitglied ihn wegnimmt; der Satz sagt das dann.
+  2. Wo die Einführung beginnt. Nur an einer Liste mit allen drei Stellen (empfohlen): immer drei Schritte, vier
+     Sätze, jeder sieht alles. Folge: Wer Listen nur aus privaten Listen oder Events öffnet, sieht sie erst an
+     einem Rezept oder Menü; wer keinen Freigabe-Link anlegen darf (Rollen Lesen und Kommentieren), nur an einem
+     Rezept oder Menü, das schon einen hat. Oder an jeder Liste: Was dort fehlt, entfällt, und der letzte Schritt
+     sagt das Ende an. Folge: sechs statt vier Sätze, und wer an einer privaten Liste beginnt, bekommt „Bring!“ nie
+     erklärt.
+- **Was es nach sich zieht:**
+  - Solange die Einführung läuft, ist das Fenster niedriger, damit der Satz darunter Platz hat (wie bei den anderen
+    Fenstern, R12); die Liste rollt darin. Bei 320 px Breite sind dann etwa zwei Zeilen zu sehen.
+  - Vier neue Sätze in Deutsch, Englisch und Französisch, einrichtbar in Einstellungen › Allgemein (R6).
+  - Die Einführungen von Rezeptansicht und Menüansicht bleiben, wie sie sind; außerhalb der Einführung ändert sich
+    an der Einkaufsliste nichts.
+  - Die Testdaten der Sichtprüfung bekommen ein Rezept, dessen Zutaten Kennungen tragen: Sonst steht im Abschnitt
+    nie etwas.
+  - Startbudget: 1,7 kB Luft (Tech-Check P88). Die neue Einführung braucht eine Zeile im Startcode; gemessen wird
+    beim Bauen. Reicht die Luft nicht, erfährt er es, bevor am Budget etwas geändert wird.
+- **Hier nicht prüfbar:** iPhone und Safari; das echte Symbol des Knopfs „Bring!“ (die Testdaten zeigen eine
+  Tasche); ob die Kennungen der Zutaten im echten Bestand so vollständig sind wie in den Testdaten.
 
 
 **Ablaufplan 2: Einführung am Menü mit seinen Bildschirmfotos (freigegeben und gebaut am 01.01.2027).**
@@ -2527,7 +2580,14 @@ kämen dann aus dem Fahrplan.
     „Einkaufsliste“ (nicht gewählt: „Erst am iPhone abnehmen“, „App auf den Home-Bildschirm“). Als Nächstes
     bekommt er die Stellen der Einkaufsliste zur Auswahl.
 61. **Welche Stellen der Einkaufsliste soll die Einführung erklären, und wie geht sie mit „Bring!“ um?** Vorgelegt
-    am 02.01.2027 als Mehrfachauswahl („Einführung in der App“, „Die Stellen der Einkaufsliste“). Offen.
+    am 02.01.2027 als Mehrfachauswahl („Einführung in der App“, „Die Stellen der Einkaufsliste“). Beantwortet am
+    selben Tag: „Zutat abhaken“, „„Habe ich immer da““, „Knopf „Bring!““; „Keine weiteren“ (nicht gewählt: „Abfrage
+    „Was hast du immer da?““, „Stift „Zutat bearbeiten““, „„Zurücksetzen““); zu „Bring!“: „Tipp zählt nur, ein
+    Satz“ (nicht gewählt: „Mit deinen Fotos von Bring!“).
+62. **Ablaufplan 14 (Einführung der Einkaufsliste) freigeben?** Vorgelegt am 02.01.2027 als Auswahlfrage
+    („Einführung in der App“, „Ablaufplan 14“), dazu zwei Punkte zur Entscheidung: ob der Haken in Schritt 1 eine
+    Übung ist oder echt, und ob die Einführung nur an einer Liste mit allen drei Stellen beginnt oder an jeder.
+    Offen.
 
 ## Nebenbefunde
 
