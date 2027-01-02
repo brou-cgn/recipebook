@@ -95,11 +95,11 @@ Beim Prüfen fiel auf, dass am kleinsten Handy (320 px breit) der aufgeklappte A
 Liste verdrängt, auch ohne Einführung: Er steht auf seinen Wunsch als Befund M33 im Tech-Check-Dashboard (Frage 64,
 „Nebenbefunde“), behoben ist er nicht.
 Als Nächstes hat er „Kochatelier: Tagesmenü“ gewählt (Frage 67) und am 02.01.2027 fünf Stellen dazu („Die Stellen
-des Tagesmenüs“, Frage 68): die Kacheln, „…“ an der Kachel, „Zurück zum Swipestapel“ und den Filter für eine andere
-Liste und für alle Listen. Ablaufplan 15 dazu hat er am 02.01.2027 freigegeben (Frage 69), mit einem Schritt am
+des Tagesmenüs“, Frage 72): die Kacheln, „…“ an der Kachel, „Zurück zum Swipestapel“ und den Filter für eine andere
+Liste und für alle Listen. Ablaufplan 15 dazu hat er am 02.01.2027 freigegeben (Frage 73), mit einem Schritt am
 Filter. Gebaut und an der laufenden App geprüft ist er am selben Tag („Ablaufplan 15“, „Gebaut“, „Geprüft“):
 Branch `claude/youthful-babbage-2ubqjl` (Commits 2135aac und 34f4c7e, noch kein PR). Ob ein Pull Request geöffnet wird,
-ist ihm als Auswahlfrage gestellt (Frage 70); am iPhone nicht abgenommen (Frage 71).
+ist ihm als Auswahlfrage gestellt (Frage 74); am iPhone nicht abgenommen (Frage 75).
 Daneben stehen Technik und Skill für aufgenommene Filme, es gibt zwei, Kochbuch und Kochmodus, beide nicht
 abgenommen; ob sie weiterlaufen, ist offen, Frage 9).
 
@@ -1545,10 +1545,10 @@ gespeichert“ und „Nur mit allen drei Stellen“.
     kleinen Handy steht das Mitglied danach also vor diesem Bild und muss den Abschnitt selbst zuklappen.
 
 
-**Die Stellen des Tagesmenüs im Kochatelier, zur Auswahl vorgelegt am 02.01.2027 (Frage 68).** Gewählt hat er das
+**Die Stellen des Tagesmenüs im Kochatelier, zur Auswahl vorgelegt am 02.01.2027 (Frage 72).** Gewählt hat er das
 Tagesmenü als nächste Einführung (Frage 67). Gewählt hat er am selben Tag alle drei empfohlenen Stellen und beide
 weiteren (den Filter für eine andere Liste und für alle Listen), „Erzähl, wie war es?“ als Übung und den Beginn beim
-offenen Tagesmenü (Frage 68). Gebaut ist nichts.
+offenen Tagesmenü (Frage 72). Gebaut ist nichts.
 
 - **Am Code gelesen** (`Tagesmenu.js`, `kochatelier/Kachel.js`, `kochatelier/kachelMenue.js`,
   `kochatelier/useAnsicht.js`, `utils/listenRezepte.js`, `public/FAQ.md`): Das Tagesmenü ist keine eigene Seite,
@@ -1610,8 +1610,8 @@ offenen Tagesmenü (Frage 68). Gebaut ist nichts.
   übernächsten.
 
 
-**Ablaufplan 15: Einführung des Tagesmenüs im Kochatelier (vorgelegt und freigegeben am 02.01.2027, Frage 69).** Aus
-seiner Auswahl der Stellen (Frage 68). Freigegeben mit „Ja, so bauen“; zum Filter hat er „Ein Schritt, Filter
+**Ablaufplan 15: Einführung des Tagesmenüs im Kochatelier (vorgelegt und freigegeben am 02.01.2027, Frage 73).** Aus
+seiner Auswahl der Stellen (Frage 72). Freigegeben mit „Ja, so bauen“; zum Filter hat er „Ein Schritt, Filter
 öffnet sich“ gewählt (Fassung 1 unter „Zur Entscheidung“).
 
 - **Beginn:** wenn im Kochatelier das Tagesmenü einer gemeinsamen Liste zum ersten Mal mit mindestens einer Kachel
@@ -1696,7 +1696,7 @@ seiner Auswahl der Stellen (Frage 68). Freigegeben mit „Ja, so bauen“; zum F
      (Englisch „target list“, Französisch „liste cible“).
   2. Der Rahmen in Schritt 1 liegt um alle Kacheln, bei mehr als zwei Reihen um die ersten zwei: Darunter hat der
      Satz Platz, am kleinen Handy läge er sonst auf der ersten Reihe. Ein Tipp auf eine Kachel darunter zählt
-     ebenfalls. Der Plan sagte „im Rahmen: die Kacheln“; ihm als Auswahlfrage vorgelegt (Frage 72).
+     ebenfalls. Der Plan sagte „im Rahmen: die Kacheln“; ihm als Auswahlfrage vorgelegt (Frage 76).
   3. Ein Tipp auf das Symbol zählt in Schritt 1 als Tipp auf die Kachel.
   4. Liegt der Filter schon über dem Tagesmenü, wenn es zum ersten Mal dasteht (Wechsel der Liste im Filter), wartet
      die Einführung, bis er zu ist; bleibt er länger als zehn Sekunden offen, kommt sie erst nach dem nächsten Start
@@ -2911,25 +2911,25 @@ kämen dann aus dem Fahrplan.
     „Kochatelier: Tagesmenü“ (nicht gewählt: „Start aufräumen“, „App auf den Home-Bildschirm“, „Nichts, ich nehme
     erst ab“). Als Nächstes bekommt er die Stellen des Tagesmenüs zur Auswahl. Reicht das Startbudget für die neue
     Einführung nicht, erfährt er es, bevor an der Grenze etwas geändert wird.
-68. **Welche Stellen des Tagesmenüs im Kochatelier soll die Einführung erklären?** Vorgelegt am 02.01.2027 als
+72. **Welche Stellen des Tagesmenüs im Kochatelier soll die Einführung erklären?** Vorgelegt am 02.01.2027 als
     Mehrfachauswahl („Die Stellen des Tagesmenüs“), dazu: wie sie mit „Erzähl, wie war es?“ umgeht und wann sie
     beginnt. Beantwortet am selben Tag: „Die Kacheln: eure Kandidaten“, „„…“ an der Kachel“, „„Zurück zum
     Swipestapel““; zu den weiteren „Filter: andere Liste“ und „Filter: alle Listen“ (nicht gewählt: „Keine
     weiteren“); zu „Erzähl, wie war es?“: „Übung, nichts gespeichert“ (nicht gewählt: „Tipp zählt nur“); zum Beginn:
     „Wenn das Tagesmenü offen ist“ (nicht gewählt: „Sobald der Knopf erscheint“). Daraus entsteht Ablaufplan 15.
-69. **Ablaufplan 15 freigeben** (Einführung des Tagesmenüs im Kochatelier: die Kacheln, das Symbol an der Kachel als
+73. **Ablaufplan 15 freigeben** (Einführung des Tagesmenüs im Kochatelier: die Kacheln, das Symbol an der Kachel als
     Übung, „Zurück zum Swipestapel“, der Filter). Vorgelegt am 02.01.2027 als Auswahlfrage, dazu: wie weit die
     Einführung in den Filter hineinführt (ein Schritt, bis zu allen Listen, hin und zurück). Beantwortet am selben
     Tag: „Ja, so bauen“ (nicht gewählt: „Erst ändern“); zum Filter: „Ein Schritt, Filter öffnet sich“ (nicht
     gewählt: „Bis zu allen Listen“, „Hin und zurück“).
-70. **Pull Request für die Einführung des Tagesmenüs öffnen und mergen?** Vorgelegt am 02.01.2027 als Auswahlfrage,
+74. **Pull Request für die Einführung des Tagesmenüs öffnen und mergen?** Vorgelegt am 02.01.2027 als Auswahlfrage,
     mit den Bildern der Schritte. Offen.
-71. **Abnahme am iPhone: die Einführung des Tagesmenüs.** Offen. Er braucht dafür eine gemeinsame Liste mit
+75. **Abnahme am iPhone: die Einführung des Tagesmenüs.** Offen. Er braucht dafür eine gemeinsame Liste mit
     mindestens einem gemeinsamen Kandidaten und „Intro erneut anzeigen“. Zu achten ist auf das Auswahlfenster des
     iPhones in Schritt 2 (geht es auf, bleibt die Kachel nach der Antwort stehen?) und auf den Filter am Ende.
-72. **Schritt 1 des Tagesmenüs: bei mehr als zwei Reihen Kacheln nur die ersten zwei im Rahmen?** Der Plan sagte
+76. **Schritt 1 des Tagesmenüs: bei mehr als zwei Reihen Kacheln nur die ersten zwei im Rahmen?** Der Plan sagte
     „im Rahmen: die Kacheln“. Vorgelegt am 02.01.2027 als Auswahlfrage, mit dem Bild. Offen.
-73. **Womit geht es nach dem Tagesmenü weiter?** Vorgelegt am 02.01.2027 als Auswahlfrage. Offen.
+77. **Womit geht es nach dem Tagesmenü weiter?** Vorgelegt am 02.01.2027 als Auswahlfrage. Offen.
 
 ## Nebenbefunde
 
