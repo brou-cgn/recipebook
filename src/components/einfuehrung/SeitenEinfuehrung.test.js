@@ -3,6 +3,7 @@ import { act, fireEvent, screen } from '@testing-library/react';
 import SeitenEinfuehrung from './SeitenEinfuehrung';
 import { useNachbau } from './nachbau';
 import { GEUEBT, istUebung, meldeUebung } from './uebung';
+import { useUebungslauf } from './uebungslauf';
 import { renderWithProviders } from '../../test-utils';
 
 // Eine kleine Seite mit dem, was die Einführung des Kochbuchs antrifft: ein Knopf zum Tippen, eine Kachel zum Wischen, eine Auswahl
@@ -1592,5 +1593,73 @@ describe('eine nachgebaute Stelle: Die Seite zeigt sie nur, solange ihr Schritt 
     vor(50);
     vor(700);
     expect(karte()).toHaveTextContent('Schritt 2 von 2');
+  });
+});
+
+describe('eine Übung über mehrere Schritte: Sie läuft, solange einer von ihnen dran ist (uebungslauf.js)', () => {
+  // Was die Seite nacheinander erfährt: So fiele eine Pause zwischen zwei Schritten auf
+  let verlauf = [];
+
+  function SeiteMitUebung() {
+    const laeuft = useUebungslauf('kochen');
+    verlauf.push(laeuft);
+    return <output id="uebungslauf">{laeuft ? 'läuft' : 'ruht'}</output>;
+  }
+
+  const UEBT_TIPPEN = { ...TIPPEN, uebungslauf: 'kochen' };
+  const UEBT_WISCHEN = { ...WISCHEN, uebungslauf: 'kochen' };
+  const stand = () => document.getElementById('uebungslauf').textContent;
+
+  // Die App nimmt die Einführung vom Bildschirm, sobald sie zu Ende ist (app/Hauptapp.js); die Seite bleibt stehen
+  const MitSeite = ({ schritte, einfuehrung = true }) => (
+    <>
+      <Seite />
+      <SeiteMitUebung />
+      {einfuehrung ? <SeitenEinfuehrung schritte={schritte} onEnde={onEnde} /> : null}
+    </>
+  );
+
+  function oeffneMitUebung(schritte) {
+    verlauf = [];
+    const ansicht = renderWithProviders(<MitSeite schritte={schritte} />);
+    vor(50);
+    return ansicht;
+  }
+
+  test('sie beginnt mit ihrem ersten Schritt, läuft über den nächsten ohne Pause weiter und endet mit der Einführung', () => {
+    const { rerender } = oeffneMitUebung([UEBT_TIPPEN, UEBT_WISCHEN]);
+    expect(stand()).toBe('läuft');
+
+    fireEvent.click(document.getElementById('pille'));
+    vor(1000);
+    expect(karte()).toHaveTextContent('Schritt 2 von 2');
+    expect(stand()).toBe('läuft');
+    expect(verlauf.slice(verlauf.indexOf(true))).not.toContain(false);
+
+    rerender(<MitSeite schritte={[UEBT_TIPPEN, UEBT_WISCHEN]} einfuehrung={false} />);
+    expect(stand()).toBe('ruht');
+  });
+
+  test('vor einem Schritt ohne sie ruht sie, und nach ihrem letzten Schritt wieder', () => {
+    oeffneMitUebung([WAEHLEN, UEBT_TIPPEN, FEHLT]);
+    expect(stand()).toBe('ruht');
+
+    fireEvent.change(screen.getByLabelText('Liste'), { target: { value: 'familie' } });
+    vor(1000);
+    expect(karte()).toHaveTextContent('Schritt 2 von 3');
+    expect(stand()).toBe('läuft');
+
+    fireEvent.click(document.getElementById('pille'));
+    vor(1000);
+    expect(stand()).toBe('ruht');
+  });
+
+  test('nach „Überspringen“ ruht sie, die Seite bleibt stehen', () => {
+    const { rerender } = oeffneMitUebung([UEBT_TIPPEN, UEBT_WISCHEN]);
+    fireEvent.click(screen.getByRole('button', { name: 'Überspringen' }));
+    expect(onEnde).toHaveBeenCalledWith('uebersprungen');
+    rerender(<MitSeite schritte={[UEBT_TIPPEN, UEBT_WISCHEN]} einfuehrung={false} />);
+    expect(stand()).toBe('ruht');
+    expect(document.getElementById('pille')).toBeInTheDocument();
   });
 });

@@ -11,10 +11,11 @@
  *
  * Die Rezeptansicht hat mehr Stellen, als eine kurze Einführung fasst: Ihre Folgen teilen sie auf, und je geöffnetem Rezept läuft
  * eine (app/useSeitenEinfuehrung.js). „Chefkoch & mehr“ hat eine für „Mein Netzwerk“: Die Kachel hat nur, wem die Funktion
- * freigeschaltet ist.
+ * freigeschaltet ist. Ebenso der Kochmodus: Mehrere Rezepte zugleich kocht nur, wessen Rolle es darf.
  */
 const WEITERE = {
   rezeptansicht: ['rezeptansicht-danach', 'rezeptansicht-veroeffentlichen'],
+  kochmodus: ['kochmodus-mehrere'],
   chefkoch: ['chefkoch-netzwerk'],
 };
 
@@ -22,7 +23,7 @@ const WEITERE = {
  * Folgen, die an einer Berechtigung der Rolle hängen (regeln.md R8): Wer die Funktion nicht hat, für den steht die Folge nicht an.
  * Sie gilt dann auch nach „Überspringen“ nicht als gesehen und kommt, sobald er die Funktion hat.
  */
-const BRAUCHT = { 'chefkoch-netzwerk': 'follow' };
+const BRAUCHT = { 'chefkoch-netzwerk': 'follow', 'kochmodus-mehrere': 'parallelKochen' };
 
 /**
  * @param {string} seite - Schlüssel aus seiten.js

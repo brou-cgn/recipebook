@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { getMenuRecipeIds } from '../utils/menuSections';
 import { getRecentlyCookedRecipeIds } from '../utils/recipeCookDates';
 import { getRecipeThumbnail } from '../utils/recipeThumbnail';
+import { countSteps } from '../utils/cookingSessionStatus';
 import useKategorieBilder from '../hooks/useKategorieBilder';
 import useDialog from '../hooks/useDialog';
 import useFadeOutClose from '../hooks/useFadeOutClose';
@@ -17,11 +18,17 @@ import './CookingAddRecipeSheet.css';
  * Suche über die sichtbaren Rezepte und Vorschläge aus der Festtafel, aus der das Rezept
  * geöffnet wurde, aus den verknüpften Rezepten und aus dem, was der Nutzer zuletzt gekocht hat.
  * Die Wahl übergibt das Rezept an onSelect; parken und öffnen übernimmt die Kochsitzung.
+ *
+ * `uebung`: Eine Einführung lässt das Dazunehmen üben (rezeptansicht/useKochuebung.js). Wer noch keine Vorschläge hat, sähe nur die
+ * Suche; für die Übung stehen dann bis zu drei Rezepte aus dem Kochbuch zum Antippen da. Das Fenster bleibt dabei niedriger, damit
+ * der Satz der Einführung darüber Platz hat.
  */
 
 const MAX_RESULTS = 20;
 // „Zuletzt gekocht“ zeigt höchstens so viele Rezepte
 const MAX_RECENT = 5;
+// „Zum Üben“ in einer Einführung
+const MAX_UEBUNG = 3;
 
 const normalize = (text) => (text || '').toLocaleLowerCase('de');
 
@@ -77,6 +84,7 @@ function CookingAddRecipeSheet({
   excludedIds = [],
   userId = null,
   isFull = false,
+  uebung = false,
   onSelect,
   onClose: onCloseProp,
 }) {
@@ -89,6 +97,8 @@ function CookingAddRecipeSheet({
   const dialogRef = useDialog({ beiEscape: onClose });
   const [query, setQuery] = useState('');
   const [recentIds, setRecentIds] = useState([]);
+  // Erst wenn feststeht, was zuletzt gekocht wurde, steht auch fest, ob es eigene Vorschläge gibt
+  const [recentDa, setRecentDa] = useState(!userId);
   const trimmedQuery = query.trim();
 
   // Zuletzt gekocht: begrenzte Abfrage, erst wenn das Sheet offen ist
@@ -96,7 +106,9 @@ function CookingAddRecipeSheet({
     if (!userId) return undefined;
     let cancelled = false;
     getRecentlyCookedRecipeIds(userId).then((ids) => {
-      if (!cancelled) setRecentIds(ids);
+      if (cancelled) return;
+      setRecentIds(ids);
+      setRecentDa(true);
     });
     return () => { cancelled = true; };
   }, [userId]);
@@ -128,6 +140,15 @@ function CookingAddRecipeSheet({
       .slice(0, MAX_RECENT);
   }, [recentIds, allRecipes, excluded, menuSuggestions, linkedSuggestions]);
 
+  const ohneVorschlag = menuSuggestions.length === 0 && linkedSuggestions.length === 0 && recentSuggestions.length === 0;
+  // Rezepte mit Schritten: Ohne sie zeigte der Kochmodus nach dem Tipp eine leere Karte
+  const zumUeben = useMemo(
+    () => (uebung && recentDa && ohneVorschlag
+      ? allRecipes.filter((r) => r && !excluded.has(r.id) && countSteps(r) > 0).slice(0, MAX_UEBUNG)
+      : []),
+    [uebung, recentDa, ohneVorschlag, allRecipes, excluded]
+  );
+
   const results = useMemo(() => {
     if (!trimmedQuery) return [];
     const q = normalize(trimmedQuery);
@@ -152,7 +173,7 @@ function CookingAddRecipeSheet({
       />
       <div
         ref={dialogRef}
-        className="add-recipe-sheet"
+        className={`add-recipe-sheet${uebung ? ' add-recipe-sheet--uebung' : ''}`}
         role="dialog"
         aria-modal="true"
         aria-labelledby="add-recipe-sheet-heading"
@@ -200,9 +221,8 @@ function CookingAddRecipeSheet({
                   />
                   <SuggestionSection title={t('verknuepfteRezepte')} recipes={linkedSuggestions} onSelect={onSelect} />
                   <SuggestionSection title={t('zuletztGekocht')} recipes={recentSuggestions} onSelect={onSelect} />
-                  {menuSuggestions.length === 0 && linkedSuggestions.length === 0 && recentSuggestions.length === 0 && (
-                    <p className="add-recipe-sheet-hint">{t('suchHinweis')}</p>
-                  )}
+                  <SuggestionSection title={t('zumUeben')} recipes={zumUeben} onSelect={onSelect} />
+                  {ohneVorschlag && zumUeben.length === 0 && <p className="add-recipe-sheet-hint">{t('suchHinweis')}</p>}
                 </>
               )}
             </div>

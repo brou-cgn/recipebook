@@ -42,6 +42,7 @@ import Schritte from './rezeptansicht/Schritte';
 import useBefehle from './rezeptansicht/useBefehle';
 import useEinkauf from './rezeptansicht/useEinkauf';
 import useKochlayout, { kochklassen } from './rezeptansicht/useKochlayout';
+import useKochuebung from './rezeptansicht/useKochuebung';
 import useNaehrwerte from './rezeptansicht/useNaehrwerte';
 import usePortionen from './rezeptansicht/usePortionen';
 import useRezeptStammdaten from './rezeptansicht/useRezeptStammdaten';
@@ -109,6 +110,10 @@ export default function RecipeDetail({
   const [dialog, setDialog] = useState(null);
   useEffect(() => setDialog(null), [recipe.id]);
   const schliesse = () => setDialog(null);
+  // In der Einführung übt das Mitglied, ein Rezept dazuzunehmen; danach ist das Fenster dafür zu
+  const uebt = useKochuebung({
+    sitzung, parallel, recipeId: recipe.id, onEnde: () => setDialog((offen) => (offen === 'rezeptDazu' ? null : offen)),
+  });
 
   // Im Querformat und im Kochmodus auf Handy und Tablet weicht die Kopfzeile der App
   const vollbild = quer || (kochmodus && (format === 'schmal' || layout.tablet));
@@ -281,6 +286,7 @@ export default function RecipeDetail({
           excludedIds={sitzung.sessionRecipeIds}
           userId={currentUser?.id}
           isFull={!sitzung.canAddRecipe(recipe.id)}
+          uebung={uebt}
           onSelect={nimmDazu}
           onClose={schliesse}
         />

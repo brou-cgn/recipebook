@@ -14,6 +14,14 @@
  * Die Stellen erkennt sie an der Seite selbst: `.step-card` und `.step-timer-start-btn` (rezeptansicht/Schrittkarussell.js und
  * Schrittkarte.js) in `.cooking-mode-active` (rezeptansicht/useKochlayout.js), `.cooking-mode-indicator`
  * (rezeptansicht/Kochmoduslasche.js).
+ *
+ * Wer mehrere Rezepte zugleich kochen darf (Rollen-Flag `parallelKochen`, folgen.js), bekommt am nächsten Rezept eine zweite Folge,
+ * `kochmodus-mehrere`: der Knopf „Rezept dazunehmen“, das Fenster „Was kochst du dazu?“ und die Leiste der Rezepte im Hintergrund.
+ * Sie ist eine Übung über alle drei Schritte (`uebungslauf`, regeln.md R12): Das Mitglied nimmt wirklich ein zweites Rezept dazu und
+ * wechselt zurück, die Kochsitzung speichert dabei nichts, und danach kocht wieder nur sein Rezept (rezeptansicht/useKochuebung.js).
+ * Kochen schon mehrere, wartet die Folge auf ein Rezept, das allein kocht: In eine echte Kochsitzung greift sie nicht ein. Ihre
+ * Stellen: `.cooking-mode-add-recipe` in `.cooking-mode-titlebar` (CookingModeTitleBar.js), `.add-recipe-sheet`
+ * (CookingAddRecipeSheet.js), `.cooking-dock--inline` (CookingSessionDock.js).
  */
 
 const ANSICHT = '.recipe-detail-container';
@@ -76,4 +84,61 @@ const SCHRITTE = [
   },
 ];
 
-export default { bereich: 'kochmodus', bereit: () => Boolean(lasche()) && vorn() >= 0, schritte: SCHRITTE };
+const finde = (selektor) => [...document.querySelectorAll(selektor)].find(zuSehen) || null;
+
+const dazuKnopf = () => finde(`${ANSICHT} .cooking-mode-titlebar .cooking-mode-add-recipe`);
+const FENSTER = '.add-recipe-sheet';
+const leiste = () => finde(`${ANSICHT} .cooking-dock--inline`);
+
+/**
+ * Kocht hier ein Rezept allein, am Handy? Mit einem zweiten stünde die Leiste schon da, und am Tablet steht statt ihrer das Karussell
+ * (rezeptansicht/useKochlayout.js)
+ */
+const kochtAllein = () => Boolean(dazuKnopf()) && !leiste()
+  && !document.querySelector(`${ANSICHT} .cooking-mode-split, ${ANSICHT} .cooking-mode-tablet-full`);
+
+// Die Übung läuft von ihrem ersten Schritt bis zum Ende der Folge
+const UEBUNG = { uebungslauf: 'kochmodus-mehrere', wenn: kochtAllein };
+
+// Das Fenster reicht bis an die Kanten des Bildschirms, die Leiste auch
+const FENSTER_RAND = 4;
+
+const MEHRERE = [
+  {
+    ...UEBUNG,
+    text: 'kochmodusDazu',
+    ziel: dazuKnopf,
+    // Der Tipp ist echt: Er öffnet das Fenster
+    erledigt: () => Boolean(finde(FENSTER)),
+    rund: true,
+  },
+  {
+    ...UEBUNG,
+    text: 'kochmodusWaehlen',
+    fenster: FENSTER,
+    // Das Fenster, sobald es Rezepte zum Antippen zeigt: die eigenen Vorschläge oder die drei zum Üben. Die kommen, sobald feststeht,
+    // was das Mitglied zuletzt gekocht hat; bei schwachem Netz dauert das
+    ziel: () => (finde(`${FENSTER} .add-recipe-sheet-row`) ? finde(FENSTER) : null),
+    geduld: 6000,
+    // Bedienen lässt sich die Liste der Rezepte, nicht „Abbrechen“ und nicht die Suche
+    bedienbar: (fenster) => fenster.querySelector('.add-recipe-sheet-body'),
+    // Erledigt, sobald das gewählte Rezept vorn steht: Das bisherige wartet dann in der Leiste
+    erledigt: () => Boolean(leiste()),
+    rand: FENSTER_RAND,
+  },
+  {
+    ...UEBUNG,
+    text: 'kochmodusWechseln',
+    ziel: leiste,
+    bedienbar: (ziel) => ziel.querySelector('.cooking-dock-chip-main'),
+    ereignis: 'click',
+    rand: FENSTER_RAND,
+  },
+];
+
+export default {
+  bereich: 'kochmodus',
+  bereit: () => Boolean(lasche()) && vorn() >= 0,
+  schritte: SCHRITTE,
+  folgen: { 'kochmodus-mehrere': MEHRERE },
+};
