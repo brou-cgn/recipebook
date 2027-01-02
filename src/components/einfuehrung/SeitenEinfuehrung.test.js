@@ -102,6 +102,26 @@ test('der Rahmen steht um die Stelle, mit Abstand und nie über den Bildschirm h
   messen.mockRestore();
 });
 
+test('steht nach dem Handgriff etwas anderes an der Stelle, liegt der Rahmen im Nachklang darum (`danach`)', () => {
+  const masse = {
+    pille: { left: 100, top: 200, right: 180, bottom: 240, width: 80, height: 40 },
+    daneben: { left: 300, top: 400, right: 380, bottom: 440, width: 80, height: 40 },
+  };
+  const messen = jest.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function miss() {
+    return masse[this.id] || { left: 0, top: 0, right: 0, bottom: 0, width: 0, height: 0 };
+  });
+  // Wie die Schrittkarte im Kochmodus: Die gewischte steht nicht mehr im Bild, vorn steht die nächste
+  oeffne([{ ...TIPPEN, danach: () => document.getElementById('daneben') }, WISCHEN]);
+  const stil = wurzel().style;
+  expect(['--x', '--y'].map((name) => stil.getPropertyValue(name))).toEqual(['92px', '192px']);
+
+  fireEvent.click(screen.getByRole('button', { name: 'Neue Rezepte' }));
+  vor(100);
+  expect(['--x', '--y'].map((name) => stil.getPropertyValue(name))).toEqual(['292px', '392px']);
+  expect(karte()).toHaveTextContent('Schritt 1 von 2');
+  messen.mockRestore();
+});
+
 test('die Karte mit dem Satz steht, wo Platz ist; füllt die Stelle den Bildschirm, in ihr', () => {
   const rechteck = { left: 100, top: 200, right: 180, bottom: 240, width: 80, height: 40 };
   const messen = jest.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function miss() {

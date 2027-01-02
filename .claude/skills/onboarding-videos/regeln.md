@@ -424,6 +424,10 @@ ihn übermittelt hat; nachprüfen lässt er sich von hier aus nicht.
     endet auf dem Rezept; das Schloss kommt trotzdem erst am nächsten geöffneten eigenen Rezept, das nicht
     veröffentlicht ist. Dasselbe Rezept noch einmal zu öffnen zählt als nächstes. Dass das Schloss erst dann kommt,
     hat er am 01.01.2027 im Auswahl-Dialog bestätigt („Alle vier so lassen“).
+  - Seit dem 02.01.2027 ist der Kochmodus für die Einführungen eine eigene Seite (Ablaufplan 13, von ihm freigegeben:
+    Beginn „beim ersten Öffnen des Kochmodus“). Am selben geöffneten Rezept folgt deshalb auf die erste Folge der
+    Rezeptansicht, deren letzter Tipp den Kochmodus öffnet, gleich die des Kochmodus. „Höchstens eine Folge“ gilt je
+    Seite: Zurück in der Rezeptansicht kommt an diesem Rezept keine weitere.
   - Findet eine Folge am geöffneten Rezept oder Menü keine ihrer Stellen (das Schloss am veröffentlichten Rezept),
     gilt sie nicht als gesehen und versucht es am nächsten geöffneten wieder. Auf den übrigen Seiten versucht sie es
     wie bisher erst nach dem nächsten Start der App.
