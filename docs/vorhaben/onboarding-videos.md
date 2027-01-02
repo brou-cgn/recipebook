@@ -97,6 +97,13 @@ Als Nächstes hat er „Kochatelier: Tagesmenü“ gewählt (Frage 67); er bekom
 Daneben stehen Technik und Skill für aufgenommene Filme, es gibt zwei, Kochbuch und Kochmodus, beide nicht
 abgenommen; ob sie weiterlaufen, ist offen, Frage 9).
 
+Ebenfalls am 02.01.2027, in einem Chat mit Claude außerhalb des Repos, hat er alle Sätze der Einführungen
+überarbeiten lassen: Ein Satz beschreibt seine Stelle jetzt, statt zum Tippen aufzufordern (`regeln.md`, R16;
+Abschnitt „Einführung in der App“, „Neuer Stil der Sätze“; Fragen 68 bis 71). Die 61 Sätze, die ihm vorlagen, hat
+er am selben Tag freigegeben; umgesetzt sind sie in Deutsch, Englisch und Französisch, dazu die vier Sätze der
+Einkaufsliste, die er in der neuen Fassung noch nicht gelesen hat (Frage 70). Am iPhone abgenommen ist nichts davon
+(Frage 71).
+
 **Ziel:** Mitglieder lernen die App kennen, je Seite eine kurze Einführung (`regeln.md`, R3 und R5): in der App
 selbst, beim ersten Öffnen der Seite, zum Selbst-Durchklicken. Aufgenommene Filme derselben Seiten entstehen per
 Skript aus der laufenden App und lassen sich nach jeder Änderung der Oberfläche mit einem Befehl neu aufnehmen.
@@ -127,6 +134,7 @@ Technik, Aufbau eines Drehbuchs und Fallen: `docs/setup/videos.md`.
 | Erklärten Bereich hervorheben (31.12.2026, Eigentümer) | Er wollte den erklärten Bereich „besser hervorgehoben“ sehen, ließ sich drei Vorschläge machen und wählte: „Ich möchte die abgedunkelte blurred Variante mit Rahmen“. `regeln.md`, R4. |
 | Onboarding in der App, selbst durchklicken (31.12.2026, Eigentümer) | „Das Video soll starten, wenn ein Anwender das erste Mal eine Seite öffnet und das Onboarding Video noch nie gesehen hat. Er soll durch eigene Klickgesten selbst durch das Video navigieren, soll aber immer nur auf die hervorgehobenen Stellen Klicken können.“ Dazu die Folge für das Kochbuch und: „Beachte die bestehende Logik in den Einstellungen: Testmodus im Reiter Allgemein und Funktionen nach Berechtigungen“. Voller Wortlaut und Deutung: `regeln.md`, R5. Damit ist offene Frage 1 beantwortet. |
 | Erklärungstexte einrichtbar (31.12.2026, Eigentümer) | „Baue die Erklärungstexte einrichtbar.“ `regeln.md`, R6. |
+| Neuer Stil der Sätze (02.01.2027, Eigentümer) | „Stelle mir alle Texte der Onboarding Videos zusammen. Ich möchte sie mit dir überarbeiten.“ In fünf Schritten, die er vorgab: zusammenstellen, seine Beispiele im neuen Stil, alle Sätze danach überarbeiten, seine Freigabe, zuletzt der Skill. Gelesen: die Sätze der Einführungen in der App, nicht die Einblendungen der zwei Filme. Sein Stil, an acht eigenen Beispielen: Ein Satz beschreibt seine Stelle, statt zum Tippen aufzufordern; dazu „Swipe“ statt „Wische“, „Sammlung“ statt „Liste“, „Viel Spaß!“ am Ende einer Folge und „Jetzt nur zum Üben.“ in einer Übung. Zur ersten Fassung: „Du verwendest zu häufig "Hier"“; zur zweiten: „Tonalität ist gut“ und im Auswahl-Dialog „Freigegeben, weiter bis PR“. Voller Wortlaut und Deutung: `regeln.md`, R16. Umgesetzt am selben Tag (Abschnitt „Einführung in der App“, „Neuer Stil der Sätze“). |
 | Die nächsten Seiten (31.12.2026, Eigentümer) | „Mache danach mit der Startseite weiter, dann das Atelier, dann die Festtafel, dann die Chefkochseite, jeweils einzelne Videos“. Gelesen: Nach dem Kochbuch bekommen die Küche (Startseite), das Kochatelier, die Festtafel und „Chefkoch & mehr“ je eine eigene Einführung in der App (R5; „Video“ nennt er sie weiterhin), gebaut in dieser Reihenfolge. Welche Handgriffe jede zeigt, hat er nicht gesagt: Vorschlag von Claude (Abschnitt „Einführung in der App“). Damit ist offene Frage 2 für diese fünf Seiten beantwortet. |
 | Frühere Einführung des Ateliers entfernen (01.01.2027, Eigentümer) | „Das alte Onboardingvideo für das Atelier soll entfernt werden.“ Gelesen: die ganze frühere Folge hinter dem Testmodus (Hinweis an der Leiste, Seite der Speisekategorien, Swipe-Training, „Nach dem Kochen“), nicht nur ihr erstes Bild. Das Atelier hat nur noch die Einführung nach R5. `regeln.md`, R7. |
 | Neue Funktion: eigene Folge (01.01.2027, Eigentümer) | „Folgendes Szenario: ich führe ein neues Feature ein und möchte dazu ein Onboarding-Video bereitstellen. Dann sollen Anwender, die die restlichen Onboarding-Sequenz bereits gesehen haben, nur die neue Sequenz angezeigt bekommen. Anwender die noch kein Onboarding-Video gezeigt bekommen haben, sollen beide Sequenzen nacheinander angezeigt bekommen“. Gelesen: je Seite mehrere Folgen, „gesehen“ je Folge. `regeln.md`, R8; gebaut am 01.01.2027 (Abschnitt „Einführung in der App“, „Folgen je Seite“). |
@@ -201,6 +209,50 @@ Mitglied, schreiben nur ein Admin, `firestore.rules` unverändert). Geschrieben 
 Geprüft gegen die Emulatoren: Ein gespeicherter Satz steht in der Einführung, `{name}` ist ersetzt; eine geleerte
 Sprache und ein geleerter Schritt verschwinden aus dem Speicher, der Testmodus bleibt. Am Bild:
 `einstellungen-einfuehrung-saetze`.
+
+**Neuer Stil der Sätze (R16, freigegeben und umgesetzt am 02.01.2027).** Der Eigentümer hat alle Sätze der
+Einführungen überarbeiten lassen, in einem Chat mit Claude außerhalb des Repos und in fünf Schritten, die er selbst
+vorgab: Claude stellt alle Sätze zusammen, er schreibt Beispiele im neuen Stil, Claude überarbeitet alle danach, er
+gibt frei oder schickt zurück, zuletzt folgt der Skill. Zusammengestellt sind sie in einem Dokument mit einem Feld
+je Satz (https://claude.ai/artifact/ErWr63qJCyYDmR4kgFy2ti, privat beim Eigentümer): die frühere und die neue
+Fassung untereinander, dazu Englisch und Französisch.
+
+- **Sein Stil**, an acht eigenen Beispielen aus Küche und Kochbuch: Ein Satz beschreibt, wozu die Stelle da ist,
+  statt zum Tippen aufzufordern. Sein Wortlaut und die neun Punkte, die Claude daraus abgeleitet hat, stehen in
+  `regeln.md`, R16; was für einen neuen Satz gilt, im Skill, „Sätze“.
+- **Seine Entscheidungen** (02.01.2027, Auswahl-Dialog): Der Hinweis auf eine Übung bleibt, kurz („Jetzt nur zum
+  Üben.“). Der letzte Satz einer Folge, deren letzter Tipp nichts öffnet, endet mit „Viel Spaß!“ (seine eigene
+  Antwort). Die Listen der App heißen in den Sätzen „Sammlung“ (empfohlen war „Liste“, wie die App sagt). Englisch
+  und Französisch folgen erst nach der Freigabe der deutschen Sätze. Zur ersten Fassung schrieb er: „Du verwendest
+  zu häufig "Hier"“; 28 Sätze bekamen daraufhin andere Anfänge. Zur zweiten: „Tonalität ist gut“, und zur Freigabe:
+  „Freigegeben, weiter bis PR“.
+- **Umgesetzt:** alle 65 Sätze in `src/i18n/texte/einfuehrung.js`, in drei Sprachen. Deutsch sind sie im Schnitt 72
+  statt 93 Zeichen lang, der längste 136 statt 162; jeder bleibt unter den 160 Zeichen, die die Karte auch für einen
+  eigenen Satz fasst (R6). Schritte, Stellen, Mechanik und die Namen der Folgen sind unverändert: Wer eine
+  Einführung gesehen hat, sieht sie wegen der neuen Sätze nicht noch einmal (R8). Eigene Sätze in den Einstellungen
+  hat er keine („Nein, keine“); gäbe es welche, gingen sie den neuen Vorgaben weiter vor.
+- **Anders als freigegeben**, beides ist ihm gesagt:
+  - Am Plus der Küche war freigegeben: „Sie bleiben privat, bis du sie veröffentlichst.“ `src/i18n/texte.test.js`
+    lässt „Sie“ am Satzanfang nicht zu, es steht: „Bis du sie veröffentlichst, bleiben sie privat.“
+  - An „Meine Auswahl“ im Kochatelier fehlte in der freigegebenen Fassung das Wort „später“. Es steht wieder da
+    („Unter „{name}“ findest du später, was du geparkt, archiviert oder zum Kochen gewählt hast.“): Nach den
+    Übungs-Wischen ist die Auswahl leer (Ablaufplan 9; `regeln.md`, R15).
+- **Von ihm nicht gelesen** (Frage 70): die Übersetzungen und die vier Sätze der Einkaufsliste. Ablaufplan 14 kam
+  am selben Tag nach `main`, als die 61 übrigen schon zur Freigabe bei ihm lagen; Claude hat die vier nach denselben
+  Punkten umgeschrieben:
+  - Haken: „Mit einem Haken streichst du, was du schon hast oder was im Einkaufswagen liegt. Jetzt nur zum Üben.“
+  - „Habe ich immer da“: „Was du immer da hast, steht in diesem Abschnitt statt auf der Liste. Fehlt doch etwas,
+    holst du es mit einem Tipp für dieses Mal zurück.“
+  - „Habe ich immer da“, noch nichts gewählt: „Noch leer: Über „Auswahl ändern“ wählst du später, was du immer da
+    hast. Es steht dann nicht mehr auf der Liste.“
+  - „Bring!“: „Für unterwegs übergibst du die Liste an Bring!: alles, was nicht abgehakt ist, ohne das, was du immer
+    da hast. Viel Spaß!“
+- **Die Ablaufpläne unten** nennen jeden Satz im Wortlaut vom Tag ihrer Freigabe. Es gilt, was in `einfuehrung.js`
+  steht.
+- **Geprüft:** `npm run test:ci`, Lint und knip. Die Tests der Einführungen zeigen die neuen Sätze in der Karte, mit
+  gefülltem `{name}`, in drei Sprachen; `src/i18n/texte/einfuehrung.test.js` lässt die CI scheitern, wenn ein
+  deutscher Satz „Tippe“ oder „Wische“ sagt oder ein Satz mit einer Schlussformel endet.
+- **Nicht geprüft:** an der laufenden App und am Bild (geändert ist nur der Wortlaut) und am iPhone (Frage 71).
 
 **Folgen je Seite (R8, gebaut am 01.01.2027):** Die Einführung einer Seite besteht aus Folgen: der der Seite selbst,
 sie heißt wie die Seite, und je später dazugekommener Funktion einer weiteren. „Gesehen“ steht je Folge am Profil.
@@ -2035,8 +2087,8 @@ Safari-Tab ist, solange Safaris Leisten eingeblendet sind). Das prüft der Eigen
 - Kochbuch und Festtafel: Der Tipp auf den runden Knopf zählt nur. Wer wirklich ein Rezept oder Menü anlegen will,
   tippt nach der Einführung noch einmal.
 - Festtafel: Wer keine Menüs sieht und keins anlegen darf,
-  bekommt die Einführung erst, wenn es ein Menü gibt. Die Sätze nennen kein Symbol („Tippe hier“), weil sich die
-  Symbole der Knöpfe einrichten lassen.
+  bekommt die Einführung erst, wenn es ein Menü gibt. Die Sätze nennen kein Symbol („Dieser Knopf …“), weil sich
+  die Symbole der Knöpfe einrichten lassen.
 - Chefkoch & mehr: Erklärt werden „Mein Kochbuch“ und das Profil. Küchenstars, Netzwerk, Mise en Place,
   Weinbegleitung und die Verwaltung kommen nicht vor: Jede dieser Kacheln führt von der Seite weg, und nur der
   letzte Schritt kann das. Die andere Lesart wäre, mit „Meine Mise en Place“ zu enden (dort liegen die Listen aus
@@ -2072,6 +2124,11 @@ Safari-Tab ist, solange Safaris Leisten eingeblendet sind). Das prüft der Eigen
 - Seit dem 01.01.2027 rollt eine Seite von selbst, bevor ein Schritt erscheint, wenn dessen Stelle am Rand steht
   (R13). Und ein Fenster, das eine Einführung zeigt, steht höher als sonst und ist bei vielen Einträgen niedriger;
   nach der Einführung oder nach „Überspringen“ steht es wieder wie immer.
+- Seit dem neuen Stil der Sätze (R16, 02.01.2027) sagt kein Satz mehr, dass ein Tipp in der Einführung nur zählt
+  oder dass es danach weitergeht. Wer an „Neue Rezepte legst du über diesen Knopf an.“ tippt, sieht den nächsten
+  Schritt und kein Formular; das Ende einer Folge zeigt „Viel Spaß!“ an, wo ihr letzter Tipp nichts öffnet. Die
+  Sätze sagen „Sammlung“, die App an denselben Stellen „Liste“ (Knöpfe, Überschriften, FAQ). Und der Satz am Plus
+  der Küche nennt die Inspirationssammlung nicht mehr.
 - Sobald die Einführungen über den Testmodus hinaus freigegeben werden, sehen sie auch alle bestehenden Mitglieder
   einmal je Seite. Dafür gibt es noch keinen Schalter; er wäre eine eigene Entscheidung.
 
@@ -2712,6 +2769,21 @@ kämen dann aus dem Fahrplan.
     „Kochatelier: Tagesmenü“ (nicht gewählt: „Start aufräumen“, „App auf den Home-Bildschirm“, „Nichts, ich nehme
     erst ab“). Als Nächstes bekommt er die Stellen des Tagesmenüs zur Auswahl. Reicht das Startbudget für die neue
     Einführung nicht, erfährt er es, bevor an der Grenze etwas geändert wird.
+68. **Alle Sätze der Einführungen in neuem Stil?** Sein Auftrag vom 02.01.2027, in einem Chat außerhalb des Repos
+    („Einführung in der App“, „Neuer Stil der Sätze“). Beantwortet am selben Tag, im Auswahl-Dialog: zum Hinweis
+    auf eine Übung „Kurzer Hinweis bleibt“; zum letzten Satz einer Folge als eigene Antwort „Hier änderst du das
+    Rezept. Viel Spaß!“ (vorgeschlagen war „Damit endet die Einführung.“); zum Wort für die Listen „Sammlung“
+    (empfohlen war „Liste“); zu Englisch und Französisch „EN/FR nach Freigabe“; zur Freigabe „Freigegeben, weiter
+    bis PR“. `regeln.md`, R16.
+69. **Pull Request für die neuen Sätze und den Skill?** Beantwortet am 02.01.2027 im Auswahl-Dialog: vorab „Du
+    öffnest die PRs“, nach der Freigabe „Freigegeben, weiter bis PR“. Gemergt wird in diesem Fall erst nach seinem
+    Ja: So stand es bei beiden Antworten dabei.
+70. **Die vier Sätze der Einkaufsliste und die Übersetzungen im neuen Stil.** Offen. Die vier kamen dazu, als die 61
+    übrigen schon zur Freigabe bei ihm lagen; sie stehen mit ihrem Wortlaut unter „Neuer Stil der Sätze“ und im
+    Dokument. Englisch und Französisch hat Claude übersetzt; gelesen hat er sie nicht.
+71. **Abnahme am iPhone: die neuen Sätze.** Offen. Nach „Intro erneut anzeigen“ jede Einführung einmal durchgehen.
+    Zu achten ist darauf, ob an den Schritten, deren Tipp nur zählt, klar bleibt, dass es weitergeht, und ob ein
+    Satz in der Karte mehr als zwei Zeilen braucht.
 
 ## Nebenbefunde
 
