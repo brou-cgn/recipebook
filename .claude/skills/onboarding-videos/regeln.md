@@ -785,6 +785,39 @@ ihn übermittelt hat; nachprüfen lässt er sich von hier aus nicht.
   nicht, auch nicht nach „Überspringen“. Mit einem Konto mit Kandidaten: Der echte Knopf ist hervorgehoben, sein
   Tipp öffnet in der Einführung nichts und danach wie immer.
 
+### R15 · Die Einführung stimmt auch für ein neues Mitglied: leere Ansicht, einmalige Abfrage
+
+- **Wunsch** (02.01.2027, im Auswahl-Dialog, nachdem Claude zwei Stellen mit einem neuen Konto an der App angesehen
+  hatte):
+  - Zur Festtafel, wo ein Mitglied ohne Favoriten nach dem ersten Tipp vor einer leeren Seite steht: „Eigener Satz
+    ohne Favorit“. Nicht gewählt: „Tipp zählt nur“, „So lassen“.
+  - Zum Schritt „Einkaufsliste“ der Rezeptansicht, wo ein neues Mitglied im Fenster die Abfrage „Was hast du immer
+    da?“ sieht: „Abfrage im Schritt weglassen“. Nicht gewählt: „Satz nennt die Abfrage“, „So lassen“.
+- **Heißt**:
+  - Festtafel: Wer keinen Favoriten hat, liest im zweiten Schritt einen eigenen Satz, der die leere Seite erklärt
+    und sagt, wo ein Favorit entsteht. Schritte und Tipps bleiben; wer einen Favoriten hat, liest den Satz wie
+    bisher.
+  - Einkaufsliste: Solange die Einführung das Fenster zeigt, steht die Abfrage nicht darin, nur die Liste. Beim
+    ersten eigenen Öffnen kommt sie unverändert; außerhalb der Einführung ändert sich nichts.
+- **Deutung**:
+  - Gesagt hat er es zu diesen zwei Stellen. Gelesen für jede Einführung: Sie wird für das Mitglied gebaut, das die
+    Seite zum ersten Mal sieht, also ohne Favoriten, ohne Vorrat, ohne eigene Listen. Führt ein echter Handgriff so
+    jemanden in eine leere Ansicht, sagt der Satz dort, warum sie leer ist und wie sie sich füllt. Ob dafür ein
+    eigener Satz entsteht, steht im Ablaufplan.
+  - Eine Abfrage, die die App einem Mitglied einmal stellt (der Vorrat), steht nicht in einem Fenster, das die
+    Einführung zeigt: Beantworten lässt sie sich dort nicht (R12, nur das Kreuz), und sie verdrängt, worum es im
+    Schritt geht. Ihre Erklärung gehört dorthin, wo sie sich beantworten lässt.
+  - „Weglassen“ heißt: nur für die Dauer des Schritts, und gespeichert wird nichts. Die Abfrage gilt danach weiter
+    als nicht gestellt.
+- **Umgesetzt**: Festtafel: der Schritt `festtafelAlleOhne` in `src/components/einfuehrung/festtafel.js`; ob eines
+  der Menüs ein Favorit ist, sagt die Seite am Favoriten-Knopf (`data-favoriten` in `src/components/MenuList.js`).
+  Einkaufsliste: eine Regel in `src/components/VorratFach.css`, die nur gilt, solange eine Einführung das Fenster
+  zeigt. Stand und Prüfung: Tracker, „Ablaufplan 12“.
+- **Prüfen**: Mit einem neuen Konto (keine Favoriten, nie nach dem Vorrat gefragt), auch bei 320 px Breite. Auf
+  der Festtafel steht nach dem ersten Tipp der Satz für die leere Seite; mit einem Favoriten der bisherige. Im
+  Schritt der Einkaufsliste steht im Fenster die Liste und keine Abfrage; nach der Einführung stellt das erste
+  eigene Öffnen sie, und am Konto ist kein Vorrat gespeichert.
+
 ## Ausgangswerte
 
 Von Claude gewählt, vom Eigentümer weder bestätigt noch beanstandet. Äußert er sich zu einem, wird daraus eine

@@ -73,8 +73,8 @@ im Auswahl-Dialog entschieden: Der Schritt kommt weiter in jeder Liste, und sein
 („Satz nennt gemeinsame Liste“, Frage 43). In `main` mit PR #4114 vom 02.01.2027, geöffnet auf sein „Ja, öffnen und
 mergen“ vom selben Tag (Frage 41). Am iPhone abgenommen ist er nicht (Frage 42).
 Am 02.01.2027 hat er gewählt, zuerst die zwei Prüfpunkte des Fahrplans an der App ansehen zu lassen (Frage 44):
-Beide sind bestätigt, der Befund steht im „Fahrplan“, „Die zwei Prüfpunkte, an der App angesehen“. Geändert ist
-dafür nichts; was daraus folgt, entscheidet er (Fragen 45 bis 47).
+Beide sind bestätigt, der Befund steht im „Fahrplan“, „Die zwei Prüfpunkte, an der App angesehen“. Was daraus folgt,
+hat er am selben Tag gewählt (Fragen 45 bis 48; `regeln.md`, R15; „Einführung in der App“, „Ablaufplan 12“).
 Daneben stehen Technik und Skill für aufgenommene Filme, es gibt zwei, Kochbuch und Kochmodus, beide nicht
 abgenommen; ob sie weiterlaufen, ist offen, Frage 9).
 
@@ -964,6 +964,22 @@ landen“ (`regeln.md`, R3). Gelesen am Code (`src/components/Tagesmenu.js`, `sr
   - Die Zahl steht fest im Satz, wie gewählt. Ändert er die Gültigkeit eines Kandidaten, ändert er den Satz in
     Einstellungen › Allgemein (ein Feld mehr je Sprache).
 
+**Ablaufplan 12: für ein neues Mitglied – Festtafel ohne Favoriten, Einkaufsliste ohne Abfrage (freigegeben am 02.01.2027).**
+Anlass: die zwei Prüfpunkte des Fahrplans, am 02.01.2027 mit einem neuen Konto an der App angesehen („Fahrplan“, „Die
+zwei Prüfpunkte, an der App angesehen“). Vorgelegt als Auswahlfragen mit dem Wortlaut der Sätze; seine Antworten vom
+selben Tag: „Eigener Satz ohne Favorit“ und „Abfrage im Schritt weglassen“ (`regeln.md`, R15; Fragen 45 und 46).
+
+- **Beginn, Ende und Zahl der Schritte:** bei beiden Einführungen unverändert.
+- **Festtafel, Schritt 2, für Mitglieder ohne Favoriten unter den Menüs der Seite:** Hervorgehoben bleibt der
+  Favoriten-Knopf, die Seite dahinter ist leer. Satz: „Noch hast du keinen Favoriten. Du vergibst ihn im geöffneten
+  Menü. Tippe noch einmal, und alle Menüs sind wieder da.“ Der Tipp zeigt wie bisher wieder alle Menüs (echt, er
+  ändert nur die Ansicht). Wer einen Favoriten hat, liest weiter: „Tippe noch einmal, und alle Menüs sind wieder da.“
+- **Rezeptansicht, Schritt am Fenster der Einkaufsliste:** Solange die Einführung das Fenster zeigt, steht darin nur
+  die Liste, die Abfrage „Was hast du immer da?“ nicht. Satz und Kreuz bleiben. Gespeichert wird nichts; beim ersten
+  eigenen Öffnen stellt die App die Abfrage wie bisher. Die Folge, ihm genannt: Die Einführung zeigt die Abfrage
+  nicht vorab.
+- **Außerhalb der Einführung:** nichts geändert.
+
 **Ablaufplan 2: Einführung am Menü mit seinen Bildschirmfotos (freigegeben und gebaut am 01.01.2027).**
 Plan 1 vom selben Tag (ein Schritt auf dem Eintrag, die Bilder nur als Wissen für den Satz) hat er nicht freigegeben:
 „Erst ändern“, und zu den Bildern: „Baue die Screenshots in das Onboarding Video für Kurzbefehl installieren ein“. Aus
@@ -1626,8 +1642,8 @@ Auswahl der Stellen für diese vier Seiten nachholen, wie bei Rezeptansicht und 
 
 Auf seine Antwort vom 02.01.2027 („Erst die zwei Prüfpunkte“, Frage 44). Angesehen an der laufenden App gegen die
 Emulatoren, im Handyformat, mit einem Konto ohne Favoriten und ohne Vorrat in der Rolle Bearbeiten (R1), die
-Einkaufsliste auch als Admin; dazu je ein Vergleichskonto. Geändert ist nichts, weder an den Einführungen noch an
-der App. Nicht geprüft: iPhone und Safari, die dunkle Ansicht, Englisch und Französisch, die Rollen Lesen und
+Einkaufsliste auch als Admin; dazu je ein Vergleichskonto. Das ist der Stand vor Ablaufplan 12; für die Prüfung
+selbst wurde nichts geändert. Nicht geprüft: iPhone und Safari, die dunkle Ansicht, Englisch und Französisch, die Rollen Lesen und
 Kommentieren.
 
 **Festtafel, Schritte 1 und 2 (Favoriten).** Bestätigt.
@@ -1666,7 +1682,9 @@ Kommentieren.
 - Ohne Einführung, zum Vergleich: Bei 320 px zeigt auch das erste eigene Öffnen keine Zeile der Liste, die Abfrage
   füllt das Fenster; ihre Knöpfe sind dort zu erreichen. Bei 375 px sind es zwei Zeilen, bei 393 px vier.
 
-**Was daraus folgen könnte.** Vorschläge von Claude, ihm am 02.01.2027 als Auswahlfragen gestellt (Fragen 45 bis 47):
+**Was daraus folgt.** Vorschläge von Claude, ihm am 02.01.2027 als Auswahlfragen gestellt (Fragen 45 bis 47). Gewählt
+hat er jeweils den ersten Weg: „Eigener Satz ohne Favorit“, „Abfrage im Schritt weglassen“, „Als Befund eintragen“
+(`regeln.md`, R15; „Einführung in der App“, „Ablaufplan 12“).
 
 - Festtafel: für Mitglieder ohne Favoriten ein eigener Satz in Schritt 2, der die leere Seite erklärt (empfohlen);
   oder der Tipp auf den Favoriten-Knopf zählt nur, ein Schritt statt zwei; oder so lassen.
@@ -2007,14 +2025,19 @@ kämen dann aus dem Fahrplan.
     ersten Tipp vor einer leeren Seite. Gestellt am 02.01.2027 als Auswahlfrage: ein eigener Satz in Schritt 2 für
     Mitglieder ohne Favoriten (empfohlen; Vorschlag: „Noch hast du keinen Favoriten. Du vergibst ihn im geöffneten
     Menü. Tippe noch einmal, und alle Menüs sind wieder da.“), der Tipp zählt nur (ein Schritt statt zwei, Vorschlag:
-    „Hier zeigst du nur deine Favoriten. Tippe darauf, und es geht weiter.“), oder so lassen. Offen.
+    „Hier zeigst du nur deine Favoriten. Tippe darauf, und es geht weiter.“), oder so lassen. Beantwortet am
+    02.01.2027 im Auswahl-Dialog: „Eigener Satz ohne Favorit“ (`regeln.md`, R15; „Ablaufplan 12“).
 46. **Rezeptansicht: die Abfrage „Was hast du immer da?“ im Schritt der Einkaufsliste?** Ein neues Mitglied sieht sie
     im Fenster, kann sie dort nicht beantworten, und am kleinen Handy verdeckt sie die Liste. Gestellt am 02.01.2027
     als Auswahlfrage: im Schritt nicht zeigen (empfohlen), der Satz nennt sie (Vorschlag: „Beim ersten Mal fragt die
     Einkaufsliste, was du immer da hast. Das beantwortest du später. Tippe auf das Kreuz, und das Fenster schließt
-    sich wieder.“), oder so lassen. Offen.
+    sich wieder.“), oder so lassen. Beantwortet am 02.01.2027 im Auswahl-Dialog: „Abfrage im Schritt weglassen“
+    (`regeln.md`, R15; „Ablaufplan 12“).
 47. **Favoriten-Knopf der Festtafel ohne Symbol im gewählten Zustand** (an der App, nicht an der Einführung; „Die
-    zwei Prüfpunkte“): als Befund in den Tech-Check? Gestellt am 02.01.2027 als Auswahlfrage. Offen.
+    zwei Prüfpunkte“): als Befund in den Tech-Check? Beantwortet am 02.01.2027 im Auswahl-Dialog: „Als Befund
+    eintragen“ (nicht gewählt: „Gleich beheben“, „Nichts tun“).
+48. **Pull Request für den Befund der zwei Prüfpunkte?** Beantwortet am 02.01.2027 im Auswahl-Dialog: „Ja, mit dem
+    Umbau zusammen“ (nicht gewählt: „Ja, sofort nur der Tracker“, „Nein, noch nicht“).
 
 ## Nebenbefunde
 

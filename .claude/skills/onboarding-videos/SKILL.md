@@ -318,7 +318,9 @@ An der laufenden App im Handyformat gegen die Emulatoren, nicht am Film.
   Das Testkonto hat manches schon, und eine Seite zeigt beim ersten Mal anderes: Das Fenster der Einkaufsliste
   stellt dann die einmalige Abfrage „Was hast du immer da?“, und die Festtafel ist nach dem Tipp auf die Favoriten
   leer. Beides fiel erst am 02.01.2027 bei einer Nachprüfung auf. Sieh ein Fenster dabei auch bei 320 px Breite an:
-  Dort bleibt von seinem Inhalt am wenigsten.
+  Dort bleibt von seinem Inhalt am wenigsten. Was daraus folgt, steht in `regeln.md`, R15: Eine leere Ansicht
+  bekommt einen Satz, der sie erklärt, und eine einmalige Abfrage steht nicht in einem Fenster, das die Einführung
+  zeigt. Leg ihm beides schon im Ablaufplan zur Wahl vor.
 - Nach einer Änderung an der Mechanik (`SeitenEinfuehrung.js`, `SeitenEinfuehrung.css`, `sperre.js`, `fenster.js`)
   jede Einführung ansehen, nicht nur die, um die es ging, und `npm run test:ci` ganz laufen lassen. Am 01.01.2027
   fiel ein Fehler am Menü erst in `Header.test.js` auf; die Tests der Einführungen zeigten ihn nicht. Ein neuer
