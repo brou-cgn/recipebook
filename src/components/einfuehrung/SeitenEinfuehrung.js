@@ -18,8 +18,9 @@ const RAND = 8;
 const NACHKLANG_MS = 450;
 // So lange wartet ein Schritt auf seine Stelle (ein Fenster geht erst auf, eine Liste lädt noch), dann lässt die Einführung ihn aus
 const GEDULD_MS = 2500;
-// So lange blendet eine erledigte Stelle aus, bevor es weitergeht: die letzten Augenblicke des Nachklangs. Die Einführung dauert
-// dadurch nicht länger. Wie die nächste Stelle einblendet, steht in SeitenEinfuehrung.css (regeln.md R10)
+// So lange schließt sich eine erledigte Stelle, bevor es weitergeht: die letzten Augenblicke des Nachklangs. Die Einführung dauert
+// dadurch nicht länger. Rahmen und Karte gehen schon mit dem Handgriff; wie schnell, und wie die nächste Stelle einblendet, steht in
+// SeitenEinfuehrung.css (regeln.md R10)
 const AUSBLENDEN_MS = 200;
 // So oft sieht die Einführung nach, ob ein Fenster offen ist, das nicht zu ihr gehört
 const FENSTER_ALLE_MS = 150;
@@ -231,8 +232,9 @@ function lageImBild({ breite, hoehe, stelle }) {
  * Drei Ausnahmen, alle am Schritt angegeben: ein Tipp, der nur zählt (`ohneWirkung`), eine Übung, bei der die Seite nichts
  * speichert (`uebung`), und eine Stelle, die die Seite nur für ihren Schritt zeigt, weil sie sie noch nicht hat (`nachbau`).
  *
- * Von einem Schritt zum nächsten blendet sie über (`data-blende`): Die erledigte Stelle schließt sich, Rahmen und Karte blenden aus,
- * und an der nächsten Stelle blendet alles wieder ein. Der abgedunkelte Grund bleibt dabei stehen. Wer am Gerät weniger Bewegung
+ * Von einem Schritt zum nächsten blendet sie über (`data-blende`): Rahmen und Karte gehen mit dem Handgriff, damit sie nicht in dem
+ * hängen, was danach kommt. Die Stelle bleibt noch einen Augenblick hell und schließt sich dann; legt sich ein Fenster darüber, sofort.
+ * An der nächsten Stelle blendet alles wieder ein. Der abgedunkelte Grund bleibt dabei stehen. Wer am Gerät weniger Bewegung
  * eingestellt hat, bekommt den Wechsel ohne Blende.
  *
  * Ein Schritt (`schritte`, je Seite in einer eigenen Datei, z. B. kochbuch.js):
@@ -243,11 +245,13 @@ function lageImBild({ breite, hoehe, stelle }) {
  * - `erledigt(ziel)`: an der Seite abgelesen, in jedem Bild geprüft. Oder `ereignis`: der Name eines Ereignisses an der Stelle
  *   (`change` einer Auswahl, `click` auf einen Knopf); `trifft(element, ereignis)` grenzt ein, wo in der Stelle es zählt (ein Reiter
  *   der Leiste, nicht der Rand dazwischen) oder welches (die Richtung eines Wischs). Ein Ereignis zählt auch, wenn es die Stelle
- *   selbst wegnimmt (das Kreuz eines Fensters, das sofort schließt); der Rahmen blendet dann gleich aus.
- * - `danach(ziel)`: die Stelle, um die der Rahmen nach dem Handgriff liegt, wenn es eine andere ist (die nächste Schrittkarte im
- *   Kochmodus: Die gewischte steht dann nicht mehr im Bild). Auch, wenn der Handgriff die Stelle weggenommen hat: Die Wahl schließt
- *   die Rezeptsuche des Formulars, und das Rezept steht in der Zeile darunter.
- * - `nachklang`: so lange (in Millisekunden) bleibt die erledigte Stelle stehen, wenn es danach mehr anzusehen gibt als sonst.
+ *   selbst wegnimmt (das Kreuz eines Fensters, das sofort schließt); sie schließt sich dann gleich.
+ * - `nimmtStelleWeg`: Der Handgriff nimmt die Stelle selbst weg (die Wahl im Fenster schließt das Fenster). `erledigt` gilt dann auch,
+ *   wenn sie nicht mehr dasteht; sonst wartete der Schritt `geduld` ab, ehe es weitergeht.
+ * - `danach(ziel)`: die Stelle, die nach dem Handgriff hell bleibt, wenn es eine andere ist (die nächste Schrittkarte im Kochmodus:
+ *   Die gewischte steht dann nicht mehr im Bild). Auch, wenn der Handgriff die Stelle weggenommen hat: Die Wahl schließt die
+ *   Rezeptsuche des Formulars, und das Rezept steht in der Zeile darunter.
+ * - `nachklang`: so lange (in Millisekunden) bleibt die erledigte Stelle hell, wenn es danach mehr anzusehen gibt als sonst.
  * - `verlaesst`: Der Handgriff führt von der Seite weg oder öffnet ein Fenster über ihr (nur mit `ereignis`). Mit ihm ist die
  *   Einführung zu Ende, sofort: Die Seite, auf der sie weiterginge, steht danach nicht mehr da. Nur als letzter Schritt sinnvoll.
  * - `geste`: 'tippen' (Standard), 'wischen' oder 'halten' (langes Drücken). Bei beiden zeigt ein Punkt, was der Finger tut, und ein
@@ -286,7 +290,7 @@ function lageImBild({ breite, hoehe, stelle }) {
  *   steht scharf über der abgedunkelten Seite, der Rahmen liegt um `stelle`, und ein Tipp darauf führt weiter. Kein `ziel` nötig.
  *   Die Fotos einer Folge lädt Einfuehrung.js, bevor sie beginnt.
  *
- * Nach einem Tipp ohne Wirkung und in einem Foto blendet die Stelle sofort aus: Dort gibt es nichts, was man noch ansehen müsste.
+ * Nach einem Tipp ohne Wirkung und in einem Foto schließt sich die Stelle sofort: Dort gibt es nichts, was man noch ansehen müsste.
  *
  * Steht eine Stelle am Rand des Bildschirms, rollt die Seite sie zuerst in die Mitte (regeln.md R13, `holeInsBild`). Bis die Seite
  * ruht, bleibt die Stelle geschlossen und lässt sich nicht bedienen; erst dann blenden Rahmen und Satz ein.
@@ -366,12 +370,18 @@ export default function SeitenEinfuehrung({ schritte: anfangs, eigeneTexte, onEn
     let geprueftAm = -Infinity;
     let tritt = false;
     let rundung = 0;
-    let offen = wurzel.dataset.blende !== 'zu';
+    // 'auf': Die Stelle steht hell im Rahmen. 'getan': Der Handgriff ist getan, Rahmen und Karte sind weg, die Stelle ist noch hell.
+    // 'zu': Auch sie ist geschlossen. Den Übergang zeichnet SeitenEinfuehrung.css
+    let stand = wurzel.dataset.blende || 'auf';
+    // Seit wann sich die erledigte Stelle schließt
+    let zuSeit = 0;
     let ereignisKam = false;
     let lauscht = null;
     let gezeigt = false;
     // Der Handgriff hat die Stelle selbst weggenommen: Es gibt nichts mehr, woran man seine Wirkung ansehen könnte
     let stelleWeg = false;
+    // Stand die Stelle dieses Schritts schon da?
+    let standDa = false;
     // Die Seite rollt die Stelle in die Mitte: seit wann, wo die Stelle zuletzt stand und wann sie sich zuletzt bewegt hat
     let rollen = null;
     // Der Teil der Stelle, der den Ring trägt, und dessen Rundung
@@ -436,10 +446,10 @@ export default function SeitenEinfuehrung({ schritte: anfangs, eigeneTexte, onEn
       lauscht = null;
     };
 
-    // Zu: Die Stelle ist geschlossen, Rahmen und Karte sind ausgeblendet. Den Übergang zeichnet SeitenEinfuehrung.css
-    const blende = (auf) => {
-      offen = auf;
-      wurzel.dataset.blende = auf ? 'auf' : 'zu';
+    const blende = (neu) => {
+      stand = neu;
+      wurzel.dataset.blende = neu;
+      if (neu === 'auf') delete wurzel.dataset.versetzt;
     };
 
     const gehe = (zu, jetzt) => {
@@ -458,13 +468,16 @@ export default function SeitenEinfuehrung({ schritte: anfangs, eigeneTexte, onEn
       ring = null;
       seit = jetzt;
       fertigAm = 0;
+      zuSeit = 0;
       ereignisKam = false;
       stelleWeg = false;
+      standDa = false;
       setIndex(zu);
     };
 
     const nimm = (ziel, bedienbar, schritt, jetzt) => {
       l.ziel = ziel;
+      standDa = true;
       l.geste = schritt.geste || 'tippen';
       l.ohneWirkung = Boolean(schritt.ohneWirkung);
       l.bedienbar = bedienbar;
@@ -500,7 +513,7 @@ export default function SeitenEinfuehrung({ schritte: anfangs, eigeneTexte, onEn
       const geholt = !schritt.bild && holeInsBild(ziel, l.innerhalb, randVon(schritt), schritt.bis?.(ziel), l.knoepfe);
       rollen = geholt && !wenigerBewegung() ? { seit: jetzt, wo: '', bewegtAm: 0 } : null;
       l.rollt = Boolean(rollen);
-      if (rollen && offen) blende(false);
+      if (rollen && stand !== 'zu') blende('zu');
       l.name = schritt.name ? schritt.name(ziel) : ziel.textContent.trim();
       setName(l.name);
       gezeigt = true;
@@ -576,7 +589,30 @@ export default function SeitenEinfuehrung({ schritte: anfangs, eigeneTexte, onEn
       macheKartePlatz(schritt, ring ? l.ziel : null, gezeichnet.current.index === l.index && gezeichnet.current.name === l.name);
       const steht = ruht(jetzt);
       verfolge(schritt);
-      if (!offen && steht && gezeichnet.current.index === l.index && gezeichnet.current.name === l.name) blende(true);
+      if (stand !== 'auf' && steht && gezeichnet.current.index === l.index && gezeichnet.current.name === l.name) blende('auf');
+    };
+
+    // Nach dem Handgriff: Rahmen und Karte gehen sofort, sie gehören nicht in das, was er öffnet. Die Stelle selbst bleibt hell, bis
+    // man gesehen hat, was er bewirkt hat. Gibt es sie nicht mehr oder liegt ein Fenster darüber, schließt auch sie sich gleich:
+    // Sonst stünde ein Ausschnitt des Neuen scharf in der abgedunkelten Seite
+    const klingeAus = (schritt, jetzt) => {
+      const rest = (stelleWeg ? AUSBLENDEN_MS : nachklangVon(schritt)) - (jetzt - fertigAm);
+      if (rest <= 0) {
+        gehe(l.index + 1, jetzt);
+        return;
+      }
+      schaueVoraus();
+      // Ist sie ganz zu, nimmt die Einführung sie weg: Ihr Rand bliebe sonst als feiner Umriss stehen, bis es weitergeht
+      if (zuSeit && jetzt - zuSeit >= AUSBLENDEN_MS) wurzel.dataset.stelle = 'nein';
+      else if (l.ziel?.isConnected) verfolge(schritt);
+      if (stand === 'auf') blende('getan');
+      // Nach dem letzten Schritt folgt nichts, wohin es überblendet
+      if (stand === 'zu' || l.index + 1 >= schritte.length) return;
+      const verdeckt = !l.ziel?.isConnected || gehtEtwasVor(schritt, l.ziel);
+      if (verdeckt || (rest <= AUSBLENDEN_MS && !wenigerBewegung())) {
+        blende('zu');
+        zuSeit = jetzt;
+      }
     };
 
     const zeichne = (jetzt) => {
@@ -584,17 +620,7 @@ export default function SeitenEinfuehrung({ schritte: anfangs, eigeneTexte, onEn
       if (seit === null) seit = jetzt;
 
       if (fertigAm) {
-        const nachklang = stelleWeg ? AUSBLENDEN_MS : nachklangVon(schritt);
-        if (jetzt - fertigAm >= nachklang) {
-          gehe(l.index + 1, jetzt);
-          return;
-        }
-        schaueVoraus();
-        if (l.ziel?.isConnected) verfolge(schritt);
-        // Die letzten Augenblicke blendet die Stelle aus. Nach dem letzten Schritt folgt nichts, wohin es überblendet
-        if (offen && jetzt - fertigAm >= nachklang - AUSBLENDEN_MS && l.index + 1 < schritte.length && !wenigerBewegung()) {
-          blende(false);
-        }
+        klingeAus(schritt, jetzt);
         return;
       }
 
@@ -606,12 +632,18 @@ export default function SeitenEinfuehrung({ schritte: anfangs, eigeneTexte, onEn
       // Zuerst, ob der Schritt getan ist: Öffnet der Handgriff selbst ein Fenster (der Such-Knopf die Suche), zählt er, bevor das
       // Fenster unten als fremd gilt. Sonst träte die Einführung zurück und wartete verdeckt hinter der offenen Suche.
       // Ein Ereignis zählt auch, wenn die Stelle mit ihm verschwunden ist: Sonst wartete der Schritt auf ein Kreuz, das es nicht mehr gibt
-      if (!tritt && (ereignisKam || (l.ziel?.isConnected && schritt.erledigt?.(l.ziel)))) {
-        if (schritt.danach) l.ziel = schritt.danach(l.ziel) || l.ziel;
+      const ablesbar = l.ziel?.isConnected || (schritt.nimmtStelleWeg && standDa);
+      if (!tritt && (ereignisKam || (ablesbar && schritt.erledigt?.(l.ziel)))) {
+        if (schritt.danach) {
+          const neue = schritt.danach(l.ziel) || l.ziel;
+          // Rahmen und Karte gehörten zur alten Stelle: An der neuen blendeten sie sonst noch einmal sichtbar aus
+          if (neue !== l.ziel) wurzel.dataset.versetzt = '';
+          l.ziel = neue;
+        }
         stelleWeg = !l.ziel?.isConnected;
         if (!stelleWeg) zeige(schritt, jetzt);
         fertigAm = jetzt;
-        schaueVoraus();
+        klingeAus(schritt, jetzt);
         // Bis es weitergeht, lässt sich nichts bedienen, auch die erledigte Stelle nicht
         loese();
         hoereAuf();
@@ -643,7 +675,7 @@ export default function SeitenEinfuehrung({ schritte: anfangs, eigeneTexte, onEn
         if (!bedienbar) {
           wurzel.dataset.stelle = 'nein';
           // Verschwindet eine Stelle mitten im Schritt, blendet sie beim Wiederkommen ein wie die eines neuen Schritts
-          if (offen && gezeigt && !wenigerBewegung()) blende(false);
+          if (stand !== 'zu' && gezeigt && !wenigerBewegung()) blende('zu');
           if (jetzt - seit >= (schritt.geduld ?? GEDULD_MS)) gehe(l.index + 1, jetzt);
           return;
         }

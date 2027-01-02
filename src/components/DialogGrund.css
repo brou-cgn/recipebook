@@ -1,6 +1,7 @@
 /* Der Grund hinter Dialogen und Blättern: weichgezeichnet, im Dunkelmodus zusätzlich abgedunkelt (Entscheidung vom
    28.12.2026, Tech-Check A9). DialogHuelle.js setzt die Klasse, Blätter und Vollbild-Fenster tun es selbst. Lage, Ebene
-   und Ein- und Ausblenden stehen in der Klasse des Dialogs. */
+   und Ein- und Ausblenden stehen in der Klasse des Dialogs. Den Streifen unter der Statusleiste des iPhones dunkelt
+   index.css mit ab. */
 .dialog-grund {
   background: var(--color-dialog-scrim);
   -webkit-backdrop-filter: blur(8px);

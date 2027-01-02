@@ -102,8 +102,8 @@ sieben Sätze stehen im neuen Stil (nächster Absatz; „Ablaufplan 15“, „Di
 (Fragen 78 und 79). In `main` mit PR #4120 vom 02.01.2027 (Merge 39dd4cec, v2.245.0), geöffnet auf sein „Ja, öffnen
 und mergen“ vom selben Tag (Frage 74); am iPhone nicht abgenommen (Frage 75).
 Als Nächstes hat er „Rezept erstellen“ gewählt (Frage 77) und am 02.01.2027 fünf Stellen dazu („Die Stellen des
-Rezeptformulars“, Frage 80): „Private Liste“, „Webimport“ und „Fotoscan“, die Zeile einer Zutat, „#“ in einer Zutat
-und den runden Knopf „Speichern“. Ablaufplan 16 dazu hat er am selben Tag freigegeben (Frage 81), das „#“ als Übung
+Rezeptformulars“, Frage 84): „Private Liste“, „Webimport“ und „Fotoscan“, die Zeile einer Zutat, „#“ in einer Zutat
+und den runden Knopf „Speichern“. Ablaufplan 16 dazu hat er am selben Tag freigegeben (Frage 85), das „#“ als Übung
 mit der echten Rezeptsuche; der Bau ist begonnen, ohne Pull Request. Mit ihm behebt Claude zwei Dinge an der App, die
 dabei auffielen: die Wahl „Keine (öffentlich)“ ohne Wirkung und die alten Knopfnamen in der Hilfe.
 Daneben stehen Technik und Skill für aufgenommene Filme, es gibt zwei, Kochbuch und Kochmodus, beide nicht
@@ -116,6 +116,14 @@ er am selben Tag freigegeben; umgesetzt sind sie in Deutsch, Englisch und Franz�
 Einkaufsliste, die er in der neuen Fassung noch nicht gelesen hat (Frage 70). In `main` mit PR #4119 vom 02.01.2027,
 geöffnet auf sein „Freigegeben, weiter bis PR“ und gemergt erst nach seinem Ja dazu (Frage 69). Am iPhone abgenommen
 ist nichts davon (Frage 71).
+
+Am Nachmittag desselben Tages kamen nach einem Durchgang am iPhone drei Wünsche, mit einem Bildschirmfoto der Küche und
+zwei Aufnahmen der Menüansicht: Das Abdunkeln ist oben abgeschnitten, die Rahmen stehen noch in der nächsten Szene, und
+die Knöpfe der Menüansicht blitzen beim Tippen grau auf (`regeln.md`, R4 und R10). Die Korrektur ist gebaut und geprüft:
+Abschnitt „Einführung in der App“, „Korrektur nach seinen Aufnahmen vom 02.01.2027“. Auf seine Antworten im
+Auswahl-Dialog hin ist der Streifen oben auch bei den Fenstern der App abgedunkelt, und die Übung des Multikochmodus geht
+nach der Wahl des Rezepts sofort weiter (Fragen 81 bis 83). In `main` mit PR #4121 vom 02.01.2027; am iPhone nicht
+abgenommen (Frage 80).
 
 **Ziel:** Mitglieder lernen die App kennen, je Seite eine kurze Einführung (`regeln.md`, R3 und R5): in der App
 selbst, beim ersten Öffnen der Seite, zum Selbst-Durchklicken. Aufgenommene Filme derselben Seiten entstehen per
@@ -352,8 +360,9 @@ Rechner. Automatisch: `src/components/PersonalDataPage.test.js`, `src/utils/user
 `src/app/useSeitenEinfuehrung.test.js` und der Regel-Test des Profils. Nicht geprüft: am iPhone.
 
 **Weicher Übergang zwischen den Schritten (R10, gebaut am 01.01.2027):** Ist ein Schritt getan, bleibt die Stelle wie
-bisher 0,45 s stehen; in den letzten 0,2 s davon schließt sie sich, und Rahmen und Karte blenden aus. Dann wechseln
-Stelle und Satz, und alles blendet in gut 0,25 s wieder ein. Der Rahmen wandert nicht mehr von Stelle zu Stelle. In
+bisher 0,45 s stehen; in den letzten 0,2 s davon schließt sie sich (seit dem 02.01.2027 gehen Rahmen und Karte schon
+mit dem Handgriff, unten „Korrektur nach seinen Aufnahmen“). Dann wechseln Stelle und Satz, und alles blendet in gut
+0,25 s wieder ein. Der Rahmen wandert nicht mehr von Stelle zu Stelle. In
 der Stelle liegt dafür eine Blende, so dunkel und unscharf wie der Rest (`__blende` in `SeitenEinfuehrung.css`); der
 Grund außen herum ändert sich nicht. Wann es zu- und aufgeht, sagt `SeitenEinfuehrung.js` mit `data-blende`: auf
 erst, wenn die Karte den Satz des neuen Schritts zeigt und seine Stelle gefunden ist. Fehlt die nächste Stelle noch
@@ -1821,9 +1830,9 @@ seiner Auswahl der Stellen (Frage 72). Freigegeben mit „Ja, so bauen“; zum F
     wenn jemand, der sie noch nicht kennt, aus dem Tagesmenü „Meine Auswahl“ öffnet (nur Rollen mit dieser Funktion).
 
 
-**Die Stellen des Rezeptformulars, zur Auswahl vorgelegt am 02.01.2027 (Frage 80).** Gewählt hat er „Rezept
+**Die Stellen des Rezeptformulars, zur Auswahl vorgelegt am 02.01.2027 (Frage 84).** Gewählt hat er „Rezept
 erstellen“ als nächste Einführung (Frage 77). Gewählt hat er am selben Tag alle vier empfohlenen Stellen und dazu
-„#“ in einer Zutat, den Beginn nur beim neuen Rezept und den Swipe an einer Beispielzeile (Frage 80). Gebaut ist
+„#“ in einer Zutat, den Beginn nur beim neuen Rezept und den Swipe an einer Beispielzeile (Frage 84). Gebaut ist
 nichts.
 
 - **Am Code gelesen** (`RecipeForm.js`, `rezeptformular/`, `app/useRezeptformular.js`, `utils/recipeGroupContext.js`,
@@ -1881,11 +1890,11 @@ nichts.
   - Die Hilfe (`public/FAQ.md`, „Website importieren“ und „Rezept scannen“) nennt die beiden Knöpfe noch „Rezept von
     Website importieren“ und „Rezept mit Kamera scannen“. Auf dem Formular stehen seit dem 01.01.2027 „Webimport“
     und „Fotoscan“.
-  Beides behebt Claude zusammen mit der Einführung (seine Antwort auf Frage 81).
+  Beides behebt Claude zusammen mit der Einführung (seine Antwort auf Frage 85).
 
 
-**Ablaufplan 16: Einführung des Rezeptformulars (vorgelegt und freigegeben am 02.01.2027, Frage 81).** Aus seiner
-Auswahl der Stellen (Frage 80). Freigegeben mit „Ja, so bauen“, das „#“ als „Übung mit echter Suche“: sechs Schritte
+**Ablaufplan 16: Einführung des Rezeptformulars (vorgelegt und freigegeben am 02.01.2027, Frage 85).** Aus seiner
+Auswahl der Stellen (Frage 84). Freigegeben mit „Ja, so bauen“, das „#“ als „Übung mit echter Suche“: sechs Schritte
 statt der fünf, die Claude empfohlen hatte.
 
 - **Beginn:** wenn ein Mitglied zum ersten Mal ein neues Rezept anlegt und das leere Formular frei dasteht: vom
@@ -1920,7 +1929,7 @@ statt der fünf, die Claude empfohlen hatte.
 - **Ende:** Das Formular ist leer wie zu Beginn und steht wieder oben, damit es mit dem Titel losgeht: Die Zutaten
   liegen gut 1000 px tiefer, dort bliebe das Mitglied sonst stehen. „Überspringen“ endet ebenso. Von den Beispielen
   ist nichts im Rezept und nichts in den gemerkten Eingaben (`regeln.md`, R14).
-- **Entschieden (Frage 81):** wie die Einführung „#“ zeigt: „Übung mit echter Suche“. Empfohlen war „Beispiel in der
+- **Entschieden (Frage 85):** wie die Einführung „#“ zeigt: „Übung mit echter Suche“. Empfohlen war „Beispiel in der
   Zeile“ (der Tipp zählt nur, nichts öffnet sich). Dazu gesagt war ihm: ein Schritt mehr, und am iPhone geht
   voraussichtlich die Tastatur auf und verdeckt einen Teil der Suche, weil die Schreibmarke von selbst in das Suchfeld
   springt.
@@ -1929,7 +1938,7 @@ statt der fünf, die Claude empfohlen hatte.
   nicht, erfährt er es, bevor an der Grenze etwas geändert wird. Das Formular zeichnet die Beispiele nur, solange ihr
   Schritt läuft; außerhalb der Einführung ändert sich nichts. Acht Sätze in drei Sprachen (die zwei zusätzlichen
   für Rollen mit nur einem Import), einrichtbar wie alle. Die Sichtprüfung bekommt die Bildschirme der Schritte.
-- **Mit behoben (Frage 81):** die Wahl „Keine (öffentlich)“, die vom Plus in der Küche und aus einer Liste ohne Wirkung
+- **Mit behoben (Frage 85):** die Wahl „Keine (öffentlich)“, die vom Plus in der Küche und aus einer Liste ohne Wirkung
   blieb („Nachgetragen“ oben; sonst stimmte Satz 1 auf diesem Weg nicht), und die alten Knopfnamen in der Hilfe.
 - **Hier nicht prüfbar:** iPhone und Safari, vor allem der Swipe in einem Eingabefeld (ob Safari dabei Text markiert
   oder die Tastatur öffnet).
@@ -2362,6 +2371,52 @@ Im vollen Testlauf aufgefallen und behoben: Am aufgeklappten Menü („Kurzbefeh
 nicht (`Header.test.js` fiel darauf). Jetzt wartet er nur, wenn das Menü wirklich scrollt. Die Tests der Einführungen
 allein hatten das nicht gezeigt; gefunden hat es erst der Lauf aller Tests.
 
+**Korrektur nach seinen Aufnahmen vom 02.01.2027** (gebaut am selben Tag). Kein Schritt und kein Satz ist anders, deshalb
+ohne neuen Ablaufplan. Seine Wünsche im Wortlaut stehen in `regeln.md`, R4 und R10; der dritte betrifft die App selbst:
+„Die Button der Menüdetailansicht haben ein kurzes dunkelgraues Flackern, das haben die Button der Rezeptdetailansicht
+nicht“.
+
+- **Streifen oben.** Als App vom Home-Bildschirm beginnt die Seite am iPhone erst unter der Statusleiste, weil
+  `viewport-fit=cover` nicht gesetzt ist (PR #3594, zurückgenommen; `src/hooks/useViewportFitCover.js`). Den Streifen
+  darüber malt iOS im Grund von `body`, keine Fläche der Einführung reicht hinein. Solange sie zu sehen ist, trägt
+  `body` jetzt den abgedunkelten Ton (`--color-einfuehrung-streifen`), und der eigentliche Grund der Seite liegt als
+  Fläche darüber (`src/index.css`).
+- **Derselbe Streifen bei den Fenstern der App** (Frage 83, „Gleich mit umsetzen“). Ein Fenster dunkelt nur im
+  Dunkelmodus ab, hell zeichnet es die Seite nur weich (`DialogGrund.css`, Entscheidung vom 28.12.2026, Tech-Check A9):
+  Zu sehen ist der Streifen hell deshalb nur an der Rezept-Vorschau nach langem Drücken, dunkel an jedem Fenster. Die
+  Frage an ihn hatte das nicht gesagt, sondern von „abgedunkelt“ für alle Fenster gesprochen; gesagt ist es ihm bei der
+  Abgabe. Hell ist an den Fenstern nichts geändert. Alle drei Fälle stehen an einer Stelle (`src/index.css`).
+- **Rahmen.** Rahmen, Ring, Finger und Karte gehen mit dem Handgriff. Vorher standen sie 0,25 s voll da und blendeten
+  dann 0,2 s aus, während das Fenster schon aufging. Öffnet der Handgriff ein Fenster, schließt sich auch die Stelle
+  sofort; ist sie ganz zu, nimmt die Einführung sie weg, sonst bliebe ihr Rand als feiner Umriss stehen. Die Zeit bis
+  zum nächsten Schritt ist gleich geblieben.
+- **Flackern.** iOS legt beim Tippen eine graue Markierung über jeden Knopf, der sie nicht abschaltet. Die Knopfleiste der
+  Rezeptansicht tut das, die der Menüansicht tat es nicht; jetzt gilt es für alle Knöpfe der Menüansicht
+  (`src/components/MenuDetail.css`).
+
+**Geprüft an der Korrektur** (02.01.2027, Chromium im Handyformat mit Berührung, gegen die Emulatoren): alle Einführungen mit
+mehr als einem Schritt durchgegangen, jeden Übergang je Bild gemessen. Der Rahmen ist 70 bis 120 ms nach dem Handgriff nicht mehr
+zu sehen (vorher gut 500 ms), am Kochmodus sofort, und die Stelle ist geschlossen, bevor der nächste Satz kommt. Beim
+Tipp auf die Einkaufsliste der Menüansicht ist das Fenster der Portionen da erst zur Hälfte eingeblendet. Die Seite
+unter der Einführung ist mit dem neuen Grund Bildpunkt für Bildpunkt gleich (Küche, Kochbuch, Festtafel, Menüansicht, hell
+und dunkel; verschieden ist nur der pulsierende Rahmen), und nach „Überspringen“ trägt `body` wieder seinen
+Grund. Automatisch: `SeitenEinfuehrung.test.js`, `SeitenEinfuehrung.css.test.js`, `statusStreifen.test.js`,
+`MenuDetail.css.test.js`. **Nicht geprüft:** das iPhone. Streifen und graue Markierung gibt es nur dort; offen ist auch, wie schnell iOS den Streifen neu
+malt (laut `index.html` tut es das beim Start der App spät). Startbudget, mit den Platzhaltern der CI gemessen:
+351,2 von 352 kB, unverändert.
+
+Beim Messen aufgefallen und auf sein Ja mit behoben (Frage 81): In der Übung des Multikochmodus blieb der Bildschirm
+nach der Wahl des Rezepts sechs Sekunden lang dunkel, bevor Schritt 3 erschien. Das Fenster verschwindet im selben
+Augenblick, in dem die Leiste erscheint; der Schritt las „erledigt“ nur an einer Stelle ab, die noch dasteht, und wartete
+deshalb seine ganze Geduld ab (`geduld: 6000` in `kochmodus.js`). Jetzt sagt der Schritt, dass der Handgriff die Stelle
+selbst wegnimmt (`nimmtStelleWeg`). An der laufenden App gemessen: Schritt 3 steht 0,2 s nach der Wahl da. Ob sich die
+Leiste mit seinen echten Rezepten ebenso verhält, zeigt erst sein Gerät.
+
+**Geprüft an den Fenstern** (02.01.2027, ebenso): Portionen für die Einkaufsliste am Menü, Suche des Kochbuchs und
+Rezept-Vorschau, hell und dunkel, ohne Einführung: `body` trägt den richtigen Ton, solange etwas offen ist, und danach
+wieder seinen; die Seite im Bild ist gleich (an der Vorschau hell weichen Farbwerte um höchstens 3 von 255 ab).
+Automatisch: `src/statusStreifen.test.js`.
+
 **Vorher und nachher** (31.12.2026, `scripts/screenshots/run.sh`, Handy hell, Handy dunkel, Desktop hell): `kochbuch`,
 `kochbuch-karte-aufgedeckt`, `startseite`, `kochatelier-stapel`, `festtafel`, `chefkoch` und `chefkoch-zeitleiste`
 sind Bildpunkt für Bildpunkt gleich wie vor den Einführungen (Commit `cb9845e`): Ohne Einführung sehen die Seiten
@@ -2768,8 +2823,8 @@ Vorschlag von davor. Als Nächstes hat er am 02.01.2027 „Rezept erstellen“ g
 
 **6 · Rezept erstellen (Formular).** Beginnt beim ersten Öffnen des Formulars (neu, bearbeiten oder eigene Version).
 Wer es öffnet, will schreiben: kurz halten. An der App angesehen und ihm zur Auswahl vorgelegt am 02.01.2027 (oben,
-„Die Stellen des Rezeptformulars“, Frage 80). Gewählt hat er fünf Stellen und den Beginn nur beim neuen Rezept;
-Ablaufplan 16 hat er am selben Tag freigegeben (Frage 81). Die Tabelle darunter ist der Vorschlag von davor, am Code
+„Die Stellen des Rezeptformulars“, Frage 84). Gewählt hat er fünf Stellen und den Beginn nur beim neuen Rezept;
+Ablaufplan 16 hat er am selben Tag freigegeben (Frage 85). Die Tabelle darunter ist der Vorschlag von davor, am Code
 gelesen. Die beiden Import-Knöpfe heißen auf dem Formular „Webimport“ und „Fotoscan“.
 
 | Stelle | Was der Handgriff tut | Art | Empfehlung |
@@ -3171,14 +3226,27 @@ kämen dann aus dem Fahrplan.
 79. **„Ziel-Sammlung“ oder „Ziel-Liste“ im Satz an der Kachel des Tagesmenüs?** Das Formular der App sagt
     „Ziel-Liste“, die Sätze sagen seit R16 „Sammlung“. Vorgelegt am 02.01.2027 als Auswahlfrage. Beantwortet am
     selben Tag: „Ziel-Sammlung“ (nicht gewählt: „Ziel-Liste“). `regeln.md`, R16.
-80. **Welche Stellen soll die Einführung des Rezeptformulars erklären?** Vorgelegt am 02.01.2027 als Mehrfachauswahl
+80. **Abnahme am iPhone: die Korrektur vom 02.01.2027.** Offen. Zu achten ist auf den Streifen mit Uhrzeit und Akku (dunkel,
+    solange eine Einführung läuft, danach wieder wie vorher), auf den Rahmen beim Tipp auf die Einkaufsliste der
+    Menüansicht und auf die Knöpfe dort (kein graues Aufblitzen). Ohne Einführung: der Streifen, wenn die Vorschau eines
+    Rezepts offen ist (langes Drücken auf eine Kachel des Kochbuchs), und im Dunkelmodus bei jedem Fenster. Die
+    Einführungen kommen mit „Intro erneut anzeigen“ wieder.
+81. ~~Sechs Sekunden Dunkel in der Übung des Multikochmodus: gleich mit beheben?~~ Beantwortet am 02.01.2027 im
+    Auswahl-Dialog: „Gleich mit beheben“ (nicht gewählt: „Als Befund eintragen“, „Nichts tun“). Behoben am selben Tag:
+    „Korrektur nach seinen Aufnahmen vom 02.01.2027“.
+82. ~~Pull Request für die Korrektur vom 02.01.2027?~~ Beantwortet am 02.01.2027 im Auswahl-Dialog: „Ja, öffnen und
+    mergen“ (nicht gewählt: „Nein, noch nicht“): PR #4121.
+83. ~~Streifen der Statusleiste auch bei den Fenstern der App abdunkeln?~~ Beantwortet am 02.01.2027 im Auswahl-Dialog:
+    „Gleich mit umsetzen“ (nicht gewählt: „Erst am iPhone ansehen“, das war Claudes Empfehlung, und „So lassen“).
+    Umgesetzt am selben Tag; hell betrifft es nur die Rezept-Vorschau.
+84. **Welche Stellen soll die Einführung des Rezeptformulars erklären?** Vorgelegt am 02.01.2027 als Mehrfachauswahl
     („Die Stellen des Rezeptformulars“), dazu: wann sie beginnt und wie sie den Swipe an einer Zeile zeigt.
     Beantwortet am selben Tag: „Private Liste“, „Webimport und Fotoscan“, „Zeile einer Zutat“, „Speichern und
     Abbrechen“; zu den weiteren „„#“ in einer Zutat“ (nicht gewählt: „Keine weiteren“, „Bilder hinzufügen“,
     „Umformulieren“); zum Beginn: „Nur beim neuen Rezept“ (nicht gewählt: „Bei jedem ersten Öffnen“); zum Swipe:
     „Mit einer Beispielzeile“ (nicht gewählt: „An der leeren Zeile“, „Tipp zählt nur“). Daraus ist Ablaufplan 16
     entstanden.
-81. **Ablaufplan 16 freigeben** (Einführung des Rezeptformulars: „Private Liste“, „Webimport“ und „Fotoscan“, die Zeile
+85. **Ablaufplan 16 freigeben** (Einführung des Rezeptformulars: „Private Liste“, „Webimport“ und „Fotoscan“, die Zeile
     einer Zutat mit Beispiel, „#“, „Speichern“). Vorgelegt am 02.01.2027 als Auswahlfrage, dazu: wie sie „#“ zeigt
     (Beispiel in der Zeile oder Übung mit der echten Suche), ob der Fehler „„Keine (öffentlich)“ bleibt ohne Wirkung“
     mit behoben wird, und ob die Hilfe die Import-Knöpfe beim heutigen Namen nennen soll. Beantwortet am selben Tag:

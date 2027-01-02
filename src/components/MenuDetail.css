@@ -22,6 +22,12 @@
   overflow-x: auto;
 }
 
+/* Wie in der Rezeptansicht (RecipeDetail.css, .mobile-action-buttons): Sonst legt iOS bei jedem Tipp kurz seine graue Markierung über
+   den Knopf. Was ein Tipp bewirkt, zeigt die Drück-Animation */
+:where(.menu-detail-container) button {
+  -webkit-tap-highlight-color: transparent;
+}
+
 :where(.menu-detail-container) .favorite-button {
   width: 48px;
   height: 48px;

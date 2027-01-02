@@ -91,7 +91,7 @@ const SCHRITTE = [
     ring: true,
     ereignis: 'click',
     trifft: (element) => Boolean(element.closest('.recipe-typeahead-item')),
-    // Die Wahl schließt die Suche. Der Rahmen liegt dann um die Zeile, in der das Rezept steht, lange genug zum Hinsehen
+    // Die Wahl schließt die Suche. Hell bleibt dann die Zeile, in der das Rezept steht, lange genug zum Hinsehen
     danach: beispielzeile,
     nachklang: 1400,
     // Das Fenster reicht am Handy fast bis an die Kanten des Bildschirms
