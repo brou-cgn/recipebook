@@ -76,7 +76,7 @@ Am 02.01.2027 hat er gewählt, zuerst die zwei Prüfpunkte des Fahrplans an der 
 Beide sind bestätigt, der Befund steht im „Fahrplan“, „Die zwei Prüfpunkte, an der App angesehen“. Was daraus folgt,
 hat er am selben Tag gewählt (Fragen 45 bis 48; `regeln.md`, R15; „Einführung in der App“, „Ablaufplan 12“).
 Ablaufplan 12 ist am 02.01.2027 gebaut und an der laufenden App geprüft (PR #4115).
-Ablaufplan 13 (Kochmodus, dazu der Multikochmodus) hat er am 02.01.2027 nicht freigegeben: Es fehlt der Wechsel zwischen zwei Rezepten. Die Stellen des Multikochmodus liegen ihm zur Auswahl vor (Frage 52); gebaut ist nichts.
+Ablaufplan 13 (Kochmodus, dazu der Multikochmodus als Übung mit zweitem Rezept) liegt ihm seit dem 02.01.2027 ergänzt zur Freigabe vor (Frage 53); gebaut ist nichts.
 Daneben stehen Technik und Skill für aufgenommene Filme, es gibt zwei, Kochbuch und Kochmodus, beide nicht
 abgenommen; ob sie weiterlaufen, ist offen, Frage 9).
 
@@ -1025,7 +1025,7 @@ selben Tag: „Eigener Satz ohne Favorit“ und „Abfrage im Schritt weglassen�
   - Nicht prüfbar: iPhone und Safari. Nicht geprüft: die Rolle Kommentieren; Englisch und Französisch am Fenster
     der Einkaufsliste (dessen Satz ist unverändert); das Fenster in der dunklen Ansicht bei 320 px.
 
-**Ablaufplan 13: Einführung des Kochmodus, dazu der Multikochmodus (vorgelegt am 02.01.2027, von ihm am selben Tag nicht freigegeben: Der Multikochmodus mit dem Wechsel zwischen zwei Rezepten fehlt; wird ergänzt).**
+**Ablaufplan 13: Einführung des Kochmodus, dazu der Multikochmodus (vorgelegt am 02.01.2027, von ihm am selben Tag nicht freigegeben: Der Multikochmodus mit dem Wechsel zwischen zwei Rezepten fehlte; ergänzt und erneut vorgelegt, siehe „Ablaufplan 13, ergänzt“ weiter unten).**
 Seine Wahl vom selben Tag: womit weiter, „Kochmodus“; als Stellen „Schrittkarte wischen“, „Timer „20 Min.““, „Lasche
 „Kochmodus““ und, als eigene Antwort, „Multikochmodus“; keine weiteren (Fragen 49 und 50). Gelesen am Code und an der
 laufenden App angesehen („Fahrplan“, „1 · Kochmodus“; der Multikochmodus unten).
@@ -1121,6 +1121,51 @@ Rezepte.
   stehen lassen steht nicht zur Wahl: Das Rezept bliebe in der Kochsitzung am Konto.
 - Dazu gefragt: wann die Einführung des Multikochmodus kommt (eigene Folge beim nächsten Rezept, eigene Folge gleich
   danach, oder in der Folge des Kochmodus).
+- **Gewählt** (seine Antworten im Auswahl-Dialog am 02.01.2027): die drei empfohlenen Stellen, „Keine weiteren“,
+  „Übung mit zweitem Rezept“, „Eigene Folge, nächstes Rezept“.
+
+**Ablaufplan 13, ergänzt um den Multikochmodus als Übung (erneut zur Freigabe vorgelegt am 02.01.2027).**
+Die Folge des Kochmodus bleibt, wie oben vorgelegt, mit seinen zwei Entscheidungen: Der Tipp auf den Timer zählt nur,
+und an einem Rezept ohne Zeitangabe entfällt der Schritt. Der Schritt am Knopf allein (oben: „Multikochmodus, eine
+eigene Folge mit einem Schritt“) gilt nicht mehr; an seine Stelle tritt diese Folge.
+
+- **Beginn:** am nächsten Rezept, das das Mitglied nach der Folge des Kochmodus öffnet und in den Kochmodus schaltet
+  (Handy, hochkant, nicht aus dem Ablauf eines Menüs). Nur mit dem Schalter „parallel kochen“ der Rolle
+  (`parallelKochen`; Vorgabe des Codes: für alle Rollen aus). Wer den Kochmodus schon kennt und den Schalter später
+  bekommt, sieht nur sie (R8). Kochen schon mehrere Rezepte, wartet sie auf ein Rezept, das allein kocht: In eine
+  echte Kochsitzung greift die Übung nicht ein.
+- **Schritt 1, der Knopf „Rezept dazunehmen“:** Im Rahmen steht der runde Knopf oben rechts. Satz: „Kochst du mehrere
+  Gerichte, nimmst du hier ein weiteres Rezept dazu. Tippe darauf.“ Der Tipp ist echt: Er öffnet das Fenster „Was
+  kochst du dazu?“ und ändert sonst nichts.
+- **Schritt 2, das Fenster „Was kochst du dazu?“:** Das ganze Fenster steht hell und scharf im Rahmen, der Satz
+  darüber. Satz: „Wähle ein Rezept, das du dazunimmst. Es ist eine Übung: Nach der Einführung kocht wieder nur dein
+  Rezept.“ Das Mitglied tippt ein Rezept an. Es kommt nach vorn, das bisherige wandert in die Leiste unten. Eine
+  Übung (R12): Die Kochsitzung schreibt nichts, weder auf das Gerät noch ans Konto, es zählt kein Aufruf des Rezepts
+  und kein Nutzungszähler. „Abbrechen“ lässt sich in dem Schritt nicht bedienen.
+- **Schritt 3, die Leiste:** Im Rahmen steht die Leiste unten mit dem ersten Rezept. Satz: „Dein erstes Rezept läuft
+  im Hintergrund weiter und wartet hier. Tippe darauf, und es kommt wieder nach vorn. Damit ist die Einführung zu
+  Ende.“ Der Tipp tauscht die beiden, auch das in der Übung.
+- **Ende:** Die Einführung ist weg, das Übungs-Rezept verschwindet aus der Leiste, und es kocht wieder nur das erste
+  Rezept, am selben Schritt wie vorher. Auch nach „Überspringen“ mitten in der Übung.
+- **Länge:** drei Schritte. Zusammen mit der Folge des Kochmodus sechs, auf zwei Rezepte verteilt.
+- **Zur Entscheidung:**
+  1. Woher das zweite Rezept kommt, wenn das Fenster keine Vorschläge hat (ein neues Mitglied ohne Kochtagebuch
+     sieht dort nur die Suche). Empfohlen: Das Fenster zeigt für die Übung bis zu drei Rezepte aus dem Kochbuch zum
+     Antippen, unter einer eigenen Überschrift („Zum Üben“); hat es eigene Vorschläge, bleiben die. Die Suche lässt
+     sich in der Übung dann nicht bedienen. Der andere Weg: Das Mitglied sucht selbst, wie im Alltag. Dann öffnet
+     die Tastatur, und ob sie am iPhone neben der Karte der Einführung Platz lässt, ist von hier nicht prüfbar.
+  2. In einem Stück oder in zwei Teilen. Empfohlen: zuerst die Folge des Kochmodus (klein, sieht jedes Mitglied),
+     dann die Übung (greift in die Kochsitzung ein, sieht nur, wer den Schalter hat). Der andere Weg: beides
+     zusammen, oder die Übung erst, wenn der Schalter für eine Rolle an ist.
+- **Was es nach sich zieht:** sechs neue Sätze in drei Sprachen (sieben mit der Überschrift), einrichtbar (R6); zwei
+  neue Namen am Profil. Die Kochsitzung bekommt einen Übungszustand, den nur die Einführung benutzt: Solange er
+  läuft, speichert sie nichts und nimmt nichts von anderen Geräten an; danach steht sie wie vorher. Das ist ein
+  Eingriff in den Kern des Multikochmodus und braucht eigene Tests. Sätze und Schritte laden erst, wenn eine Folge
+  dran ist; ins Startpaket kommen nur der Name der Seite und der Übungszustand (2 kB Luft, Tech-Check P88; gemessen
+  wird beim Bau, reicht es nicht, steht das vorher bei ihm). Die Folge sieht niemand, solange der Schalter für
+  keine Rolle an ist; wie er im echten Projekt steht, ist von hier nicht geprüft.
+- **Hier nicht prüfbar:** iPhone und Safari; ein zweites Gerät, das während der Übung dieselbe Kochsitzung offen hat.
+
 
 **Ablaufplan 2: Einführung am Menü mit seinen Bildschirmfotos (freigegeben und gebaut am 01.01.2027).**
 Plan 1 vom selben Tag (ein Schritt auf dem Eintrag, die Bilder nur als Wissen für den Satz) hat er nicht freigegeben:
@@ -2234,7 +2279,11 @@ kämen dann aus dem Fahrplan.
 52. **Welche Stellen des Multikochmodus soll die Einführung erklären, und wie kommt sie an das zweite Rezept?**
     Vorgelegt am 02.01.2027 als Auswahlfragen: die drei empfohlenen Stellen, die weiteren, der Weg zum zweiten
     Rezept (Übung, Nachbau der Leiste oder eigene Folge beim echten zweiten Rezept) und wann die Einführung kommt.
-    Offen.
+    Beantwortet am selben Tag: die drei empfohlenen Stellen (Knopf, Fenster, Leiste), „Keine weiteren“, „Übung mit
+    zweitem Rezept“, „Eigene Folge, nächstes Rezept“.
+53. **Ablaufplan 13, ergänzt um den Multikochmodus als Übung, freigeben?** Vorgelegt am 02.01.2027 als
+    Auswahlfragen: die Freigabe, woher in der Übung das zweite Rezept kommt (drei Rezepte zum Antippen oder selbst
+    suchen) und ob in zwei Teilen gebaut wird. Offen.
 
 ## Nebenbefunde
 

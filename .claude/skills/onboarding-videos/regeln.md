@@ -149,6 +149,13 @@ ihn übermittelt hat; nachprüfen lässt er sich von hier aus nicht.
   Multikochmodus erklären soll: „Mehr zeigen“ (nicht gewählt: „Eigene Folge, ein Schritt“, „Ein Schritt in derselben
   Folge“). Zum Tipp auf den Timer: „Tipp zählt nur“ (nicht gewählt: „Echt: starten und stoppen“). Zum Rezept ohne
   Zeitangabe: „Schritt entfällt dort“ (nicht gewählt: „Eigene Folge für den Timer“).
+  Zu den Stellen des Multikochmodus am selben Tag im Auswahl-Dialog (Mehrfachauswahl): „Knopf „Rezept dazunehmen““,
+  „Fenster „Was kochst du dazu?““, „Leiste: Rezept wechseln“; zu den weiteren Stellen: „Keine weiteren“ (nicht
+  gewählt: „Lasche bei zwei Rezepten“, „Rezept aus der Leiste wischen“, „Leiste außerhalb des Kochmodus“). Zur
+  Frage, wie die Einführung den Wechsel zeigt, wenn es die Leiste erst mit einem zweiten Rezept gibt: „Übung mit
+  zweitem Rezept“ (nicht gewählt: „Leiste nachbauen, Tipp zählt nur“, „Erst beim echten zweiten Rezept“). Zur Frage,
+  wann die Einführung des Multikochmodus kommt: „Eigene Folge, nächstes Rezept“ (nicht gewählt: „Eigene Folge,
+  gleich danach“, „In der Folge des Kochmodus“).
 - **Heißt**: Ein Video erklärt genau eine Seite der App und nur das, was dort zu sehen und zu tun ist. Es führt
   nicht über mehrere Seiten (kein Weg „vom Rezept in den Kochmodus“), und es ist kurz. Für das Kochbuch hat er die
   vier Punkte selbst genannt; sie sind der Inhalt von `kochbuch`. Nennt er für eine Seite nur einen Punkt (im Menü
