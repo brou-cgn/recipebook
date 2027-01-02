@@ -1,7 +1,7 @@
 /**
  * Texte der Einführung einer Seite (src/components/einfuehrung/SeitenEinfuehrung.js): der Rahmen aller Einführungen und je Seite ein Satz
  * je Schritt (kueche.js, kochbuch.js, festtafel.js, atelier.js, chefkoch.js, menue.js, rezeptansicht.js,
- * kochmodus.js, menueansicht.js, einkaufsliste.js). Aufbau und Regeln: src/i18n/texte.js.
+ * kochmodus.js, menueansicht.js, einkaufsliste.js, tagesmenue.js). Aufbau und Regeln: src/i18n/texte.js.
  *
  * Der Stil (Eigentümer, 02.01.2027; .claude/skills/onboarding-videos/regeln.md, R16; geprüft durch einfuehrung.test.js): Ein Satz
  * beschreibt, wozu die Stelle da ist, statt zum Tippen aufzufordern: ein Satz, höchstens zwei. Eine Geste nennt er nur, wo sie sich
@@ -61,6 +61,16 @@ export default {
     atelierAuswahl: 'Unter „{name}“ findest du später, was du geparkt, archiviert oder zum Kochen gewählt hast.',
     atelierZurueck: 'Ein zweiter Tipp auf „{name}“ schließt die Auswahl wieder.',
     atelierFilter: 'Im Filter wechselst du die Sammlung und wählst Speisekategorien.',
+    // Tagesmenü im Kochatelier (tagesmenue.js): Die Tipps auf eine Kachel und auf den Knopf zurück zum Stapel zählen nur, die Auswahl an
+    // der Kachel ist eine Übung (regeln.md R12). Die 7 Tage wie bei `atelierTagesmenue`. Die Fassungen „…Ende“ gelten, wo danach
+    // keine Stelle mehr kommt (Stapel zu Ende, kein Filter); der Filter öffnet sich echt, sein Satz endet deshalb ohne „Viel Spaß!“
+    tagesmenueKacheln: 'Das Tagesmenü eurer Sammlung: Auf diese Rezepte habt ihr euch geeinigt, nach 7 Tagen landen sie wieder im Stapel. Ein Tipp öffnet das Rezept.',
+    tagesmenueKachelnEnde: 'Das Tagesmenü eurer Sammlung: Auf diese Rezepte habt ihr euch geeinigt, nach 7 Tagen landen sie wieder im Stapel. Ein Tipp öffnet das Rezept. Viel Spaß!',
+    tagesmenueWieWarEs: 'Gekocht? Mit deiner Antwort kommt das Rezept für alle ins Archiv, später zurück in den Stapel oder in eure Ziel-Sammlung. Jetzt nur zum Üben.',
+    tagesmenueWieWarEsEnde: 'Gekocht? Mit deiner Antwort kommt das Rezept für alle ins Archiv, später zurück in den Stapel oder in eure Ziel-Sammlung. Jetzt nur zum Üben. Viel Spaß!',
+    tagesmenueZurueck: 'Dieser Knopf führt zurück zum Stapel.',
+    tagesmenueZurueckEnde: 'Dieser Knopf führt zurück zum Stapel. Viel Spaß!',
+    tagesmenueFilter: 'Im Filter wechselst du zum Tagesmenü einer anderen Sammlung. Ein Tipp auf die aktive Sammlung zeigt die Kandidaten aller Sammlungen.',
     // Chefkoch & mehr (chefkoch.js)
     chefkochZeitleiste: '„{name}“ öffnet die Zeitleiste deiner Rezepte und Menüs.',
     chefkochZu: 'Das ist deine Zeitleiste. Ein zweiter Tipp auf „{name}“ schließt sie wieder.',
@@ -146,6 +156,13 @@ export default {
     atelierAuswahl: '“{name}” will hold what you kept for later, archived or chose to cook.',
     atelierZurueck: 'A second tap on “{name}” closes your selection again.',
     atelierFilter: 'In the filter you switch collections and pick dish categories.',
+    tagesmenueKacheln: 'The daily menu of your collection: you all agreed on these recipes, and after 7 days they go back into the stack. A tap opens the recipe.',
+    tagesmenueKachelnEnde: 'The daily menu of your collection: you all agreed on these recipes, and after 7 days they go back into the stack. A tap opens the recipe. Have fun!',
+    tagesmenueWieWarEs: 'Cooked it? Your answer sends the recipe to the archive for everyone, back into the stack later, or into your target collection. Just practice for now.',
+    tagesmenueWieWarEsEnde: 'Cooked it? Your answer sends the recipe to the archive for everyone, back into the stack later, or into your target collection. Just practice for now. Have fun!',
+    tagesmenueZurueck: 'This button takes you back to the stack.',
+    tagesmenueZurueckEnde: 'This button takes you back to the stack. Have fun!',
+    tagesmenueFilter: 'In the filter you switch to the daily menu of another collection. A tap on the active collection shows the candidates of all collections.',
     chefkochZeitleiste: '“{name}” opens the timeline of your recipes and menus.',
     chefkochZu: 'This is your timeline. A second tap on “{name}” closes it again.',
     chefkochKuechenstars: '“{name}” shows which of your recipes have been viewed most lately.',
@@ -220,6 +237,13 @@ export default {
     atelierAuswahl: `Sous «${NBSP}{name}${NBSP}», tu retrouveras plus tard ce que tu as gardé, archivé ou choisi de cuisiner.`,
     atelierZurueck: `Un deuxième appui sur «${NBSP}{name}${NBSP}» referme ta sélection.`,
     atelierFilter: 'Dans le filtre, tu changes de collection et choisis des catégories de plats.',
+    tagesmenueKacheln: `Le menu du jour de votre collection${NBSP}: vous vous êtes mis d’accord sur ces recettes, et après 7${NBSP}jours elles retournent dans la pile. Un appui ouvre la recette.`,
+    tagesmenueKachelnEnde: `Le menu du jour de votre collection${NBSP}: vous vous êtes mis d’accord sur ces recettes, et après 7${NBSP}jours elles retournent dans la pile. Un appui ouvre la recette. Amuse-toi bien${NBSP}!`,
+    tagesmenueWieWarEs: `Cuisiné${NBSP}? Ta réponse envoie la recette aux archives pour tout le monde, plus tard de nouveau dans la pile ou dans votre collection cible. Pour l’instant, c’est juste un exercice.`,
+    tagesmenueWieWarEsEnde: `Cuisiné${NBSP}? Ta réponse envoie la recette aux archives pour tout le monde, plus tard de nouveau dans la pile ou dans votre collection cible. Pour l’instant, c’est juste un exercice. Amuse-toi bien${NBSP}!`,
+    tagesmenueZurueck: 'Ce bouton te ramène à la pile.',
+    tagesmenueZurueckEnde: `Ce bouton te ramène à la pile. Amuse-toi bien${NBSP}!`,
+    tagesmenueFilter: 'Dans le filtre, tu passes au menu du jour d’une autre collection. Un appui sur la collection active affiche les recettes candidates de toutes les collections.',
     chefkochZeitleiste: `«${NBSP}{name}${NBSP}» ouvre la chronologie de tes recettes et de tes menus.`,
     chefkochZu: `Voici ta chronologie. Un deuxième appui sur «${NBSP}{name}${NBSP}» la referme.`,
     chefkochKuechenstars: `«${NBSP}{name}${NBSP}» montre lesquelles de tes recettes ont été le plus consultées dernièrement.`,

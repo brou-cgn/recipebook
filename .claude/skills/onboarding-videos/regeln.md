@@ -186,6 +186,20 @@ ihn übermittelt hat; nachprüfen lässt er sich von hier aus nicht.
   Rahmen steht und ein Ring die Stelle zum Tippen zeigt: „So lassen“ (nicht gewählt: „Nur die Stelle hell“). Womit
   es danach weitergeht: „Kochatelier: Tagesmenü“ (nicht gewählt: „Start aufräumen“, „App auf den Home-Bildschirm“,
   „Nichts, ich nehme erst ab“).
+  Zu den Stellen des Tagesmenüs im Kochatelier am selben Tag im Auswahl-Dialog (Mehrfachauswahl): „Die Kacheln:
+  eure Kandidaten“, „„…“ an der Kachel“, „„Zurück zum Swipestapel““; zu den weiteren: „Filter: andere Liste“ und
+  „Filter: alle Listen“ (nicht gewählt: „Keine weiteren“, das war Claudes Empfehlung). Wie die Einführung mit der
+  Auswahl „Erzähl, wie war es?“ umgeht: „Übung, nichts gespeichert“ (nicht gewählt: „Tipp zählt nur“). Wann sie
+  beginnt: „Wenn das Tagesmenü offen ist“ (nicht gewählt: „Sobald der Knopf erscheint“).
+  Ablaufplan 15 dazu (vier Schritte: die Kacheln, das Symbol an der Kachel als Übung, „Zurück zum Swipestapel“, der
+  Filter) hat er am selben Tag im Auswahl-Dialog freigegeben: „Ja, so bauen“ (nicht gewählt: „Erst ändern“). Wie
+  weit die Einführung in den Filter hineinführt, obwohl er beide Filter-Stellen gewählt hatte: „Ein Schritt, Filter
+  öffnet sich“ (nicht gewählt: „Bis zu allen Listen“, „Hin und zurück“).
+  Nach dem Bau am selben Tag im Auswahl-Dialog: zum Pull Request „Ja, öffnen und mergen“ (nicht gewählt: „Nein, noch
+  nicht“). Dass der Rahmen in Schritt 1 bei mehr als zwei Reihen Kacheln nur um die ersten zwei liegt (sein Plan
+  sagte „im Rahmen: die Kacheln“): „So lassen“ (nicht gewählt: „Immer alle Kacheln“, „Nur die erste Kachel“). Womit
+  es danach weitergeht: „Rezept erstellen“ (nicht gewählt: „Listen (Meine Mise en Place)“, „App auf den
+  Home-Bildschirm“, „Nichts, ich nehme erst ab“).
 - **Heißt**: Ein Video erklärt genau eine Seite der App und nur das, was dort zu sehen und zu tun ist. Es führt
   nicht über mehrere Seiten (kein Weg „vom Rezept in den Kochmodus“), und es ist kurz. Für das Kochbuch hat er die
   vier Punkte selbst genannt; sie sind der Inhalt von `kochbuch`. Nennt er für eine Seite nur einen Punkt (im Menü
@@ -646,6 +660,9 @@ ihn übermittelt hat; nachprüfen lässt er sich von hier aus nicht.
     gespeichert“): Die Zeile ist durchgestrichen und zählt unten mit, am Konto wird nichts gemerkt, und nach der
     Einführung ist der Haken wieder weg; frühere eigene Haken bleiben. Der Satz sagt das („Es ist eine Übung: Nach
     der Einführung ist der Haken wieder weg.“). „Bring!“ zählt nur (seine Antwort vom selben Tag).
+  - Auch die Auswahl „Erzähl, wie war es?“ an einer Kachel des Tagesmenüs ist in der Einführung eine Übung (seine
+    Antwort vom 02.01.2027: „Übung, nichts gespeichert“): Die Auswahl des Handys öffnet sich, die Antwort wird nicht
+    gespeichert, die Kachel bleibt.
   - Spielt eine ganze Einführung in einem Fenster (die der Einkaufsliste), steht in jedem ihrer Schritte das ganze
     Fenster hell und scharf im Rahmen, der Satz darunter, und ein Ring liegt um die Stelle zum Tippen (eine Zeile,
     der Kopf eines Abschnitts, ein Knopf). So hatte Claude es gebaut, obwohl Ablaufplan 14 „im Rahmen“ nur die
@@ -986,6 +1003,13 @@ ihn übermittelt hat; nachprüfen lässt er sich von hier aus nicht.
   - Die vier Sätze der Einkaufsliste (Ablaufplan 14) kamen dazu, als die 61 übrigen schon bei ihm zur Freigabe
     lagen. Claude hat sie nach denselben Punkten umgeschrieben; gelesen hat er sie in dieser Fassung nicht (Tracker,
     „Neuer Stil der Sätze“).
+  - Die sieben Sätze des Tagesmenüs im Kochatelier (Ablaufplan 15) hatte er am 02.01.2027 im alten Stil freigegeben,
+    in einem anderen Chat und bevor R16 in `main` war. Claude hat sie nach denselben Punkten umgeschrieben und ihm
+    mit Bildern vorgelegt. Seine Antworten am selben Tag im Auswahl-Dialog: ob sie so nach `main` sollen, „Ja, so
+    mergen“ (nicht gewählt: „Erst ändern“); welches Wort für die Ziel-Liste der App im Satz steht,
+    „Ziel-Sammlung“ (nicht gewählt: „Ziel-Liste“, wie das Formular der App sagt). Gelesen für jeden Begriff der
+    App, in dem „Liste“ steckt: Im Satz heißt er mit „Sammlung“. Englisch und Französisch dieser sieben hat Claude
+    übersetzt („target collection“, „collection cible“); vorgelegt waren ihm die deutschen.
   - Einen eigenen Satz aus den Einstellungen (R6) betrifft das nicht: Die Punkte gelten für die Vorgaben.
 - **Umgesetzt**: `src/i18n/texte/einfuehrung.js`, alle 65 Sätze in Deutsch, Englisch und Französisch (02.01.2027).
   Was sich am Wortlaut prüfen lässt, prüft `src/i18n/texte/einfuehrung.test.js`. Für neue Sätze: `SKILL.md`, „Sätze“.

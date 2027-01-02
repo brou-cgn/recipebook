@@ -1,6 +1,6 @@
 import React, { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import CookingSessionDock from '../components/CookingSessionDock';
-import { useEinkaufslisteOffen } from '../components/einfuehrung/einkaufslisteOffen';
+import { useGemeldet } from '../components/einfuehrung/gemeldet';
 import Header from '../components/Header';
 import MobileSearchOverlay from '../components/MobileSearchOverlay';
 import UndoLeisten from '../components/UndoLeisten';
@@ -112,11 +112,13 @@ export default function Hauptapp({ anmeldung, startlinks, weiterImKochbuch, onSt
   // solange sie den Kochmodus zeigt (dann fehlt die Kopfzeile der App) oder aus dem Ablauf eines Menüs geöffnet ist. Der Kochmodus hat
   // seine eigene; ob er hochkant dasteht, liest sie an der Seite ab. Die Menüansicht liegt unter einem daraus geöffneten Rezept; an
   // welchen Menüs ihre Einführung etwas zeigt, liest sie an der Seite ab. Die Einkaufsliste ist ein Fenster über Rezept oder Menü:
-  // Es meldet selbst, wann es für seine Einführung dasteht, und geht dann allem darunter vor.
+  // Es meldet selbst, wann es für seine Einführung dasteht, und geht dann allem darunter vor. Ebenso meldet das Kochatelier, wann
+  // das Tagesmenü einer gemeinsamen Liste dasteht: Es hat seine eigene Einführung, die des Ateliers gilt dem Stapel.
   const [menueOffen, setMenueOffen] = useState(false);
   const [headerVisible, setHeaderVisible] = useState(true);
   const rezeptOffen = nav.selectedRecipe && !nav.isSettingsOpen && !nav.profil && !nav.formularOffen && !rezepte.ablaufWeg.weg;
-  const einkaufslisteOffen = useEinkaufslisteOffen();
+  const einkaufslisteOffen = useGemeldet('einkaufsliste');
+  const tagesmenueOffen = useGemeldet('tagesmenue');
   const offeneSeite = [
     ['einkaufsliste', einkaufslisteOffen],
     ['menue', menueOffen],
@@ -126,6 +128,7 @@ export default function Hauptapp({ anmeldung, startlinks, weiterImKochbuch, onSt
     ['kueche', aufStartseite && startBereit],
     ['kochbuch', nav.kochbuchSichtbar && currentView === 'recipes' && !filter.activePrivateListId && daten.recipesLoaded],
     ['festtafel', nav.bereichSichtbar && currentView === 'menus' && daten.menusLoaded],
+    ['tagesmenue', nav.bereichSichtbar && currentView === 'tagesmenu' && tagesmenueOffen],
     ['atelier', nav.bereichSichtbar && currentView === 'tagesmenu'],
     ['chefkoch', nav.bereichSichtbar && currentView === 'kueche' && !nav.isKuechePersonalDataOpen],
   ].find(([, offen]) => offen)?.[0] ?? null;

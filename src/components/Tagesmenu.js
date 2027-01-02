@@ -2,6 +2,7 @@ import React, { useMemo, useRef, useState } from 'react';
 import './Tagesmenu.css';
 import Scrollbalken from './Scrollbalken';
 import TagesmenuFilterOverlay from './TagesmenuFilterOverlay';
+import { useMelde } from './einfuehrung/gemeldet';
 import { useNachbau } from './einfuehrung/nachbau';
 import AtelierKnopf from './kochatelier/AtelierKnopf';
 import EigeneGruppen from './kochatelier/EigeneGruppen';
@@ -37,6 +38,9 @@ const NICHTS = [];
  * Die Bausteine liegen in kochatelier/.
  *
  * Ist der Stapel zu Ende, stehen die Ergebnisse da: in Listen mit mehreren die gemeinsamen Kandidaten, allein die eigene Auswahl.
+ *
+ * Das Tagesmenü einer gemeinsamen Liste hat eine eigene Einführung (einfuehrung/tagesmenue.js): Die Seite meldet, wann es mit
+ * mindestens einer Kachel dasteht.
  *
  * @param {object} props
  * @param {Array<object>} props.interactiveLists
@@ -110,6 +114,10 @@ export default function Tagesmenu({
   // „Zum Tagesmenü“ gibt es erst mit einem gemeinsamen Kandidaten. Die Einführung des Ateliers zeigt den Knopf für ihren Schritt
   // trotzdem, über dem Stapel, wo er später steht; er öffnet dann nichts (einfuehrung/nachbau.js, regeln.md R14)
   const nachbau = useNachbau('atelier-tagesmenue') && zeigt === 'stapel';
+  // Nur in einer Liste mit mehreren: Allein und in „Für dich entdeckt“ stehen die eigenen Kandidaten da, und die Einführung
+  // spricht von den gemeinsamen. Auch unter dem offenen Filter: Mit ihm endet die Einführung, und begänne dann die des Ateliers,
+  // läge sie über ihm
+  useMelde('tagesmenue', zeigt === 'ergebnisse' && mehrere && gemeinsame.length > 0);
 
   const autorName = (authorId) => (authorId && allUsers.find(({ id }) => id === authorId)?.vorname) || '';
   const gefolgteHinter = (recipeId) => (describeActors(gefolgte[recipeId], autorName) ? gefolgte[recipeId] : null);
@@ -208,7 +216,13 @@ export default function Tagesmenu({
         />
       )}
       {zeigt === 'ergebnisse' && !stapelZuEnde && (
-        <AtelierKnopf className="tagesmenu-zurueck-zum-stapel-btn" icon={icon('tagesmenuZurueckZumStapel')} text={t('zurueckZumStapel')} onClick={ansicht.zeigeStapel} />
+        <AtelierKnopf
+          className="tagesmenu-zurueck-zum-stapel-btn"
+          icon={icon('tagesmenuZurueckZumStapel')}
+          text={t('zurueckZumStapel')}
+          onClick={ansicht.zeigeStapel}
+          stelle="atelier-zurueck"
+        />
       )}
 
       <TagesmenuFilterOverlay

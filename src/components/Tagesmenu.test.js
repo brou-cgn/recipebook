@@ -6,6 +6,7 @@ import { updateRecipe } from '../utils/recipeFirestore';
 import { addRecipeToGroup, removeRecipeFromGroup } from '../utils/groupFirestore';
 import { setzeFavorit } from '../utils/userFavorites';
 import { aktuellerHinweis } from '../utils/hinweis';
+import { useGemeldet } from './einfuehrung/gemeldet';
 import { verbergeNachbau, zeigeNachbau } from './einfuehrung/nachbau';
 import { GEUEBT, beendeUebung, beginneUebung } from './einfuehrung/uebung';
 
@@ -3316,6 +3317,133 @@ describe('Tagesmenu – Zusammenspiel von Stapel, Kacheln und Listen (Tech-Check
     await wische(swipeUp);
     expect(document.querySelector('.tagesmenu-card-top')).toHaveTextContent('Rezept 1');
     expect(aktuellerHinweis().text).toMatch(/nicht geklappt/);
+  });
+
+  describe('das Tagesmenü hat eine eigene Einführung (einfuehrung/tagesmenue.js, Ablaufplan 15)', () => {
+    const { bulkUpdateSwipeFlagsByListAndRecipe } = require('../utils/recipeSwipeFlags');
+    /** Was app/Hauptapp.js von der Seite erfährt: ob die Einführung des Tagesmenüs beginnen kann */
+    function Gemeldet() {
+      return <output data-testid="gemeldet">{String(useGemeldet('tagesmenue'))}</output>;
+    }
+    const gemeldet = () => screen.getByTestId('gemeldet').textContent === 'true';
+    const zeigeMit = (props = {}) => act(async () => {
+      render(
+        <>
+          <Gemeldet />
+          <Tagesmenu interactiveLists={[zuZweit]} recipes={fuenf} onSelectRecipe={() => {}} currentUser={currentUser} {...props} />
+        </>
+      );
+    });
+    const auswahl = (kachel = 0) => document.querySelectorAll('.tagesmenu-kachel-context-select')[kachel];
+    const geuebt = jest.fn();
+
+    beforeEach(() => window.addEventListener(GEUEBT, geuebt, true));
+    afterEach(() => {
+      window.removeEventListener(GEUEBT, geuebt, true);
+      geuebt.mockClear();
+    });
+
+    test('die Seite meldet das Tagesmenü einer gemeinsamen Liste, sobald es mit einer Kachel dasteht', async () => {
+      beideWollenAlles();
+      await zeigeMit();
+      expect(kacheln()).toHaveLength(5);
+      expect(gemeldet()).toBe(true);
+    });
+
+    test('am Stapel nicht: erst nach „Zum Tagesmenü“, und nach „Zurück zum Swipestapel“ nicht mehr', async () => {
+      beideWollenAlles();
+      mockActiveFlagsValue = { r1: 'kandidat', r2: 'kandidat' };
+      await zeigeMit();
+      expect(gemeldet()).toBe(false);
+
+      fireEvent.click(knopf('Zum Tagesmenü'));
+      expect(gemeldet()).toBe(true);
+      expect(knopf('Zurück zum Swipestapel')).toHaveAttribute('data-einfuehrung', 'atelier-zurueck');
+
+      fireEvent.click(knopf('Zurück zum Swipestapel'));
+      expect(gemeldet()).toBe(false);
+    });
+
+    test('auch unter dem offenen Filter: Sonst begänne dort, wo diese Einführung endet, die des Ateliers', async () => {
+      beideWollenAlles();
+      await zeigeMit({ interactiveLists: [zuZweit, { ...zuZweit, id: 'list2', name: 'Zweite Liste' }] });
+      expect(gemeldet()).toBe(true);
+      fireEvent.click(knopf('Filter öffnen'));
+      expect(document.querySelector('.tagesmenu-filter-overlay')).not.toBeNull();
+      expect(gemeldet()).toBe(true);
+    });
+
+    test('nicht ohne gemeinsame Kandidaten: Dann steht keine Kachel da', async () => {
+      mockActiveFlagsValue = alle('archiv');
+      mockAllMembersFlagsValue = { user1: alle('archiv') };
+      await zeigeMit();
+      expect(document.querySelector('.tagesmenu-results')).not.toBeNull();
+      expect(kacheln()).toHaveLength(0);
+      expect(gemeldet()).toBe(false);
+    });
+
+    test('nicht in einer Liste, die jemand allein nutzt: Dort steht die eigene Auswahl', async () => {
+      beideWollenAlles();
+      await zeigeMit({ interactiveLists: [{ ...zuZweit, memberIds: [] }] });
+      expect(kacheln().length).toBeGreaterThan(0);
+      expect(gemeldet()).toBe(false);
+    });
+
+    test('nicht in der Ansicht aller Listen', async () => {
+      beideWollenAlles();
+      await zeigeMit({ interactiveLists: [zuZweit, { ...zuZweit, id: 'list2', name: 'Zweite Liste' }] });
+      fireEvent.click(knopf('Filter öffnen'));
+      // Ein Tipp auf die gewählte Liste hebt den Listenfilter auf
+      await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Test Liste' })); });
+      expect(kacheln().length).toBeGreaterThan(0);
+      expect(gemeldet()).toBe(false);
+    });
+
+    test('die Auswahl an der Kachel ist in der Einführung eine Übung: nichts gespeichert, die Kachel bleibt, die Antwort ist gemeldet', async () => {
+      beideWollenAlles();
+      await zeigeMit();
+      beginneUebung(auswahl());
+      await waehle('Ich bin enttäuscht');
+
+      expect(bulkUpdateSwipeFlagsByListAndRecipe).not.toHaveBeenCalled();
+      expect(kacheln()).toHaveLength(5);
+      expect(geuebt.mock.calls.map(([ereignis]) => [ereignis.target, ereignis.detail])).toEqual([[auswahl(), 'Ich bin enttäuscht']]);
+      expect(auswahl().value).toBe('');
+    });
+
+    test('auch der Umzug in die Ziel-Liste bleibt in der Übung aus', async () => {
+      beideWollenAlles();
+      await zeigeMit({ groups: [{ id: 'ziel', name: 'Alltagsklassiker', recipeIds: [] }] });
+      beginneUebung(auswahl());
+      await waehle('Koche ich regelmäßig');
+
+      expect(addRecipeToGroup).not.toHaveBeenCalled();
+      expect(removeRecipeFromGroup).not.toHaveBeenCalled();
+      expect(setzeFavorit).not.toHaveBeenCalled();
+      expect(kacheln()).toHaveLength(5);
+    });
+
+    test('solange die Kacheln selbst die Stelle sind, speichert eine Antwort ebenfalls nichts', async () => {
+      beideWollenAlles();
+      await zeigeMit();
+      beginneUebung(document.querySelector('.tagesmenu-results-tiles'));
+      await waehle('Zweite Chance, bitte');
+      expect(bulkUpdateSwipeFlagsByListAndRecipe).not.toHaveBeenCalled();
+      expect(kacheln()).toHaveLength(5);
+    });
+
+    test('nach der Einführung speichert dieselbe Antwort wieder', async () => {
+      beideWollenAlles();
+      await zeigeMit();
+      beginneUebung(auswahl());
+      beendeUebung(auswahl());
+      bulkUpdateSwipeFlagsByListAndRecipe.mockReturnValue(new Promise(() => {}));
+      await waehle('Ich bin enttäuscht');
+
+      expect(bulkUpdateSwipeFlagsByListAndRecipe).toHaveBeenCalledTimes(1);
+      expect(kacheln()).toHaveLength(4);
+      expect(geuebt).not.toHaveBeenCalled();
+    });
   });
 
   describe('zwei Listen', () => {

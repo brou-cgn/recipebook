@@ -13,7 +13,7 @@
  * - Der Tipp auf „Bring!“ zählt nur (`ohneWirkung`): Der echte verließe die App und legte einen Freigabe-Link an.
  *
  * Sie beginnt nur an einer Liste, an der alle drei Stellen stehen, und nicht im Schritt einer anderen Einführung: Das meldet das
- * Fenster selbst (einkaufslisteOffen.js). An einer privaten Liste fehlt „Bring!“, am Event der Abschnitt; dort wartet sie.
+ * Fenster selbst (gemeldet.js). An einer privaten Liste fehlt „Bring!“, am Event der Abschnitt; dort wartet sie.
  *
  * Die Stellen erkennt sie an der Seite selbst: `.shopping-list-modal`, `.shopping-list-item`, `.shopping-list-bring-btn`
  * (ShoppingListModal.js), `.vorrat-fach` mit `data-leer` und `.vorrat-fach-kopf--klappbar` (VorratFach.js).

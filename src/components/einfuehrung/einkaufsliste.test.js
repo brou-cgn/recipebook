@@ -2,7 +2,7 @@ import React from 'react';
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import '@testing-library/jest-dom';
 import ShoppingListModal from '../ShoppingListModal';
-import { useEinkaufslisteOffen } from './einkaufslisteOffen';
+import { useGemeldet } from './gemeldet';
 import { istBereit, schritteFuer } from './seiten';
 import { beendeUebungslauf, beginneUebungslauf } from './uebungslauf';
 import { saveEinkaufsliste, subscribeEinkaufsliste } from '../../utils/einkaufslistenFirestore';
@@ -35,7 +35,7 @@ const fachKopf = () => screen.getByRole('button', { name: /^Habe ich immer da \(
 
 /** Was app/Hauptapp.js von der Liste erfährt: ob ihre Einführung an ihr beginnen kann */
 function Gemeldet() {
-  return <output data-testid="gemeldet">{String(useEinkaufslisteOffen())}</output>;
+  return <output data-testid="gemeldet">{String(useGemeldet('einkaufsliste'))}</output>;
 }
 const gemeldet = () => screen.getByTestId('gemeldet').textContent === 'true';
 

@@ -455,25 +455,33 @@ const ATELIER_STIMMEN = {
   'rezept-thai-curry': ['kandidat', 'kandidat'],
   'rezept-apfelkuchen': ['archiv', null],
 };
-async function mitAtelier(page, run) {
+const ATELIER_ZWEITES = 'mitglied-paula';
+const atelierPfad = ({ userID, recipeID }) => `recipeSwipeFlags/${userID}_inspiration_${recipeID}`;
+async function atelierStimmen() {
   const uid = await accountUid();
-  const zweites = 'mitglied-paula';
-  const bis = new Date(Date.now() + 14 * 24 * 60 * 60 * 1000);
-  const stimmen = Object.entries(ATELIER_STIMMEN).flatMap(([recipeID, flags]) => (
-    [uid, zweites].flatMap((userID, i) => (flags[i] ? [{ userID, recipeID, flag: flags[i] }] : []))
+  return Object.entries(ATELIER_STIMMEN).flatMap(([recipeID, flags]) => (
+    [uid, ATELIER_ZWEITES].flatMap((userID, i) => (flags[i] ? [{ userID, recipeID, flag: flags[i] }] : []))
   ));
-  const pfad = ({ userID, recipeID }) => `recipeSwipeFlags/${userID}_inspiration_${recipeID}`;
+}
+async function richteAtelierEin() {
+  const bis = new Date(Date.now() + 14 * 24 * 60 * 60 * 1000);
+  await patchDoc('groups/inspiration', { memberIds: [await accountUid(), ATELIER_ZWEITES], recipeIds: RECIPES.map(({ id }) => id) });
+  for (const stimme of await atelierStimmen()) {
+    await setDoc(atelierPfad(stimme), { ...stimme, listID: 'inspiration', expiresAt: bis, calculatedFlag: stimme.flag, calculatedExpiresAt: bis });
+  }
+}
+async function raeumeAtelierAuf() {
+  for (const stimme of await atelierStimmen()) await deleteDoc(atelierPfad(stimme));
+  await patchDoc('groups/inspiration', { memberIds: [await accountUid()], recipeIds: ['rezept-aglio-olio', 'rezept-thai-curry'] });
+}
+async function mitAtelier(page, run) {
   try {
-    await patchDoc('groups/inspiration', { memberIds: [uid, zweites], recipeIds: RECIPES.map(({ id }) => id) });
-    for (const stimme of stimmen) {
-      await setDoc(pfad(stimme), { ...stimme, listID: 'inspiration', expiresAt: bis, calculatedFlag: stimme.flag, calculatedExpiresAt: bis });
-    }
+    await richteAtelierEin();
     await openMenuItem(page, 'Kochatelier');
     await page.getByRole('button', { name: 'Zum Tagesmenü' }).waitFor();
     await run();
   } finally {
-    for (const stimme of stimmen) await deleteDoc(pfad(stimme));
-    await patchDoc('groups/inspiration', { memberIds: [uid], recipeIds: ['rezept-aglio-olio', 'rezept-thai-curry'] });
+    await raeumeAtelierAuf();
   }
 }
 
@@ -492,9 +500,10 @@ const EINFUEHRUNG_ITALIENISCH = 'rezept-aglio-olio';
 // Ebenso das Menü oben rechts: Seine Einführung läge sonst über dem Eintrag, den ein Bildschirm darin antippen will.
 // Die Rezeptansicht hat drei Folgen, je geöffnetem Rezept läuft eine; „Chefkoch & mehr“ hat eine für „Mein Netzwerk“. Der Kochmodus
 // hat seine eigene: Sonst läge sie über jedem Bildschirm, der ihn öffnet. Und eine zweite für mehrere Rezepte zugleich. Ebenso die
-// Einkaufsliste: Ihre läge über jedem Bildschirm, der eine Liste mit Vorrat und „Bring!“ öffnet.
+// Einkaufsliste: Ihre läge über jedem Bildschirm, der eine Liste mit Vorrat und „Bring!“ öffnet. Und das Tagesmenü im Kochatelier:
+// Seine läge über den Bildschirmen der gemeinsamen Kandidaten.
 const EINFUEHRUNG_SEITEN = [
-  'kueche', 'kochbuch', 'festtafel', 'atelier', 'chefkoch', 'chefkoch-netzwerk', 'menue',
+  'kueche', 'kochbuch', 'festtafel', 'atelier', 'tagesmenue', 'chefkoch', 'chefkoch-netzwerk', 'menue',
   'rezeptansicht', 'rezeptansicht-danach', 'rezeptansicht-veroeffentlichen', 'kochmodus', 'kochmodus-mehrere', 'menueansicht',
   'einkaufsliste',
 ];
@@ -651,6 +660,30 @@ const SEITEN_EINFUEHRUNGEN = {
       (page) => page.locator('[data-einfuehrung="atelier-auswahl"]').click(),
       (page) => page.locator('[data-einfuehrung="atelier-auswahl"]').click(),
     ],
+  },
+  // Das Tagesmenü einer gemeinsamen Liste (Daten wie mitAtelier): Der Tipp auf eine Kachel und auf „Zurück zum Swipestapel“ zählt
+  // nur, die Antwort auf „Erzähl, wie war es?“ ist eine Übung. Den Tipp auf den Filter macht kein Bildschirm: Er beendet die
+  // Einführung. Danach stehen die Stimmen da wie davor, sonst scheitert der Bildschirm (regeln.md R12).
+  tagesmenue: {
+    davor: richteAtelierEin,
+    oeffne: async (page) => {
+      await openMenuItem(page, 'Kochatelier');
+      await page.getByRole('button', { name: 'Zum Tagesmenü' }).click();
+    },
+    schritte: ['kacheln', 'wie-war-es', 'zurueck', 'filter'],
+    weiter: [
+      (page) => page.locator('.tagesmenu-results-tile').first().click(),
+      (page) => page.locator('.tagesmenu-kachel-context-select[data-zum-dialog]').selectOption({ label: 'Ich bin enttäuscht' }, { force: true }),
+      tippeStelle('atelier-zurueck'),
+    ],
+    danach: async () => {
+      const stimmen = await atelierStimmen();
+      const jetzt = [];
+      for (const stimme of stimmen) jetzt.push((await getDoc(atelierPfad(stimme)).catch(() => null))?.fields?.flag?.stringValue ?? null);
+      await raeumeAtelierAuf();
+      const anders = stimmen.filter(({ flag }, i) => jetzt[i] !== flag);
+      if (anders.length) throw new Error(`Die Übung hat Stimmen im Kochatelier geändert: ${JSON.stringify(anders)} steht jetzt als ${JSON.stringify(jetzt)}`);
+    },
   },
   // Die Tipps auf „Meine Küchenstars“ und „Meine Mise en Place“ zählen nur, die Seite bleibt stehen (regeln.md R12). Den letzten
   // Tipp macht kein Bildschirm: Er öffnete die persönlichen Daten.

@@ -86,6 +86,12 @@
   font-size: var(--font-size-xl); /* Verhindert Auto-Zoom auf iOS */
 }
 
+/* Einführung des Tagesmenüs, Schritt an den Kacheln (einfuehrung/tagesmenue.js): Solange alle Kacheln die Stelle sind, gehört
+   der Tipp der Kachel. Die Auswahl darüber nimmt ihn nicht, sonst öffnete er nebenbei das Menü des Systems. */
+.tagesmenu-results-tiles[data-einfuehrung-uebung] .tagesmenu-kachel-menu-wrapper {
+  pointer-events: none;
+}
+
 /* The frontmost (draggable) card gets a grab cursor */
 .tagesmenu-card-top {
   cursor: grab;
