@@ -635,9 +635,17 @@ ihn übermittelt hat; nachprüfen lässt er sich von hier aus nicht.
   - Im Kochbuch ist die Wahl der Liste in der Einführung eine Übung: Der Tipp auf das Symbol öffnet die Auswahl des
     Handys mit den eigenen Listen wie immer, das Mitglied wählt eine, und das Rezept liegt danach in keiner Liste.
     Der Satz sagt das („Zum Üben, gespeichert wird nichts: So legst du später ein Rezept hinein.“).
+  - In der Einkaufsliste ist der Haken in der Einführung eine Übung (seine Antwort vom 02.01.2027: „Übung, nichts
+    gespeichert“): Die Zeile ist durchgestrichen und zählt unten mit, am Konto wird nichts gemerkt, und nach der
+    Einführung ist der Haken wieder weg; frühere eigene Haken bleiben. Der Satz sagt das („Es ist eine Übung: Nach
+    der Einführung ist der Haken wieder weg.“). „Bring!“ zählt nur (seine Antwort vom selben Tag).
 - **Deutung**:
   - Zum Fenster (01.01.2027): Gesagt hat er es zu drei Fenstern der Rezeptansicht. Gelesen ist es für jedes Fenster,
     das eine Einführung öffnet, also auch für die Einkaufsliste am Menü.
+  - Spielt eine ganze Einführung in einem Fenster (die der Einkaufsliste, 02.01.2027), gilt dasselbe für jeden
+    ihrer Schritte: Das ganze Fenster steht hell und scharf im Rahmen, der Satz darunter, und ein Ring liegt um die
+    Stelle zum Tippen (eine Zeile, der Kopf eines Abschnitts, ein Knopf). So gebaut, von ihm nicht bestätigt; sein
+    Ablaufplan 14 nannte „im Rahmen“ nur die Stelle.
   - Das Kreuz trägt im scharfen Fenster einen eigenen Ring: Der Rahmen zeigt, worum es geht, der Ring, wo der Tipp
     hingehört. Den Ring hat er nicht verlangt; ohne ihn müsste man das Kreuz im Fenster suchen.
   - „Darüber oder darunter“: Die Karte mit dem Satz steht immer unter dem Fenster, 16 px unter seinem Rahmen. Dafür
@@ -747,6 +755,10 @@ ihn übermittelt hat; nachprüfen lässt er sich von hier aus nicht.
   nicht „läuft im Hintergrund“; danach steht sie wie bei Beginn, und das eigene Rezept steht wieder vorn, an seinem
   Schritt. Was eine Seite in einer Übung über mehrere Schritte verändert, muss sie am Ende selbst zurücknehmen
   können: Die Einführung kennt weiter keine Daten.
+  Die vierte Übung ist der Haken der Einkaufsliste (Ablaufplan 14), ebenfalls über die ganze Einführung
+  (`uebungslauf: 'einkaufsliste'`), damit der Haken bis zum Ende zu sehen ist: `src/hooks/useGemerkteListe.js`
+  führt die Haken solange nur im Fenster und schreibt nichts (Option `uebung`); endet die Übung, gilt wieder, was am
+  Konto gemerkt ist. Solange sie läuft, lässt sich keine Zeile bearbeiten (`ShoppingListModal.js`).
 - **Prüfen**: In der laufenden App am Handy. Nach einem Tipp, der nur zählt, ist nichts geschehen: kein Fenster,
   kein Formular, kein Link, nichts veröffentlicht, kein Plan am Menü. Ein Fenster öffnet sich, im Fenster lässt sich
   nur das Kreuz antippen, und nach dem Schließen ist nichts gespeichert (kein Kochdatum, keine Bewertung, keine
