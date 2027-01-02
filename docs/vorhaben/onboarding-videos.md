@@ -2089,6 +2089,9 @@ kämen dann aus dem Fahrplan.
     eingerichtet (oben, „Die zwei Prüfpunkte“).
 48. **Pull Request für den Befund der zwei Prüfpunkte?** Beantwortet am 02.01.2027 im Auswahl-Dialog: „Ja, mit dem
     Umbau zusammen“ (nicht gewählt: „Ja, sofort nur der Tracker“, „Nein, noch nicht“).
+49. **Womit geht es nach Ablaufplan 12 weiter?** Beantwortet am 02.01.2027 im Auswahl-Dialog: „Kochmodus“ (nicht
+    gewählt: „Einkaufsliste“, „Nichts, ich nehme erst ab“). Das ist Rang 1 des Fahrplans („Neue Einführungen“).
+    Als Nächstes: die Stellen des Kochmodus zur Auswahl, danach der Ablaufplan zur Freigabe.
 
 ## Nebenbefunde
 
