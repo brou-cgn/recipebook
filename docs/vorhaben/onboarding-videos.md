@@ -88,12 +88,14 @@ Beim Prüfen fiel ein Fehler der Kochsitzung auf, der mit der Einführung nichts
 als Befund P89 im Tech-Check-Dashboard (Frage 59, „Nebenbefunde“), behoben ist er nicht.
 Als Nächstes hat er die Einkaufsliste gewählt (Frage 60) und am 02.01.2027 ihre Stellen (Frage 61): abhaken, „Habe
 ich immer da“, „Bring!“. Ablaufplan 14 dazu hat er am 02.01.2027 freigegeben (Frage 62). Gebaut und an der laufenden
-App geprüft ist er am selben Tag („Ablaufplan 14“, „Gebaut“, „Geprüft“). In `main` mit PR #4118 vom 02.01.2027,
-geöffnet auf sein „Ja, öffnen und mergen“ vom selben Tag (Frage 63); am iPhone nicht abgenommen (Frage 65).
+App geprüft ist er am selben Tag („Ablaufplan 14“, „Gebaut“, „Geprüft“). In `main` mit PR #4118 vom 02.01.2027
+(Merge 94d75466), geöffnet auf sein „Ja, öffnen und mergen“ vom selben Tag (Frage 63); am iPhone nicht abgenommen
+(Frage 65).
 Beim Prüfen fiel auf, dass am kleinsten Handy (320 px breit) der aufgeklappte Abschnitt „Habe ich immer da“ die
 Liste verdrängt, auch ohne Einführung: Er steht auf seinen Wunsch als Befund M33 im Tech-Check-Dashboard (Frage 64,
 „Nebenbefunde“), behoben ist er nicht.
-Als Nächstes hat er „Kochatelier: Tagesmenü“ gewählt (Frage 67); er bekommt zuerst die Stellen zur Auswahl.
+Als Nächstes hat er „Kochatelier: Tagesmenü“ gewählt (Frage 67). Die Stellen dazu sind ihm am 02.01.2027 zur Auswahl
+vorgelegt („Die Stellen des Tagesmenüs“, Frage 68); einen Ablaufplan gibt es noch nicht, gebaut ist nichts.
 Daneben stehen Technik und Skill für aufgenommene Filme, es gibt zwei, Kochbuch und Kochmodus, beide nicht
 abgenommen; ob sie weiterlaufen, ist offen, Frage 9).
 
@@ -1533,6 +1535,56 @@ gespeichert“ und „Nur mit allen drei Stellen“.
     kleinen Handy steht das Mitglied danach also vor diesem Bild und muss den Abschnitt selbst zuklappen.
 
 
+**Die Stellen des Tagesmenüs im Kochatelier, zur Auswahl vorgelegt am 02.01.2027 (Frage 68).** Gewählt hat er das
+Tagesmenü als nächste Einführung (Frage 67). Einen Ablaufplan gibt es noch nicht, gebaut ist nichts.
+
+- **Am Code gelesen** (`Tagesmenu.js`, `kochatelier/Kachel.js`, `kochatelier/kachelMenue.js`,
+  `kochatelier/useAnsicht.js`, `utils/listenRezepte.js`, `public/FAQ.md`): Das Tagesmenü ist keine eigene Seite,
+  sondern eine Ansicht des Ateliers: statt des Stapels stehen unter dem Titel „Kochatelier“ die gemeinsamen
+  Kandidaten der Liste als Kacheln. Es steht da nach einem Tipp auf „Zum Tagesmenü“ und von selbst, wenn der Stapel
+  zu Ende ist (keine Karte mehr, oder der Kandidaten-Wert aus Einstellungen › Kochatelier ist erreicht). Gemeinsame
+  Kandidaten gibt es nur in einer Liste mit mehreren Mitgliedern und nur unter den Rezepten, für die man selbst
+  gestimmt hat; in „Für dich entdeckt“ stehen an ihrer Stelle die eigenen Kandidaten.
+  - Kachel: Ein Tipp öffnet das Rezept; nach dem Schließen steht wieder das Tagesmenü da.
+  - Symbol „…“ an der Kachel: Darüber liegt unsichtbar ein Auswahlfeld, ein Tipp öffnet die Auswahl des Handys mit
+    der Überschrift „Erzähl, wie war es?“. „Ich bin enttäuscht“ legt das Rezept für alle Mitglieder der Liste ins
+    Archiv, „Zweite Chance, bitte“ parkt es für alle. „Koche ich mal wieder“ zieht es in die Zielliste der Liste um
+    (es verlässt die Liste, die Stimmen werden gelöscht), „Koche ich regelmäßig“ ebenso und setzt es als Favorit.
+    Alles gilt sofort, ohne Rückfrage und ohne „Rückgängig“; die Kachel verschwindet. Die zwei Antworten mit Umzug
+    gibt es nur, wenn die Liste eine Zielliste hat und die Rolle Rezepte bearbeiten darf. Liegt das Rezept schon in
+    der Zielliste, fehlt das Symbol.
+  - „Zurück zum Swipestapel“ unten rechts: nur solange der Stapel nicht zu Ende ist. Ändert nur die Ansicht.
+  - Filter unten links: eine andere Liste wählen; ein Tipp auf die aktive Liste zeigt die Kandidaten aller Listen
+    (nur aus dem Tagesmenü einer Liste mit mehreren Mitgliedern).
+  - „Meine Auswahl“ über „Zurück zum Swipestapel“: nur mit der Berechtigung „Testmodus Tagesmenü“.
+- **An der laufenden App angesehen** (Chromium im Handyformat 390 × 664, ohne Einführung, mit den Testdaten der
+  Sichtprüfung: Liste zu zweit, zwei gemeinsame Kandidaten; Bildschirme `kochatelier-ergebnisse`, `-auswahl` und
+  `-alle-listen`, dazu ausgelesen, welche Knöpfe und Antworten dastehen): zwei Kacheln, an jeder das Symbol; die
+  Auswahl bietet dort zwei Antworten („Ich bin enttäuscht“, „Zweite Chance, bitte“), die Liste der Testdaten hat
+  keine Zielliste. Unten links der Filter, unten rechts „Zurück zum Swipestapel“, darüber „Meine Auswahl“; in der
+  Ansicht aller Listen steht nur der Filter.
+- **Noch nicht angesehen** (folgt vor dem Ablaufplan für das, was er wählt): das Tagesmenü in der Rolle Bearbeiten
+  ohne „Meine Auswahl“ (so ist sein Konto), eine Liste mit Zielliste (vier Antworten), das Ende des Stapels (ohne
+  „Zurück zum Swipestapel“), 320 px Breite. Die geöffnete Auswahl ist ein Fenster des Handys und am iPhone anders
+  als im Chromium; sie lässt sich hier nicht prüfen.
+- **Empfohlen:** die Kacheln (ein Satz sagt, was hier steht), das Symbol „…“ mit „Erzähl, wie war es?“, „Zurück zum
+  Swipestapel“.
+- **Weitere, nicht empfohlen:** der Filter im Tagesmenü für eine andere Liste (der Filter hat schon einen Schritt in
+  der Einführung des Ateliers), die Kandidaten aller Listen (versteckt hinter einem Tipp auf die aktive Liste).
+- **Nicht vorgeschlagen:** „Zum Tagesmenü“ (hat seit Ablaufplan 11 seinen Schritt am nachgebauten Knopf), „Meine
+  Auswahl“ (zwei Schritte in der Einführung des Ateliers), ein eigener Schritt für „Kachel öffnet das Rezept“ (führt
+  weg; gehört in den Satz der Kacheln).
+- **Dazu gefragt:** wie die Einführung mit „Erzähl, wie war es?“ umgeht, dessen Antworten für alle in der Liste
+  gelten (R12: an geteilten Daten bleibt nichts hängen): als Übung (die Auswahl des Handys öffnet sich, die Antwort
+  wird nicht gespeichert; empfohlen) oder „Tipp zählt nur“. Und wann die Einführung beginnt: wenn das Tagesmenü zum
+  ersten Mal mit mindestens einer Kachel dasteht (empfohlen), oder schon am Stapel, sobald „Zum Tagesmenü“
+  erscheint, mit dem echten Tipp darauf als erstem Schritt.
+- **Startbudget:** Die letzten Einführungen haben den Start um je 0,1 bis 0,2 kB vergrößert („Startdateien“); bei
+  0,9 kB Luft passt eine weitere voraussichtlich noch, gemessen wird beim Bau. Berichtigt: In der Auswahlfrage 67
+  stand, die nächste Einführung reiße die Grenze voraussichtlich. Das war zu hoch gegriffen; knapp wird es mit den
+  übernächsten.
+
+
 **Ablaufplan 2: Einführung am Menü mit seinen Bildschirmfotos (freigegeben und gebaut am 01.01.2027).**
 Plan 1 vom selben Tag (ein Schritt auf dem Eintrag, die Bilder nur als Wissen für den Satz) hat er nicht freigegeben:
 „Erst ändern“, und zu den Bildern: „Baue die Screenshots in das Onboarding Video für Kurzbefehl installieren ein“. Aus
@@ -2712,6 +2764,9 @@ kämen dann aus dem Fahrplan.
     „Kochatelier: Tagesmenü“ (nicht gewählt: „Start aufräumen“, „App auf den Home-Bildschirm“, „Nichts, ich nehme
     erst ab“). Als Nächstes bekommt er die Stellen des Tagesmenüs zur Auswahl. Reicht das Startbudget für die neue
     Einführung nicht, erfährt er es, bevor an der Grenze etwas geändert wird.
+68. **Welche Stellen des Tagesmenüs im Kochatelier soll die Einführung erklären?** Vorgelegt am 02.01.2027 als
+    Mehrfachauswahl („Die Stellen des Tagesmenüs“), dazu: wie sie mit „Erzähl, wie war es?“ umgeht und wann sie
+    beginnt. Offen.
 
 ## Nebenbefunde
 
