@@ -96,7 +96,8 @@ Liste verdrängt, auch ohne Einführung: Er steht auf seinen Wunsch als Befund M
 „Nebenbefunde“), behoben ist er nicht.
 Als Nächstes hat er „Kochatelier: Tagesmenü“ gewählt (Frage 67) und am 02.01.2027 fünf Stellen dazu („Die Stellen
 des Tagesmenüs“, Frage 68): die Kacheln, „…“ an der Kachel, „Zurück zum Swipestapel“ und den Filter für eine andere
-Liste und für alle Listen. Gebaut ist nichts.
+Liste und für alle Listen. Ablaufplan 15 dazu liegt ihm seit dem 02.01.2027 zur Freigabe vor (Frage 69). Gebaut ist
+nichts.
 Daneben stehen Technik und Skill für aufgenommene Filme, es gibt zwei, Kochbuch und Kochmodus, beide nicht
 abgenommen; ob sie weiterlaufen, ist offen, Frage 9).
 
@@ -1566,10 +1567,23 @@ offenen Tagesmenü (Frage 68). Gebaut ist nichts.
   Auswahl bietet dort zwei Antworten („Ich bin enttäuscht“, „Zweite Chance, bitte“), die Liste der Testdaten hat
   keine Zielliste. Unten links der Filter, unten rechts „Zurück zum Swipestapel“, darüber „Meine Auswahl“; in der
   Ansicht aller Listen steht nur der Filter.
-- **Noch nicht angesehen** (folgt vor dem Ablaufplan für das, was er wählt): das Tagesmenü in der Rolle Bearbeiten
-  ohne „Meine Auswahl“ (so ist sein Konto), eine Liste mit Zielliste (vier Antworten), das Ende des Stapels (ohne
-  „Zurück zum Swipestapel“), 320 px Breite. Die geöffnete Auswahl ist ein Fenster des Handys und am iPhone anders
-  als im Chromium; sie lässt sich hier nicht prüfen.
+- **Nach seiner Auswahl angesehen** (02.01.2027, ebenso, Rolle Bearbeiten ohne „Meine Auswahl“, so ist sein Konto;
+  393 × 793 und 320 × 568):
+  - Im Tagesmenü stehen unten links der Filter und unten rechts „Zurück zum Swipestapel“, sonst kein Knopf. Bei
+    320 px passt alles (zwei Kacheln nebeneinander, je 139 px breit).
+  - Der Filter ist ein Feld am unteren Rand (210 px hoch): oben die Speisekategorien, darunter die Listen als
+    Pillen, die aktive zuerst, ganz unten ein Suchfeld. Das Suchfeld bekommt beim Öffnen sofort die Eingabe: Am
+    Handy geht damit die Tastatur auf (hier nicht zu sehen, Chromium hat keine).
+  - Ein Tipp auf die aktive Liste schließt den Filter und zeigt die Kandidaten aller Listen; dort steht nur noch
+    der Filter, „Zurück zum Swipestapel“ fehlt. Zurück geht es über den Filter und einen Tipp auf eine Liste.
+  - Ein Tipp auf eine andere Liste zeigt ihr Tagesmenü nur, wenn sie gemeinsame Kandidaten hat; sonst liegt dort
+    ihr Stapel.
+  - Mit Zielliste bietet die Auswahl vier Antworten; an einem Rezept, das schon in der Zielliste liegt, fehlt das
+    Symbol.
+  - Ist der Stapel zu Ende, steht das Tagesmenü von selbst da, ohne „Zurück zum Swipestapel“. Hat das Mitglied nur
+    eine Liste im Atelier, fehlt dann auch der Filter: Es gibt keinen runden Knopf.
+  - Die geöffnete Auswahl ist ein Fenster des Handys und am iPhone anders als im Chromium; sie lässt sich hier
+    nicht prüfen.
 - **Empfohlen:** die Kacheln (ein Satz sagt, was hier steht), das Symbol „…“ mit „Erzähl, wie war es?“, „Zurück zum
   Swipestapel“.
 - **Weitere, nicht empfohlen:** der Filter im Tagesmenü für eine andere Liste (der Filter hat schon einen Schritt in
@@ -1586,6 +1600,64 @@ offenen Tagesmenü (Frage 68). Gebaut ist nichts.
   0,9 kB Luft passt eine weitere voraussichtlich noch, gemessen wird beim Bau. Berichtigt: In der Auswahlfrage 67
   stand, die nächste Einführung reiße die Grenze voraussichtlich. Das war zu hoch gegriffen; knapp wird es mit den
   übernächsten.
+
+
+**Ablaufplan 15: Einführung des Tagesmenüs im Kochatelier (zur Freigabe vorgelegt am 02.01.2027, Frage 69).** Aus
+seiner Auswahl der Stellen (Frage 68). Gebaut ist nichts.
+
+- **Beginn:** wenn im Kochatelier das Tagesmenü einer gemeinsamen Liste zum ersten Mal mit mindestens einer Kachel
+  dasteht: nach dem Tipp auf „Zum Tagesmenü“, oder von selbst, wenn der Stapel zu Ende ist (seine Antwort: „Wenn das
+  Tagesmenü offen ist“). Wie jede Einführung nur am Handy, mit Onboarding-Testmodus und Berechtigung. Eine eigene
+  Folge (R8): Wer die Einführung des Ateliers kennt, sieht nur sie. Nicht in „Für dich entdeckt“ (dort stehen die
+  eigenen Kandidaten, der erste Satz stimmte nicht), nicht in der Ansicht aller Listen und nicht in „Meine Auswahl“.
+  Wer seine Listen allein nutzt, bekommt sie nie: Dort gibt es kein Tagesmenü.
+- **Schritt 1 · Die Kacheln.** Im Rahmen: die Kacheln. Satz: „Das ist euer Tagesmenü: die Rezepte, auf die ihr euch
+  in dieser Liste geeinigt habt. Nach 7 Tagen landen sie wieder im Stapel. Ein Tipp auf eine Kachel öffnet später ihr
+  Rezept: Tippe auf eine, und es geht weiter.“ Das Mitglied tippt auf eine Kachel. Der Tipp zählt nur, das Rezept
+  öffnet sich nicht (es führte mitten in der Einführung weg, R12).
+- **Schritt 2 · Das Symbol an der Kachel („Erzähl, wie war es?“).** Im Rahmen: die erste Kachel, die das Symbol hat,
+  ein Ring um das Symbol. Satz: „Gekocht? Dann sag hier, wie es war: Je nach Antwort kommt das Rezept für alle in der
+  Liste ins Archiv, später wieder in den Stapel oder in eure Zielliste. Zum Üben, gespeichert wird nichts: Tippe auf
+  das Symbol und wähle eine Antwort.“ Das Mitglied tippt, die Auswahl des Handys öffnet sich echt, es wählt eine
+  Antwort. Eine Übung (seine Antwort: „Übung, nichts gespeichert“): Die Antwort wird nicht gespeichert, keine Stimme
+  ändert sich, das Rezept bleibt in der Liste, die Kachel bleibt stehen. Schließt es die Auswahl ohne Antwort,
+  bleibt der Schritt stehen. Der Satz nennt das Symbol nicht beim Aussehen: Es lässt sich in „Bilder & Icons“
+  einrichten. Gebaut wie die Wahl der Liste im Kochbuch (Ablaufplan 10).
+- **Schritt 3 · „Zurück zum Swipestapel“.** Im Rahmen: der runde Knopf unten rechts. Satz: „Hier kommst du zurück zum
+  Stapel und wischst weiter. Tippe darauf, und es geht weiter.“ Der Tipp zählt nur: Er führte mitten in der
+  Einführung weg (R12). Das Tagesmenü bleibt stehen.
+- **Schritt 4 · Der Filter.** Im Rahmen: der runde Knopf unten links. Satz: „Tippe auf den Filter: Dort wechselst du
+  zum Tagesmenü einer anderen Liste. Ein Tipp auf die aktive Liste zeigt die Kandidaten aller Listen.“ Der Tipp ist
+  echt: Der Filter öffnet sich, und die Einführung ist zu Ende, wie beim Filter in der Einführung des Ateliers. Das
+  Mitglied kann beides gleich ausprobieren. Gespeichert wird dabei nichts, der Filter ändert nur die Ansicht.
+- **Fehlt eine Stelle,** entfällt ihr Schritt: Schritt 2, wenn keine Kachel das Symbol hat (alle Rezepte liegen schon
+  in der Zielliste); Schritt 3, wenn der Stapel zu Ende ist; Schritt 4, wenn es keinen Filter gibt (nur eine Liste im
+  Atelier und der Stapel zu Ende). Der dann letzte Schritt sagt das Ende an („…, und die Einführung ist zu Ende.“):
+  dafür je eine eigene Fassung der Sätze 1 bis 3. Zusammen sieben Sätze in drei Sprachen, einrichtbar wie alle.
+- **Ende:** Der Filter ist offen, die Einführung vorbei. Im Tagesmenü ist nichts verändert. „Überspringen“ endet
+  ebenso, ohne offenen Filter.
+- **Zur Entscheidung:** wie weit die Einführung in den Filter hineinführt. Gewählt hat er beide Stellen („Filter:
+  andere Liste“, „Filter: alle Listen“).
+  1. Ein Schritt, der Filter öffnet sich (oben, empfohlen): vier Schritte. Der Satz nennt beides, ausprobiert wird
+     nach der Einführung. Kein Schritt spielt im offenen Filter, in dem am iPhone die Tastatur aufgeht; das lässt
+     sich hier nicht prüfen.
+  2. Bis zu allen Listen: fünf Schritte. Nach dem Filter folgt ein Schritt im offenen Filter, ein echter Tipp auf
+     die aktive Liste zeigt die Kandidaten aller Listen. Die Einführung endet in dieser Ansicht; dort fehlt „Zurück
+     zum Swipestapel“, zurück geht es nur über den Filter (der Satz sagt es). Der Filter holt in der Einführung die
+     Tastatur nicht.
+  3. Hin und zurück: sieben Schritte. Wie 2, danach wieder Filter und ein Tipp auf die eigene Liste; die Einführung
+     endet im Tagesmenü der Liste. Die längste Folge, vier ihrer Schritte sind Tipps im Filter.
+  In keiner Fassung wechselt die Einführung wirklich in eine andere Liste: Hat die keine gemeinsamen Kandidaten,
+  liegt dort ihr Stapel, und die Einführung stünde nicht mehr im Tagesmenü.
+- **Was es nach sich zieht:** Das Tagesmenü meldet der App, wann es dasteht (wie die Einkaufsliste); am Start kommt
+  damit voraussichtlich 0,1 bis 0,2 kB dazu, bei 0,9 kB Luft (P88). Gemessen wird beim Bau; reicht es nicht, erfährt
+  er es, bevor an der Grenze etwas geändert wird. Solange die Einführung läuft, speichert die Seite die Antwort aus
+  „Erzähl, wie war es?“ nicht; außerhalb ändert sich am Kochatelier nichts. Die Sichtprüfung bekommt die Bildschirme
+  der Schritte.
+- **Hier nicht prüfbar:** iPhone und Safari, vor allem das Auswahlfenster des iPhones in Schritt 2. Zum Abnehmen
+  braucht er eine gemeinsame Liste mit mindestens einem Kandidaten und „Intro erneut anzeigen“.
+- **Beim Bau zu klären:** dass die Einführung des Ateliers (die Wische am Stapel) nicht dazwischenkommt, wenn ein
+  Mitglied das Atelier zum ersten Mal öffnet und gleich im Tagesmenü steht (Stapel zu Ende).
 
 
 **Ablaufplan 2: Einführung am Menü mit seinen Bildschirmfotos (freigegeben und gebaut am 01.01.2027).**
@@ -2773,6 +2845,9 @@ kämen dann aus dem Fahrplan.
     Swipestapel““; zu den weiteren „Filter: andere Liste“ und „Filter: alle Listen“ (nicht gewählt: „Keine
     weiteren“); zu „Erzähl, wie war es?“: „Übung, nichts gespeichert“ (nicht gewählt: „Tipp zählt nur“); zum Beginn:
     „Wenn das Tagesmenü offen ist“ (nicht gewählt: „Sobald der Knopf erscheint“). Daraus entsteht Ablaufplan 15.
+69. **Ablaufplan 15 freigeben** (Einführung des Tagesmenüs im Kochatelier: die Kacheln, das Symbol an der Kachel als
+    Übung, „Zurück zum Swipestapel“, der Filter). Vorgelegt am 02.01.2027 als Auswahlfrage, dazu: wie weit die
+    Einführung in den Filter hineinführt (ein Schritt, bis zu allen Listen, hin und zurück). Offen.
 
 ## Nebenbefunde
 
