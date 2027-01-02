@@ -80,8 +80,11 @@ Ablaufplan 13 (Kochmodus, dazu der Multikochmodus als Übung mit zweitem Rezept)
 Teilen: zuerst die Folge des Kochmodus, dann die Übung. Teil 1, die Folge des Kochmodus mit drei Schritten, ist am
 selben Tag gebaut und an der laufenden App geprüft: Abschnitt „Einführung in der App“, „Ablaufplan 13, ergänzt“
 („Gebaut, Teil 1“, „Geprüft, Teil 1“). In `main` mit PR #4116 vom 02.01.2027, geöffnet auf sein „Ja, öffnen und
-mergen“ vom selben Tag (Frage 54); am iPhone nicht abgenommen (Frage 55). Teil 2, die Übung des Multikochmodus, ist
-nicht begonnen.
+mergen“ vom selben Tag (Frage 54); am iPhone nicht abgenommen (Frage 55). Teil 2, die Übung des Multikochmodus
+(eigene Folge mit drei Schritten, nur mit dem Schalter „parallel kochen“ der Rolle), ist am selben Tag gebaut und an
+der laufenden App geprüft („Gebaut, Teil 2“, „Geprüft, Teil 2“): Branch `claude/youthful-babbage-2ubqjl` (Commit
+6d2bd3c, noch kein PR); ob einer geöffnet wird, ist ihm als Frage 57 gestellt. Am iPhone nicht abgenommen (Frage 58).
+Beim Prüfen fiel ein Fehler der Kochsitzung auf, der mit der Einführung nichts zu tun hat (Frage 59, „Nebenbefunde“).
 Daneben stehen Technik und Skill für aufgenommene Filme, es gibt zwei, Kochbuch und Kochmodus, beide nicht
 abgenommen; ob sie weiterlaufen, ist offen, Frage 9).
 
@@ -169,8 +172,10 @@ zählen, ohne dass er bei der Seite ankommt (`ohneWirkung`), und die Liste nenne
 kann ein Schritt eine Übung sein (`uebung`): Die Einführung kennzeichnet seine Stelle, die Seite speichert dann
 nicht und meldet, was geübt wurde (`uebung.js`; unten, „Ablaufplan 9“, „Gebaut“). Seit dem Knopf „Zum Tagesmenü“
 (01.01.2027) kann ein Schritt eine Stelle zeigen, die die Seite noch nicht hat (`nachbau`, R14): Die Seite zeichnet
-sie selbst, solange der Schritt dran ist (`nachbau.js`; unten, „Ablaufplan 11“, „Gebaut“). Das sind die beiden
-Stellen, an denen eine Seite von der Einführung weiß. Seit der Folge des Kochmodus (02.01.2027) ist auch er eine
+sie selbst, solange der Schritt dran ist (`nachbau.js`; unten, „Ablaufplan 11“, „Gebaut“). Seit der Übung des
+Multikochmodus (02.01.2027) kann eine Übung über mehrere Schritte laufen (`uebungslauf`): Die Seite fragt, ob sie
+läuft, und nimmt am Ende selbst zurück, was sie dabei verändert hat (`uebungslauf.js`; unten, „Ablaufplan 13,
+ergänzt“, „Gebaut, Teil 2“). Das sind die drei Stellen, an denen eine Seite von der Einführung weiß. Seit der Folge des Kochmodus (02.01.2027) ist auch er eine
 Seite in `seiten.js`: Er steht da, solange die Rezeptansicht die Kopfzeile der App ausblendet. Rollt eine Stelle
 beim Wischen in einer Spur (die Schrittkarte), nennt der Schritt die Spur als `bedienbar`, sonst hält die
 Scroll-Sperre den Wisch an; und mit `danach` liegt der Rahmen nach dem Handgriff um eine andere Stelle (unten,
@@ -1133,7 +1138,7 @@ Rezepte.
 - **Gewählt** (seine Antworten im Auswahl-Dialog am 02.01.2027): die drei empfohlenen Stellen, „Keine weiteren“,
   „Übung mit zweitem Rezept“, „Eigene Folge, nächstes Rezept“.
 
-**Ablaufplan 13, ergänzt um den Multikochmodus als Übung (erneut vorgelegt und freigegeben am 02.01.2027; Teil 1, die Folge des Kochmodus, gebaut am selben Tag).**
+**Ablaufplan 13, ergänzt um den Multikochmodus als Übung (erneut vorgelegt und freigegeben am 02.01.2027; beide Teile gebaut am selben Tag: Teil 1 die Folge des Kochmodus, Teil 2 die Übung des Multikochmodus).**
 Die Folge des Kochmodus bleibt, wie oben vorgelegt, mit seinen zwei Entscheidungen: Der Tipp auf den Timer zählt nur,
 und an einem Rezept ohne Zeitangabe entfällt der Schritt. Der Schritt am Knopf allein (oben: „Multikochmodus, eine
 eigene Folge mit einem Schritt“) gilt nicht mehr; an seine Stelle tritt diese Folge.
@@ -1177,7 +1182,7 @@ eigene Folge mit einem Schritt“) gilt nicht mehr; an seine Stelle tritt diese 
 - **Entschieden** (seine Antworten im Auswahl-Dialog am 02.01.2027): „Ja, so bauen“; zum zweiten Rezept der Übung
   „Drei Rezepte zum Antippen“; zur Reihenfolge „Zwei Teile, Kochmodus zuerst“. Teil 1 ist die Folge des Kochmodus,
   Teil 2 die Übung des Multikochmodus.
-- **Gebaut, Teil 1: die Folge des Kochmodus** (02.01.2027, wie freigegeben; Teil 2 ist nicht begonnen):
+- **Gebaut, Teil 1: die Folge des Kochmodus** (02.01.2027, wie freigegeben):
   - Der Kochmodus ist für die Einführungen eine eigene Seite mit einer Folge, `kochmodus`
     (`src/components/einfuehrung/kochmodus.js`): drei Schritte mit den Sätzen `kochmodusKarte`, `kochmodusTimer`
     und `kochmodusLasche`, Deutsch wie freigegeben. Englisch: „Each card is one step of the recipe. Swipe left and
@@ -1250,6 +1255,95 @@ eigene Folge mit einem Schritt“) gilt nicht mehr; an seine Stelle tritt diese 
   - Nicht prüfbar: iPhone und Safari, dort vor allem der Wisch an der Karte unter der Einführung und ein Tipp auf
     „20 Min.“, bei dem der Finger etwas verrutscht. Nicht geprüft: die Rolle Kommentieren; ein echtes Tablet; ein
     Timer, der beim Beginn der Folge schon läuft (nur im Test der Schritte).
+- **Gebaut, Teil 2: die Übung des Multikochmodus** (02.01.2027, wie freigegeben bis auf den Punkt unter „Anders als
+  im Plan, Teil 2“):
+  - Der Kochmodus hat eine zweite Folge, `kochmodus-mehrere` (`src/components/einfuehrung/kochmodus.js`,
+    `folgen.js`): drei Schritte mit den Sätzen `kochmodusDazu`, `kochmodusWaehlen` und `kochmodusWechseln`, Deutsch
+    wie freigegeben. Englisch: „When you cook several dishes, this is where you add another recipe. Tap it.“, „Pick a
+    recipe to add. Just practice: after the introduction, only your own recipe is cooking again.“, „Your first recipe
+    keeps running in the background and waits here. Tap it and it comes back to the front. That ends the
+    introduction.“ Französisch: „Quand tu cuisines plusieurs plats, tu ajoutes ici une autre recette. Touche le
+    bouton.“, „Choisis une recette à ajouter. C’est pour t’exercer : après l’introduction, seule ta recette est de
+    nouveau en cours.“, „Ta première recette continue en arrière-plan et attend ici. Touche-la, et elle revient au
+    premier plan. L’introduction est alors terminée.“
+  - Sie hängt am Schalter `parallelKochen` der Rolle (`BRAUCHT` in `folgen.js`): Ohne ihn steht sie nicht an und
+    gilt nicht als gesehen. Sie beginnt nur an einem Rezept, das allein kocht: Der Knopf „Rezept dazunehmen“ ist da,
+    und es gibt weder Leiste noch Karussell. Kochen schon mehrere, kommt sie an diesem Rezept nicht.
+  - Mechanik, für alle Einführungen: Eine Übung kann über mehrere Schritte laufen. Die Schritte nennen denselben
+    Namen (`uebungslauf`); solange einer von ihnen dran ist, läuft sie, und sie endet mit der Einführung, auch nach
+    „Überspringen“ (`src/components/einfuehrung/uebungslauf.js`). Das Zeichen an der Stelle (`uebung`, Atelier und
+    Kochbuch) reicht hier nicht: Es gilt nur, solange ein Schritt seine Stelle zeigt.
+  - Die Kochsitzung hat einen Übungszustand (`beginneUebung`, `beendeUebung` in
+    `src/contexts/CookingSessionContext.js`), den die Rezeptansicht ein- und ausschaltet
+    (`src/components/rezeptansicht/useKochuebung.js`). Solange er läuft, schreibt sie nichts auf das Gerät und nichts
+    ans Konto, nimmt nichts von anderen Geräten an, zählt keinen Aufruf des dazugenommenen Rezepts und meldet nicht
+    „läuft im Hintergrund“. Am Ende steht sie wie bei Beginn; steht dann noch das Übungs-Rezept vorn, kommt zuerst
+    das eigene zurück, an seinem Schritt und mit seinen Portionen. Ohne Einführung ist der Zustand nie an.
+  - Das Fenster „Was kochst du dazu?“ (`src/components/CookingAddRecipeSheet.js`) zeigt in der Übung, wenn es keine
+    eigenen Vorschläge hat, bis zu drei Rezepte des Kochbuchs unter „Zum Üben“ (Englisch „To practise“, Französisch
+    „Pour t’exercer“). Ohne Einführung ist das Fenster unverändert.
+  - Einstellungen › Allgemein zeigt im Abschnitt „Kochmodus“ jetzt sechs Sätze je Sprache (R6).
+  - Sichtprüfung: Bildschirme `kochmodus-mehrere-einfuehrung-dazu`, `-waehlen` und `-wechseln`. Der letzte
+    scheitert, wenn nach der Übung am Konto ein Rezept in der Kochsitzung steht.
+  - Tests: `uebungslauf.test.js`, `CookingSessionContext.uebung.test.js`, dazu Fälle in `SeitenEinfuehrung.test.js`,
+    `CookingAddRecipeSheet.test.js` und `kochmodus.test.js` (dort am echten Kochmodus mit echter Kochsitzung).
+- **Von Claude beim Bauen entschieden, Teil 2** (von ihm nicht bestätigt):
+  - Welche drei Rezepte unter „Zum Üben“ stehen: die ersten drei des Kochbuchs, die Schritte haben, ohne das Rezept
+    vorn.
+  - Das Fenster ist in der Übung niedriger, höchstens 62 % des Bildschirms statt 78 %: Sonst hätte der Satz darüber
+    keinen Platz. Bei 320 × 568 px sind zwei der drei Rezepte ganz zu sehen, die Liste rollt.
+  - Die Meldung „… läuft im Hintergrund“ erscheint in der Übung nicht: Sie läge unter der Einführung und böte
+    „Zurück“ an.
+  - Während der Übung schreibt die Kochsitzung gar nichts, auch nicht für das eigene Rezept. Dass dieses Gerät das
+    Rezept im Kochmodus vorn hat, steht deshalb erst nach der Einführung am Konto: Sie beginnt, bevor die Kochsitzung
+    es geschrieben hat.
+  - Ein Rezept, das allein in der Kochsitzung steht (vom letzten Kochen oder von einem anderen Gerät), zählt als
+    „kocht allein“: Die Folge kommt, und danach steht es wieder an seinem Schritt.
+  - Im Schritt an der Leiste lässt sich ihr Rezept wie sonst nach links wischen; das Löschen dahinter lässt sich
+    nicht antippen.
+  - Schritt 2 wartet bis zu sechs Sekunden auf die Rezepte des Fensters. Hat das Kochbuch kein weiteres Rezept mit
+    Schritten und das Mitglied keine Vorschläge, entfallen Schritt 2 und 3 nach der Wartezeit.
+  - Ein Tablet hochkant bekommt die Folge nicht: Dort steht statt der Leiste ein Karussell, und die drei Sätze
+    stimmten nicht.
+- **Anders als im Plan, Teil 2:** Die Überschrift „Zum Üben“ ist ein Text des Fensters, in drei Sprachen, und lässt
+  sich nicht in den Einstellungen einrichten; der Plan zählte sie zu den einrichtbaren Sätzen. Einrichtbar sind die
+  drei Sätze der Schritte. Sonst nichts.
+- **Geprüft, Teil 2** (02.01.2027, an der laufenden App gegen die Emulatoren, Chromium im Handyformat mit echter
+  Berührung, Rolle Bearbeiten mit dem Schalter `parallelKochen`; Rezept mit vier Schrittkarten):
+  - Die ganze Folge bei 393 × 793, 375 × 667 und 320 × 568 px. Schritt 1: Der Rahmen liegt um den runden Knopf, der
+    Satz steht darunter. Tipps auf die Lasche und die Karte und ein Wisch bewirken nichts; der Tipp auf den Knopf
+    öffnet das Fenster. Schritt 2: Das Fenster steht hell und scharf im Rahmen, der Satz darüber, darin „Zum Üben“
+    mit drei Rezepten. Tipps auf „Abbrechen“, in die Suche (sie bekommt keinen Fokus) und über das Fenster bewirken
+    nichts.
+    Nach der Wahl steht das gewählte Rezept vorn, das erste in der Leiste, ohne Meldung. Schritt 3: Der Rahmen liegt
+    um die Leiste, der Satz darüber. Tipps auf Knopf, Karte und Lasche bewirken nichts; der Tipp auf das Rezept der
+    Leiste tauscht die beiden, und die Einführung endet. Danach kocht nur das erste Rezept, am selben Schritt, ohne
+    Leiste, und `kochmodus-mehrere` steht am Konto unter den gesehenen.
+  - An den Daten: Während der Übung und drei Sekunden danach führt die Kochsitzung am Konto und auf dem Gerät kein
+    zweites Rezept, und für das Übungs-Rezept ist kein Aufruf gezählt. Danach ist alles echt: Dasselbe Dazunehmen
+    (gesucht und angetippt) zeigt die Meldung, steht auf dem Gerät und am Konto und zählt einen Aufruf; das Fenster
+    ist wieder so hoch wie sonst und zeigt nur den Hinweis auf die Suche.
+  - „Überspringen“ in jedem der drei Schritte: Die Einführung ist weg, das Fenster zu, es kocht nur das erste
+    Rezept, gespeichert ist nichts; der nächste Wisch an der Schrittkarte geht wie immer.
+  - Ein Rezept, das schon in der Kochsitzung stand (von einem anderen Gerät, am dritten Schritt): Die Folge kommt,
+    in der Leiste steht „Schritt 3 / 4“, und nach der Übung steht es wieder am dritten Schritt, am Konto wie auf dem
+    Gerät.
+  - Keine Folge, und dann auch nicht als gesehen vermerkt: wenn schon zwei Rezepte kochen, ohne den Schalter, und im
+    Fenster 768 × 1024 px.
+  - Mit eigenem Vorschlag („Zuletzt gekocht“): Das Fenster zeigt den, „Zum Üben“ fehlt.
+  - Beide Folgen nacheinander: Am ersten Rezept läuft die Folge des Kochmodus; am selben Rezept kommt danach nichts
+    mehr, auch nicht beim erneuten Öffnen des Kochmodus. Am nächsten Rezept beginnt die Übung.
+  - Englisch und Französisch bei 320 × 568 px, Französisch auch bei 375 × 667: Die Sätze stehen vollständig da, die
+    Karte mit dem Satz ganz im Bild und nicht über der Stelle.
+  - Ein Fehler meiner ersten Fassung, der erst an der laufenden App auffiel: Bei 320 px Breite war im Fenster nur
+    ein Rezept ganz zu sehen. Das Fenster ist seither etwas höher (62 % statt 58 %).
+  - Bildschirme der Sichtprüfung hell und dunkel aufgenommen und angesehen: die drei Schritte der Übung, die drei
+    des Kochmodus und der Kochmodus ohne Einführung (14 Aufnahmen).
+  - `npm run test:ci` (498 Suites, 8991 Tests), Lint, knip und der Build sind grün. Startbudget: 350,3 kB von
+    352 kB, vorher 350,0; es bleiben 1,7 kB Luft (Tech-Check P88).
+  - Nicht prüfbar: iPhone und Safari; ein zweites Gerät, das während der Übung dieselbe Kochsitzung offen hat (nur
+    im Test: Was es schreibt, nimmt dieses Gerät in der Übung nicht an). Nicht geprüft: die Rollen Lesen und
+    Kommentieren; ein Timer, der während der Übung abläuft; ein echtes Tablet.
 
 
 **Ablaufplan 2: Einführung am Menü mit seinen Bildschirmfotos (freigegeben und gebaut am 01.01.2027).**
@@ -1972,7 +2066,7 @@ hat er jeweils den ersten Weg: „Eigener Satz ohne Favorit“, „Abfrage im Sc
 
 | Rang | Einführung | Schritte | Warum hier |
 |---|---|---|---|
-| 1 | Kochmodus (gebaut am 02.01.2027, drei Schritte: „Ablaufplan 13, ergänzt“, „Gebaut, Teil 1“; die Übung des Multikochmodus folgt als Teil 2) | 3 | Die erste Folge der Rezeptansicht endet mit dem Tipp in den Kochmodus und lässt das Mitglied dort allein |
+| 1 | Kochmodus (gebaut am 02.01.2027 in zwei Teilen: die Folge des Kochmodus mit drei Schritten und die Übung des Multikochmodus als eigene Folge mit drei Schritten; „Ablaufplan 13, ergänzt“) | 3 und 3 | Die erste Folge der Rezeptansicht endet mit dem Tipp in den Kochmodus und lässt das Mitglied dort allein |
 | 2 | Nachzug an den bestehenden (Tabelle oben, was „ja“ trägt) | rund 8 | kleine Schritte an Seiten, die jeder sieht |
 | 3 | Einkaufsliste | 3 | täglicher Gebrauch; „Habe ich immer da“ und Bring! erklärt nichts |
 | 4 | App auf den Home-Bildschirm (iPhone) | 4 | ohne das gibt es am iPhone keine Mitteilungen; braucht seine Fotos |
@@ -1984,7 +2078,7 @@ hat er jeweils den ersten Weg: „Eigener Satz ohne Favorit“, „Abfrage im Sc
 | 10 | Menü erstellen (Formular) | 3 | seltener als das Rezeptformular |
 
 Später oder nur auf seinen Wunsch: persönliche Daten, Events. Bei Freigabe der Funktion: Mein Netzwerk, „Für dich
-entdeckt“, paralleles Kochen. Keine Einführung: unten, „Ohne Einführung“.
+entdeckt“. Das parallele Kochen ist gebaut (Rang 1) und erscheint, sobald eine Rolle den Schalter hat. Keine Einführung: unten, „Ohne Einführung“.
 
 **1 · Kochmodus.** Beginnt beim ersten Öffnen des Kochmodus im Hochformat; nicht, wenn er aus dem Ablauf eines Menüs
 geöffnet ist.
@@ -2380,6 +2474,17 @@ kämen dann aus dem Fahrplan.
     neuen laufen: „So lassen“ (nicht gewählt: „Kochmodus erst am nächsten Rezept“). Dass der Satz an der Lasche das
     Schieben nennt, sie sich im Schritt aber nicht schieben lässt: „So lassen“ (nicht gewählt: „Satz ohne das
     Schieben“, „Im Schritt schiebbar machen“).
+57. **Pull Request für Teil 2 von Ablaufplan 13 (die Übung des Multikochmodus)?** Vorgelegt am 02.01.2027 als
+    Auswahlfrage, mit den Bildern der drei Schritte. Offen.
+58. **Abnahme am iPhone: die Übung des Multikochmodus.** Offen. Sie erscheint nur, wenn seine Rolle den Schalter
+    „parallel kochen“ hat (Benutzerverwaltung, Funktionen nach Berechtigung), und erst am nächsten Rezept nach der
+    Folge des Kochmodus. Zu achten ist auf das Fenster unter dem Satz, den Tipp auf die Leiste und darauf, dass
+    danach nur sein Rezept kocht.
+59. **Kochsitzung: Ein startendes Gerät leert die Sitzung am Konto. Was soll damit geschehen?** Vorgelegt am
+    02.01.2027 als Auswahlfrage (als Befund eintragen, gleich beheben, nichts tun); der Fund steht unter
+    „Nebenbefunde“. Offen.
+60. **Womit geht es nach der Übung des Multikochmodus weiter?** Vorgelegt am 02.01.2027 als Auswahlfrage
+    (Einkaufsliste, App auf den Home-Bildschirm, erst abnehmen). Offen.
 
 ## Nebenbefunde
 
@@ -2421,6 +2526,18 @@ dabei:
   `1f491874`); er hat am 01.01.2027 gewählt: „Nur in der Einführung“. Die Grenze ist zurückgenommen (Commit
   `9bb957ff`) und gilt nur, solange eine Einführung das Fenster zeigt (`src/components/CookDateModal.css`,
   `RatingModal.css`, je unter `[data-einfuehrung-platz]`).
+
+- **Noch ohne Nummer** (neu am 02.01.2027, beim Prüfen der Übung des Multikochmodus; nicht im Dashboard, ihm als
+  Frage 59 vorgelegt) Kochsitzung, Abgleich zwischen Geräten, nur mit dem Schalter „parallel kochen“: Steht am Konto
+  die Kochsitzung eines anderen Geräts (ein Rezept am dritten Schritt) und startet dann dieses Gerät die App, steht
+  am Konto eine Sekunde später eine leere Sitzung. Dieses Gerät selbst hat das Rezept übernommen; am Konto steht es
+  erst wieder, wenn sich hier etwas ändert (das Rezept wird geöffnet). Ein Gerät, das in der Zwischenzeit mitliest,
+  bekommt die leere Sitzung. Gesehen an der laufenden App gegen die Emulatoren, ohne jede Einführung, in drei von
+  drei Läufen; an echten Geräten nicht geprüft, und er hat den Abgleich mit zwei Geräten am 07.11.2026 als
+  erfolgreich getestet gemeldet. Die Ursache ist nicht gefunden. Vermutung: Die erste Antwort des Abos kommt aus dem
+  Zwischenspeicher des Geräts, das sich damit für abgeglichen hält und 0,6 s später seinen eigenen leeren Stand
+  schreibt (`src/contexts/CookingSessionContext.js`, Abo und Schreiben von `cookingSessions`). Im Dashboard gibt es
+  dazu keinen Befund (nachgesehen am 02.01.2027).
 
 Nicht eingetragen ist das Kochmodus-Symbol auf hellem Foto: Die App wählt dunkle Symbole, wenn am Foto „hell“
 vermerkt ist (`useSymbole` in `src/components/rezeptansicht/Rezeptbilder.js`; die Angabe entsteht beim Hochladen im

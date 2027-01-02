@@ -457,7 +457,8 @@ ihn übermittelt hat; nachprüfen lässt er sich von hier aus nicht.
   oder Menü (`besuch`, aus `src/app/Hauptapp.js`) und merkt sich je Öffnen, welche Seite dort schon eine Folge hatte
   und welche Folge dort nichts fand. Die Rezeptansicht ist die erste Seite mit mehreren Folgen (`rezeptansicht`,
   `rezeptansicht-danach`, `rezeptansicht-veroeffentlichen`), „Chefkoch & mehr“ seit dem 01.01.2027 die zweite
-  (`chefkoch`, `chefkoch-netzwerk`). Welche Folge an welcher Berechtigung der Rolle hängt, steht in `folgen.js`
+  (`chefkoch`, `chefkoch-netzwerk`), der Kochmodus seit dem 02.01.2027 die dritte (`kochmodus`, `kochmodus-mehrere`;
+  die zweite hängt am Schalter `parallelKochen` der Rolle). Welche Folge an welcher Berechtigung der Rolle hängt, steht in `folgen.js`
   (`BRAUCHT`); ohne die Berechtigung nennt `folgenVon` sie für dieses Mitglied nicht. Wie eine Folge für eine neue
   Funktion entsteht:
   `SKILL.md`, „Eine Einführung bauen“.
@@ -721,6 +722,18 @@ ihn übermittelt hat; nachprüfen lässt er sich von hier aus nicht.
   Seite ist die Kachel (`src/components/RecipeCard.js`, `handleNativeSelectChange`). Der Schritt wartet auf die
   Meldung der Kachel (`GEUEBT`), nicht auf die Wahl selbst (`change`): Sonst ginge er auch dann weiter, wenn die
   Kachel gespeichert hätte, und die Übung wäre schon beendet, wenn die Kachel danach fragt.
+  Die dritte Übung läuft über mehrere Schritte (seit dem 02.01.2027, Ablaufplan 13, Teil 2: im Kochmodus ein zweites
+  Rezept dazunehmen und zurückwechseln). Das Zeichen an der Stelle reicht dafür nicht, es gilt nur, solange ein
+  Schritt seine Stelle zeigt. Die Schritte nennen stattdessen denselben Namen (`uebungslauf`); solange einer von ihnen
+  dran ist, läuft die Übung, und sie endet mit der Einführung, auch nach „Überspringen“
+  (`src/components/einfuehrung/uebungslauf.js`). Die Seite fragt danach (`useUebungslauf`) und räumt am Ende auf: Die
+  Rezeptansicht schaltet den Übungszustand der Kochsitzung ein und aus
+  (`src/components/rezeptansicht/useKochuebung.js`, `beginneUebung` und `beendeUebung` in
+  `src/contexts/CookingSessionContext.js`). Solange er läuft, schreibt die Kochsitzung nichts auf das Gerät und
+  nichts ans Konto, nimmt nichts von anderen Geräten an, zählt keinen Aufruf des dazugenommenen Rezepts und meldet
+  nicht „läuft im Hintergrund“; danach steht sie wie bei Beginn, und das eigene Rezept steht wieder vorn, an seinem
+  Schritt. Was eine Seite in einer Übung über mehrere Schritte verändert, muss sie am Ende selbst zurücknehmen
+  können: Die Einführung kennt weiter keine Daten.
 - **Prüfen**: In der laufenden App am Handy. Nach einem Tipp, der nur zählt, ist nichts geschehen: kein Fenster,
   kein Formular, kein Link, nichts veröffentlicht, kein Plan am Menü. Ein Fenster öffnet sich, im Fenster lässt sich
   nur das Kreuz antippen, und nach dem Schließen ist nichts gespeichert (kein Kochdatum, keine Bewertung, keine
@@ -735,6 +748,11 @@ ihn übermittelt hat; nachprüfen lässt er sich von hier aus nicht.
   Einführung legt dieselbe Wahl das Rezept in die Liste, und der Stern merkt es. Die Sichtprüfung räumt dafür nicht
   mehr auf, sie vergleicht: Hat eine Einführung Liste oder Favoriten geändert, scheitert ihr Bildschirm
   (`bleibtUnberuehrt` in `scripts/screenshots/capture.js`).
+  Nach der Übung im Kochmodus führt die Kochsitzung am Konto (`cookingSessions/<uid>`) und auf dem Gerät
+  (`cookingSession_<uid>` im Speicher des Browsers) kein zweites Rezept, für das Übungs-Rezept ist kein Aufruf
+  gezählt (`recipeCalls`), und es kocht wieder nur das erste Rezept, am selben Schritt: nach dem letzten Tipp und
+  nach „Überspringen“ in jedem der drei Schritte. Danach speichert dasselbe Dazunehmen wieder. Der Bildschirm
+  `kochmodus-mehrere-einfuehrung-…` der Sichtprüfung scheitert, wenn am Konto ein Rezept der Übung steht.
   Am Bild (Bildschirme `…-einkauf-zu` der Rezeptansicht und der Menüansicht, `…-kochtagebuch-zu`, `…-bewerten-zu` der
   Sichtprüfung, hell und dunkel): Das Fenster steht ganz im Bild, hell und scharf, der Ring liegt um das Kreuz, und
   die Karte mit dem Satz steht darunter, nicht darauf. Die Testdaten der Sichtprüfung haben je einen Eintrag; den schweren Fall zeigt nur eine

@@ -230,6 +230,14 @@ Für jede Stelle steht im Plan, was ihr Tipp in der Einführung tut. Es gibt vie
   (`src/components/einfuehrung/uebung.js`; Vorbilder `src/components/kochatelier/Stapel.js` und die Wahl der Liste
   in `src/components/RecipeCard.js`). Der Schritt wartet auf diese Meldung (`ereignis: GEUEBT`), nie auf das
   Ereignis des Handgriffs selbst (`change`, `click`): Sonst ginge er auch weiter, wenn die Seite gespeichert hat.
+  Braucht das Üben mehrere Schritte (im Kochmodus ein zweites Rezept dazunehmen und zurückwechseln, 02.01.2027),
+  nennen sie denselben Namen (`uebungslauf: '<name>'`): Die Übung läuft, solange einer von ihnen dran ist, und endet
+  mit der Einführung, auch nach „Überspringen“. Die Seite fragt mit `useUebungslauf('<name>')` danach
+  (`src/components/einfuehrung/uebungslauf.js`) und nimmt am Ende selbst zurück, was sie verändert hat; Vorbild
+  `src/components/rezeptansicht/useKochuebung.js` mit dem Übungszustand der Kochsitzung. Plane so etwas nur, wenn
+  die Seite ihren Stand vom Beginn wiederherstellen kann, und sag im Plan, was in der Übung sonst noch ausbleibt
+  (Meldungen, Zähler, der Abgleich mit anderen Geräten). Geprüft wird an den Daten, in jedem Schritt auch mit
+  „Überspringen“, und mit einem Stand, den es vorher schon gab (ein Rezept, das von einem anderen Gerät kam).
 
 **Fehlt die Stelle beim ersten Besuch (R14).** Eine Stelle, die eine Seite erst mit Daten hat, kann die Einführung
 für ihren Schritt nachbauen. Der Eigentümer am 01.01.2027, zum Knopf „Zum Tagesmenü“ im Kochatelier: „Baue für die
