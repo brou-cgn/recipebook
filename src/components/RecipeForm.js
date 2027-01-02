@@ -7,7 +7,7 @@ import usePflichtfelder from '../hooks/usePflichtfelder';
 import useUndoableDelete from '../hooks/useUndoableDelete';
 import rezeptformularTexte from '../i18n/texte/rezeptformular';
 import { getCustomLists } from '../utils/customLists';
-import { containsHashForTypeahead, encodeRecipeLink } from '../utils/recipeLinks';
+import { containsHashForTypeahead } from '../utils/recipeLinks';
 import { hatEigenesBild, ladeKategorieBilder } from '../utils/rezeptBilder';
 import { schrittNummern } from '../utils/schrittNummern';
 import Button from './Button';
@@ -17,7 +17,9 @@ import FormularKopf from './FormularKopf';
 import RecipeTypeahead from './RecipeTypeahead';
 import SavingOverlay from './SavingOverlay';
 import UndoLeisten from './UndoLeisten';
+import { useMelde } from './einfuehrung/gemeldet';
 import { Autor, Entwurf, Notizen, PortionenUndDauer, Schwierigkeit } from './rezeptformular/Angaben';
+import Beispielzeile from './rezeptformular/Beispielzeile';
 import Hinweise from './rezeptformular/Hinweise';
 import ImportFenster from './rezeptformular/ImportFenster';
 import Kategorien from './rezeptformular/Kategorien';
@@ -26,7 +28,7 @@ import TitelUndBilder from './rezeptformular/TitelUndBilder';
 import Werkzeugleiste from './rezeptformular/Werkzeugleiste';
 import ZeilenListe from './rezeptformular/ZeilenListe';
 import {
-  darfEigenstaendig, hatText, kategorienDerListe, rezeptAus, stand, vorausgewaehlteListe, werteAus,
+  darfEigenstaendig, hatText, kategorienDerListe, rezeptAus, stand, verlinkteZutat, vorausgewaehlteListe, werteAus,
 } from './rezeptformular/formularWerte';
 import useFotos from './rezeptformular/useFotos';
 import useKiBearbeitung from './rezeptformular/useKiBearbeitung';
@@ -121,9 +123,8 @@ export default function RecipeForm({
     zutaten.schreibe(index, text);
     setVerlinkt(werte.ingredients[index].type === 'ingredient' && containsHashForTypeahead(text) ? index : null);
   };
-  const verlinke = ({ id, title }) => {
-    const menge = werte.ingredients[verlinkt].text.split('#')[0].trim();
-    zutaten.schreibe(verlinkt, [menge, encodeRecipeLink(id, title)].filter(Boolean).join(' '));
+  const verlinke = (rezept) => {
+    zutaten.schreibe(verlinkt, verlinkteZutat(werte.ingredients[verlinkt].text, rezept));
     setVerlinkt(null);
   };
 
@@ -176,6 +177,10 @@ export default function RecipeForm({
   useEffect(() => {
     eingaben?.melde(ungespeichert ? { werte, auswahl, raeumeAuf: fotos.raeumeAuf } : null);
   }, [eingaben, ungespeichert, werte, auswahl, fotos.raeumeAuf]);
+
+  // Die Einführung des Formulars beginnt nur an einem neuen Rezept, in dem noch nichts steht. Ein geteilter Link gehört dem Webimport,
+  // der mit ihm aufgeht: Dann wartet sie auf das nächste
+  useMelde('rezeptformular', !recipe && !vorhin && !initialWebImportUrl && !ungespeichert && !fenster && !speichert);
 
   let titel = recipe ? t('rezeptBearbeiten') : t('neuesRezept');
   if (recipe?.isTemp) titel = t('importPruefen');
@@ -231,13 +236,15 @@ export default function RecipeForm({
           pflicht={pflicht}
         />
         <Schwierigkeit {...felder} />
-        <ZeilenListe
-          art="ingredient"
-          zeilen={werte.ingredients}
-          aktionen={zutaten}
-          onSchreibe={schreibeZutat}
-          fehler={pflicht.feldFehler('ingredients', t('zutatFehlt'))}
-        />
+        <Beispielzeile rezepte={allRecipes}>
+          <ZeilenListe
+            art="ingredient"
+            zeilen={werte.ingredients}
+            aktionen={zutaten}
+            onSchreibe={schreibeZutat}
+            fehler={pflicht.feldFehler('ingredients', t('zutatFehlt'))}
+          />
+        </Beispielzeile>
         <ZeilenListe
           art="step"
           zeilen={werte.steps}

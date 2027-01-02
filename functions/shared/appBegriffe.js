@@ -54,6 +54,7 @@ const APP_BEGRIFFE = [
   ['rezeptformular.kiEinarbeiten', 'Änderungen einarbeiten', 'Apply changes', 'Intégrer les modifications'],
   ['rezeptformular.scanTitel', 'Rezept mit Kamera scannen', 'Scan recipe with the camera', 'Scanner une recette avec l’appareil photo'],
   ['rezeptformular.webimport', 'Webimport', 'Web import', 'Import web'],
+  ['rezeptformular.fotoscan', 'Fotoscan', 'Photo scan', 'Scan photo'],
   ['rezeptimport.webTitel', 'Rezept von Website importieren', 'Import recipe from a website', 'Importer une recette depuis un site web'],
   ['rezeptimport.csvTitel', 'Rezept importieren', 'Import recipe', 'Importer une recette'],
   ['chefkochUndMehr.miseEnPlace', 'Meine Mise en Place', 'My mise en place', 'Ma mise en place'],

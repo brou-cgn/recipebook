@@ -4,8 +4,9 @@
  * 22.11.2026, Eigentümer: Bereichsnamen werden übersetzt (docs/vorhaben/mehrsprachigkeit.md,
  * „Entschieden“). Wer einen Namen ändern will, ändert ihn nur hier. `atelier` ist die kurze
  * Form für die untere Navigation, `kochatelier` die lange für das Menü. `tagesmenue` ist das Tagesmenü im Kochatelier, `menue` das
- * Menü selbst, `rezeptansicht` das geöffnete Rezept, `kochmodus` sein Kochmodus, `menueansicht` das geöffnete Menü und
- * `einkaufsliste` das Fenster der Einkaufsliste, wie die Einstellungen sie bei den Sätzen ihrer Einführung nennen.
+ * Menü selbst, `rezeptansicht` das geöffnete Rezept, `kochmodus` sein Kochmodus, `menueansicht` das geöffnete Menü,
+ * `einkaufsliste` das Fenster der Einkaufsliste und `rezeptformular` das Formular für ein neues Rezept, wie die Einstellungen sie bei
+ * den Sätzen ihrer Einführung nennen.
  */
 export default {
   de: {
@@ -24,6 +25,7 @@ export default {
     kochmodus: 'Kochmodus',
     menueansicht: 'Menüansicht',
     einkaufsliste: 'Einkaufsliste',
+    rezeptformular: 'Rezeptformular',
   },
   en: {
     kueche: 'Kitchen',
@@ -41,6 +43,7 @@ export default {
     kochmodus: 'Cooking mode',
     menueansicht: 'Menu view',
     einkaufsliste: 'Shopping list',
+    rezeptformular: 'Recipe form',
   },
   fr: {
     kueche: 'Cuisine',
@@ -58,5 +61,6 @@ export default {
     kochmodus: 'Mode cuisine',
     menueansicht: 'Vue du menu',
     einkaufsliste: 'Liste de courses',
+    rezeptformular: 'Formulaire de recette',
   },
 };

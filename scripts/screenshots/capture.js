@@ -501,11 +501,11 @@ const EINFUEHRUNG_ITALIENISCH = 'rezept-aglio-olio';
 // Die Rezeptansicht hat drei Folgen, je geöffnetem Rezept läuft eine; „Chefkoch & mehr“ hat eine für „Mein Netzwerk“. Der Kochmodus
 // hat seine eigene: Sonst läge sie über jedem Bildschirm, der ihn öffnet. Und eine zweite für mehrere Rezepte zugleich. Ebenso die
 // Einkaufsliste: Ihre läge über jedem Bildschirm, der eine Liste mit Vorrat und „Bring!“ öffnet. Und das Tagesmenü im Kochatelier:
-// Seine läge über den Bildschirmen der gemeinsamen Kandidaten.
+// Seine läge über den Bildschirmen der gemeinsamen Kandidaten. Und das Formular eines neuen Rezepts.
 const EINFUEHRUNG_SEITEN = [
   'kueche', 'kochbuch', 'festtafel', 'atelier', 'tagesmenue', 'chefkoch', 'chefkoch-netzwerk', 'menue',
   'rezeptansicht', 'rezeptansicht-danach', 'rezeptansicht-veroeffentlichen', 'kochmodus', 'kochmodus-mehrere', 'menueansicht',
-  'einkaufsliste',
+  'einkaufsliste', 'rezeptformular',
 ];
 /** Testmodus an, und nur diese eine Folge steht noch aus: die Einführung einer Seite oder eine ihrer weiteren Folgen */
 async function nurEinfuehrungVon(seite) {
@@ -833,6 +833,20 @@ const SEITEN_EINFUEHRUNGEN = {
       tippeKreuz('.portion-selector-header'),
       tippeStelle('menueansicht-teilen'),
       tippeStelle('menueansicht-uhrzeiten'),
+    ],
+  },
+  // Ein neues Rezept („Ablaufplan 16“): Die Tipps auf die Liste, die Importe und „Speichern“ zählen nur. Die Zeile einer Zutat ist ein
+  // Beispiel, das nur für ihre Schritte dasteht (regeln.md R14): Swipe, Tipp und Rezeptsuche sind echt, ins Rezept kommt nichts. Den
+  // letzten Tipp macht kein Bildschirm: Er beendet die Einführung, das Formular bleibt leer stehen.
+  rezeptformular: {
+    oeffne: openNewRecipeForm,
+    schritte: ['liste', 'importe', 'zeile', 'raute', 'verlinken', 'speichern'],
+    weiter: [
+      (page) => page.locator('.toolbar-private-list').click(),
+      tippeStelle('formular-webimport'),
+      (page) => wischeStelle(page, -120),
+      (page) => page.locator('.form-list-item.beispiel input').click(),
+      (page) => page.locator('.recipe-typeahead-item').first().click(),
     ],
   },
 };

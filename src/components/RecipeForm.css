@@ -82,6 +82,12 @@
   }
 }
 
+/* Einführung des Formulars (einfuehrung/rezeptformular.js): Ist die Liste die Stelle, zählt der Tipp nur. Die Auswahl nimmt ihn nicht,
+   sonst öffnete er nebenbei das Menü des Systems */
+.toolbar-private-list[data-einfuehrung-uebung] select {
+  pointer-events: none;
+}
+
 :where(.recipe-form-container) .button-icon-img {
   width: 1.2rem;
   height: 1.2rem;
@@ -615,6 +621,18 @@
     background: var(--color-surface-warm);
     color: var(--color-text-muted);
   }
+}
+
+/* Beispielzeile der Einführung (rezeptformular/Beispielzeile.js): Auch wer den Griff trifft, wischt oder tippt die Zeile, und langes
+   Drücken markiert keinen Text */
+.form-list-item.beispiel .drag-handle {
+  pointer-events: none;
+}
+
+.form-list-item.beispiel input {
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
 }
 
 /* Context menu styles */

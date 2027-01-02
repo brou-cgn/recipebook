@@ -9,13 +9,14 @@ import kueche from './kueche';
 import menue from './menue';
 import menueansicht from './menueansicht';
 import rezeptansicht from './rezeptansicht';
+import rezeptformular from './rezeptformular';
 import tagesmenue from './tagesmenue';
 
 /**
  * Die Seiten mit einer Einführung, in der Reihenfolge der unteren Leiste (nach dem Kochatelier sein Tagesmenü), danach das Menü oben
- * rechts, das geöffnete Rezept mit seinem Kochmodus, das geöffnete Menü und die Einkaufsliste, ein Fenster über beiden; je Seite
- * `bereich` (ihr Name in i18n/texte/bereiche.js) und `schritte` (Aufbau: SeitenEinfuehrung.js). Das ist die Folge der Seite selbst, sie
- * heißt wie die Seite.
+ * rechts, das geöffnete Rezept mit seinem Kochmodus, das geöffnete Menü, die Einkaufsliste, ein Fenster über beiden, und das Formular
+ * für ein neues Rezept; je Seite `bereich` (ihr Name in i18n/texte/bereiche.js) und `schritte` (Aufbau: SeitenEinfuehrung.js). Das ist
+ * die Folge der Seite selbst, sie heißt wie die Seite.
  *
  * Kam später eine Funktion dazu, hat die Seite außerdem `folgen`: je weiterer Folge ihr Name und ihre Schritte
  * (`{ 'kochbuch-vorrat': [...] }`, regeln.md R8). Dieselben Namen stehen in folgen.js, dort entscheidet sich die Reihenfolge. Der Name
@@ -28,7 +29,9 @@ import tagesmenue from './tagesmenue';
  * Eine neue Seite braucht hier ihren Eintrag, ihre Sätze in i18n/texte/einfuehrung.js und in app/Hauptapp.js die Angabe, wann sie offen
  * dasteht. Die Felder in Einstellungen › Allgemein entstehen daraus von selbst, auch die einer weiteren Folge.
  */
-const SEITEN = { kueche, kochbuch, festtafel, atelier, tagesmenue, chefkoch, menue, rezeptansicht, kochmodus, menueansicht, einkaufsliste };
+const SEITEN = {
+  kueche, kochbuch, festtafel, atelier, tagesmenue, chefkoch, menue, rezeptansicht, kochmodus, menueansicht, einkaufsliste, rezeptformular,
+};
 
 export default SEITEN;
 
@@ -60,6 +63,7 @@ export const alleSchritte = (seite) => folgenVon(seite).flatMap((folge) => SCHRI
  * @param {object} kontext.currentUser - mit den Rechten seiner Rolle
  * @param {Array} kontext.listen - Listen, in die er Rezepte legen darf (assignableLists)
  * @param {Array} kontext.menues - Menüs, die er auf der Festtafel sieht
+ * @param {Array} kontext.rezepte - Rezepte, die er im Kochbuch sieht
  * @returns {Array<object>} die Schritte, die es für ihn gibt: Was seine Rolle nicht hat (`wenn`), kommt nicht vor
  */
 export function schritteFuer(folge, kontext) {

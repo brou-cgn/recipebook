@@ -21,10 +21,11 @@ const TEXTE = {
  * @param {Array<number>} [props.nummern] - je Zeile; ohne zählt jede
  * @param {object} props.aktionen - aus zeilenAktionen
  * @param {function(number, string): void} [props.onSchreibe]
- * @param {React.ReactNode} props.fehler - Meldung, wenn nichts ausgefüllt ist
+ * @param {function(): void} [props.onTippe] - nur am Beispiel der Einführung (Beispielzeile.js), siehe Zeile.js
+ * @param {React.ReactNode} [props.fehler] - Meldung, wenn nichts ausgefüllt ist
  * @param {React.ReactNode} [props.children] - weitere Knöpfe neben der Überschrift
  */
-export default function ZeilenListe({ art, zeilen, nummern, aktionen, onSchreibe = aktionen.schreibe, fehler, children }) {
+export default function ZeilenListe({ art, zeilen, nummern, aktionen, onSchreibe = aktionen.schreibe, onTippe, fehler, children }) {
   const t = useTexte(rezeptformularTexte);
   const { icon } = useButtonIcons();
   const [offeneZeile, setOffeneZeile] = useState(null); // die Zeile, die nach dem Wischen ihren Löschknopf zeigt
@@ -53,6 +54,7 @@ export default function ZeilenListe({ art, zeilen, nummern, aktionen, onSchreibe
             offen={zeile === offeneZeile}
             onOffen={(sichtbar) => setOffeneZeile((jetzt) => (jetzt === zeile || sichtbar ? sichtbar && zeile : jetzt))}
             onSchreibe={(text) => onSchreibe(index, text)}
+            onTippe={onTippe}
             onWechsleArt={() => aktionen.wechsleArt(index)}
             onEntferne={() => aktionen.entferne(zeile)}
           />

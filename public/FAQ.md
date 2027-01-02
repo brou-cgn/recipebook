@@ -246,7 +246,7 @@ Soll das Rezept nur für dich oder einen kleinen Kreis sein, nutze **„Privates
 ### Website importieren
 <!-- id: faq-website-importieren -->
 
-1. Öffne das Rezeptformular und tippe auf **„Rezept von Website importieren"**.
+1. Öffne das Rezeptformular und tippe auf **„Webimport"**.
 2. Füge die Adresse der Rezeptseite ein. Auch **Instagram Reels** gehen – die Beschreibung wird automatisch ausgelesen.
 3. Starte den Import. Er läuft im Hintergrund, du kannst währenddessen weiterarbeiten.
 4. Prüfe das Ergebnis, passe es bei Bedarf an und speichere.
@@ -256,7 +256,7 @@ Soll das Rezept nur für dich oder einen kleinen Kreis sein, nutze **„Privates
 
 Aus dem Kochbuch, von der Karteikarte oder aus der Zeitschrift:
 
-1. Öffne das Rezeptformular und tippe auf **„Rezept mit Kamera scannen"**.
+1. Öffne das Rezeptformular und tippe auf **„Fotoscan"**.
 2. Fotografiere das Rezept oder lade ein Bild hoch. Geht das Rezept über mehrere Seiten, füge weitere Seiten hinzu.
 3. Wähle die Sprache und starte die Analyse.
 4. Prüfe die erkannten Daten und speichere das Rezept.

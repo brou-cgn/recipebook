@@ -2,8 +2,8 @@ import { useEffect, useState, useSyncExternalStore } from 'react';
 
 /**
  * Seiten, die selbst melden, wann sie so dastehen, dass ihre Einführung beginnen kann: die Einkaufsliste, ein Fenster über einem
- * Rezept oder Menü (ShoppingListModal.js), und das Tagesmenü im Kochatelier (Tagesmenu.js). app/Hauptapp.js fragt danach wie nach
- * jeder anderen Seite.
+ * Rezept oder Menü (ShoppingListModal.js), das Tagesmenü im Kochatelier (Tagesmenu.js) und das Formular für ein neues Rezept
+ * (RecipeForm.js). app/Hauptapp.js fragt danach wie nach jeder anderen Seite.
  */
 const gemeldet = new Set();
 const hoerer = new Set();

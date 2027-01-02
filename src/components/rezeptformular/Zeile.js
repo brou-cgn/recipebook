@@ -37,10 +37,12 @@ const zusammen = (eine, andere) => ({
  * @param {boolean} props.offen - Löschknopf nach dem Wischen zu sehen
  * @param {function(boolean): void} props.onOffen
  * @param {function(string): void} props.onSchreibe
+ * @param {function(): void} [props.onTippe] - Die Zeile ist ein Beispiel der Einführung (Beispielzeile.js): Sie lässt sich wischen und
+ *   antippen, aber nicht ausfüllen, und ein langer Druck bewirkt nichts
  * @param {function(): void} props.onWechsleArt
  * @param {function(): void} props.onEntferne
  */
-export default function Zeile({ id, art, zeile, nummer, loeschIcon, offen, onOffen, onSchreibe, onWechsleArt, onEntferne }) {
+export default function Zeile({ id, art, zeile, nummer, loeschIcon, offen, onOffen, onSchreibe, onTippe, onWechsleArt, onEntferne }) {
   const t = useTexte(rezeptformularTexte);
   const texte = TEXTE[art];
   const ueberschrift = zeile.type === 'heading';
@@ -52,6 +54,10 @@ export default function Zeile({ id, art, zeile, nummer, loeschIcon, offen, onOff
   const { offset, isDeleteVisible, reset, handlers } = useSwipeToDelete({ isDeleteVisible: offen, onDeleteVisibleChange: onOffen });
   const [menue, setMenue] = useState(null); // Lage des Felds, solange das Menü daneben offen ist
   const { binden } = useLangerDruck((_, { rect }) => setMenue(rect));
+  // Am Beispiel bekommt das Feld auch nach einem Tipp keinen Fokus: Es gibt nichts zu schreiben
+  const gesten = onTippe
+    ? { ...handlers, readOnly: true, onMouseDown: (e) => e.preventDefault(), onClick: onTippe }
+    : zusammen(binden(zeile), handlers);
 
   // Schritte wachsen mit ihrem Text
   const feld = useRef(null);
@@ -62,7 +68,9 @@ export default function Zeile({ id, art, zeile, nummer, loeschIcon, offen, onOff
     feld.current.style.height = `${feld.current.scrollHeight}px`;
   }, [art, text]);
 
-  const klasse = ['form-list-item', isDragging && 'dragging', ueberschrift && 'heading-item', offset < 0 && 'swipe-delete-active'];
+  const klasse = [
+    'form-list-item', isDragging && 'dragging', ueberschrift && 'heading-item', offset < 0 && 'swipe-delete-active', onTippe && 'beispiel',
+  ];
   return (
     <div ref={ref} style={style} className={klasse.filter(Boolean).join(' ')}>
       <div className="swipe-delete-background" aria-hidden={!isDeleteVisible}>
@@ -96,7 +104,7 @@ export default function Zeile({ id, art, zeile, nummer, loeschIcon, offen, onOff
           placeholder={ueberschrift ? t('zwischenueberschrift') : t(texte.nummer, { nummer })}
           className={[ueberschrift && 'heading-input', link && 'recipe-link-input'].filter(Boolean).join(' ')}
           title={link ? t('verlinktesRezept', { name: link.recipeName }) : undefined}
-          {...zusammen(binden(zeile), handlers)}
+          {...gesten}
         />
         <button type="button" className="drag-handle" {...griff} aria-label={t(texte.verschieben)}>⋮⋮</button>
       </div>

@@ -14,7 +14,7 @@ import useKiLimit from './useKiLimit';
 /**
  * Über einem neuen Rezept: private Liste wählen und Rezepte importieren. Beim Prüfen eines Imports steht hier nur die Liste.
  * Die Import-Knöpfe tragen Symbol und Text und eine eigene Farbe (`.toolbar-importe` in Button.css), damit man sie vor dem
- * Abtippen sieht (Entscheidung des Eigentümers, 01.01.2027).
+ * Abtippen sieht (Entscheidung des Eigentümers, 01.01.2027). An ihrem Namen findet die Einführung sie (einfuehrung/rezeptformular.js).
  *
  * @param {object} props
  * @param {boolean} props.importe - gibt es Knöpfe zum Importieren? Welche, sagen die Rechte
@@ -66,6 +66,7 @@ export default function Werkzeugleiste({ importe, currentUser, privateLists, lis
         <div className="toolbar-importe">
           {webimport && (
             <Button
+              data-einfuehrung="formular-webimport"
               icon={symbol('webImport')}
               onClick={() => onImport({ art: 'web' })}
               title={erreicht ? t('limitImport', { limit }) : t('webImportTitel')}
@@ -77,6 +78,7 @@ export default function Werkzeugleiste({ importe, currentUser, privateLists, lis
           {fotoscan && (
             <>
               <Button
+                data-einfuehrung="formular-fotoscan"
                 icon={symbol('scanImage')}
                 onClick={() => fotoRef.current?.click()}
                 title={erreicht ? t('limitScan', { limit }) : t('scanTitel')}

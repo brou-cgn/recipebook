@@ -1,7 +1,7 @@
 /**
  * Texte der Einführung einer Seite (src/components/einfuehrung/SeitenEinfuehrung.js): der Rahmen aller Einführungen und je Seite ein Satz
  * je Schritt (kueche.js, kochbuch.js, festtafel.js, atelier.js, chefkoch.js, menue.js, rezeptansicht.js,
- * kochmodus.js, menueansicht.js, einkaufsliste.js, tagesmenue.js). Aufbau und Regeln: src/i18n/texte.js.
+ * kochmodus.js, menueansicht.js, einkaufsliste.js, tagesmenue.js, rezeptformular.js). Aufbau und Regeln: src/i18n/texte.js.
  *
  * Der Stil (Eigentümer, 02.01.2027; .claude/skills/onboarding-videos/regeln.md, R16; geprüft durch einfuehrung.test.js): Ein Satz
  * beschreibt, wozu die Stelle da ist, statt zum Tippen aufzufordern: ein Satz, höchstens zwei. Eine Geste nennt er nur, wo sie sich
@@ -126,6 +126,17 @@ export default {
     // Wer noch nichts ausgewählt hat (regeln.md R15)
     einkaufslisteVorratLeer: 'Noch leer: Über „Auswahl ändern“ wählst du später, was du immer da hast. Es steht dann nicht mehr auf der Liste.',
     einkaufslisteBring: 'Für unterwegs übergibst du die Liste an Bring!: alles, was nicht abgehakt ist, ohne das, was du immer da hast. Viel Spaß!',
+    // Formular für ein neues Rezept (rezeptformular.js). Die Tipps zählen nur; an der Zeile einer Zutat übt das Mitglied mit einem
+    // Beispiel, von dem nichts im Rezept bleibt (regeln.md R12 und R14). „Der rote Knopf“, weil sich sein Symbol einrichten lässt
+    formularListe: 'Hier entscheidest du, wer das Rezept sieht. Ohne private Sammlung steht es nach dem Speichern für alle im Kochbuch.',
+    formularImporte: 'Der Webimport liest ein Rezept von einer Website, der Fotoscan von einem Foto. Vor dem Speichern prüfst du das Ergebnis.',
+    // Wessen Rolle nur einen der beiden hat
+    formularWebimport: 'Der Webimport liest ein Rezept von einer Website. Vor dem Speichern prüfst du das Ergebnis.',
+    formularFotoscan: 'Der Fotoscan liest ein Rezept von einem Foto. Vor dem Speichern prüfst du das Ergebnis.',
+    formularZeile: 'Swipe die Zeile nach links: Der rote Knopf löscht sie. Am Griff verschiebst du sie, langes Drücken macht daraus eine Überschrift. Jetzt nur zum Üben.',
+    formularRaute: 'Ein # in der Zeile öffnet die Rezeptsuche. Damit verlinkst du ein anderes Rezept als Zutat, zum Beispiel eine Soße.',
+    formularVerlinken: 'Wähle ein Rezept, es steht dann als Zutat in der Zeile. Jetzt nur zum Üben.',
+    formularSpeichern: 'Dieser Knopf speichert dein Rezept, der linke bricht ab. Viel Spaß!',
   },
   en: {
     name: 'Introduction',
@@ -207,6 +218,14 @@ export default {
     einkaufslisteVorrat: 'What is always in your kitchen is in this section instead of on the list. If something has run out after all, a tap puts it back for this time.',
     einkaufslisteVorratLeer: 'Still empty: with “Edit selection” you choose later what is always in your kitchen. It is then no longer on the list.',
     einkaufslisteBring: 'For the shop, you hand the list over to Bring!: everything that is not ticked off, without what is always in your kitchen. Have fun!',
+    formularListe: 'Here you decide who sees the recipe. Without a private collection, it is in the cookbook for everyone once you save it.',
+    formularImporte: 'Web import reads a recipe from a website, photo scan from a photo. You check the result before you save it.',
+    formularWebimport: 'Web import reads a recipe from a website. You check the result before you save it.',
+    formularFotoscan: 'Photo scan reads a recipe from a photo. You check the result before you save it.',
+    formularZeile: 'Swipe the line to the left: the red button deletes it. You move it with the handle, and a long press turns it into a heading. Just practice for now.',
+    formularRaute: 'A # in the line opens the recipe search. That is how you link another recipe as an ingredient, for example a sauce.',
+    formularVerlinken: 'Choose a recipe; it then appears as an ingredient in the line. Just practice for now.',
+    formularSpeichern: 'This button saves your recipe, the left one cancels. Have fun!',
   },
   fr: {
     name: 'Introduction',
@@ -288,5 +307,13 @@ export default {
     einkaufslisteVorrat: 'Ce que tu as toujours chez toi figure dans cette section, et non sur la liste. S’il en manque quand même, un appui le remet sur la liste pour cette fois.',
     einkaufslisteVorratLeer: `Encore vide${NBSP}: avec «${NBSP}Modifier la sélection${NBSP}», tu choisiras plus tard ce que tu as toujours chez toi. Cela ne figurera alors plus sur la liste.`,
     einkaufslisteBring: `Pour les courses, tu envoies la liste à Bring!${NBSP}: tout ce qui n’est pas coché, sans ce que tu as toujours chez toi. Amuse-toi bien${NBSP}!`,
+    formularListe: 'C’est ici que tu décides qui voit la recette. Sans collection privée, elle est visible par tous dans les recettes une fois enregistrée.',
+    formularImporte: 'L’import web lit une recette sur un site, le scan photo sur une photo. Tu vérifies le résultat avant d’enregistrer.',
+    formularWebimport: 'L’import web lit une recette sur un site. Tu vérifies le résultat avant d’enregistrer.',
+    formularFotoscan: 'Le scan photo lit une recette sur une photo. Tu vérifies le résultat avant d’enregistrer.',
+    formularZeile: `Balaie la ligne vers la gauche${NBSP}: le bouton rouge la supprime. La poignée la déplace, un appui long en fait un titre. Pour l’instant, c’est juste un exercice.`,
+    formularRaute: 'Un # dans la ligne ouvre la recherche de recettes. Tu relies ainsi une autre recette comme ingrédient, par exemple une sauce.',
+    formularVerlinken: 'Choisis une recette, elle s’affiche ensuite comme ingrédient dans la ligne. Pour l’instant, c’est juste un exercice.',
+    formularSpeichern: `Ce bouton enregistre ta recette, celui de gauche annule. Amuse-toi bien${NBSP}!`,
   },
 };

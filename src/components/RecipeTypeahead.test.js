@@ -40,6 +40,15 @@ describe('RecipeTypeahead', () => {
     expect(screen.getByPlaceholderText('Rezept suchen...')).toBeInTheDocument();
   });
 
+  test('takes the focus right away, except where the keyboard should stay down (introduction of the form)', () => {
+    const suche = { recipes: mockRecipes, onSelect: mockOnSelect, onCancel: mockOnCancel, inputValue: '#' };
+    const { unmount } = render(<RecipeTypeahead {...suche} />);
+    expect(screen.getByPlaceholderText('Rezept suchen...')).toHaveFocus();
+    unmount();
+    render(<RecipeTypeahead {...suche} ohneTastatur />);
+    expect(screen.getByPlaceholderText('Rezept suchen...')).not.toHaveFocus();
+  });
+
   test('displays all recipes when no search query', () => {
     render(
       <RecipeTypeahead

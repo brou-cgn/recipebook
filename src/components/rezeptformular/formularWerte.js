@@ -1,5 +1,6 @@
 import { getAutoAssignedIngredients } from '../../utils/ingredientIdMatching';
 import { expandSaltAndPepperIngredients, formatIngredientSpacing, istDieselbeZutat } from '../../utils/ingredientUtils';
+import { encodeRecipeLink } from '../../utils/recipeLinks';
 import { eigeneRezeptBilder, ohneGespeicherteKategoriebilder } from '../../utils/rezeptBilder';
 import { withSignatureStep } from '../../utils/signatureStep';
 import { findeSpeisekategorien } from '../../utils/speisekategorie';
@@ -10,6 +11,13 @@ const alsListe = (wert) => [wert || []].flat();
 export const hatText = (zeile) => Boolean(zeile.text?.trim());
 
 export const leereZeile = (type) => ({ type, text: '' });
+
+/**
+ * Der Text einer Zutat, sobald sie ein Rezept verlinkt: Was vor dem „#“ steht, ist die Menge.
+ * @param {string} text - die Zutat mit dem „#“
+ * @param {object} rezept - das gewählte; verlinkt wird mit seinem Originaltitel
+ */
+export const verlinkteZutat = (text, { id, title }) => [text.split('#')[0].trim(), encodeRecipeLink(id, title)].filter(Boolean).join(' ');
 
 /** Zutaten oder Schritte als Zeilen des Formulars. Gespeichert sind sie als Text oder als Objekt; leer steht eine Zeile zum Ausfüllen da. */
 export const alsZeilen = (eintraege, type) => (eintraege?.length > 0

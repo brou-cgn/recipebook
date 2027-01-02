@@ -122,9 +122,10 @@ function Folge({ name, kontext, eigeneTexte, onBrauchtTexte, onEnde }) {
  * @param {object} props.currentUser
  * @param {Array} props.listen - Listen, in die er Rezepte legen darf
  * @param {Array} props.menues - Menüs, die er auf der Festtafel sieht
+ * @param {Array} props.rezepte - Rezepte, die er im Kochbuch sieht
  * @param {function('fertig'|'uebersprungen'|'leer'): void} props.onEnde
  */
-export default function Einfuehrung({ folge, currentUser, listen, menues, onEnde }) {
+export default function Einfuehrung({ folge, currentUser, listen, menues, rezepte, onEnde }) {
   const [eigeneTexte, setEigeneTexte] = useState(null);
   const [gebraucht, setGebraucht] = useState(false);
   const brauchtTexte = useCallback(() => setGebraucht(true), []);
@@ -144,7 +145,7 @@ export default function Einfuehrung({ folge, currentUser, listen, menues, onEnde
     <Folge
       key={folge}
       name={folge}
-      kontext={{ currentUser, listen, menues }}
+      kontext={{ currentUser, listen, menues, rezepte }}
       eigeneTexte={eigeneTexte}
       onBrauchtTexte={brauchtTexte}
       onEnde={onEnde}

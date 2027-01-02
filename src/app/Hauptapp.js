@@ -113,15 +113,18 @@ export default function Hauptapp({ anmeldung, startlinks, weiterImKochbuch, onSt
   // seine eigene; ob er hochkant dasteht, liest sie an der Seite ab. Die Menüansicht liegt unter einem daraus geöffneten Rezept; an
   // welchen Menüs ihre Einführung etwas zeigt, liest sie an der Seite ab. Die Einkaufsliste ist ein Fenster über Rezept oder Menü:
   // Es meldet selbst, wann es für seine Einführung dasteht, und geht dann allem darunter vor. Ebenso meldet das Kochatelier, wann
-  // das Tagesmenü einer gemeinsamen Liste dasteht: Es hat seine eigene Einführung, die des Ateliers gilt dem Stapel.
+  // das Tagesmenü einer gemeinsamen Liste dasteht: Es hat seine eigene Einführung, die des Ateliers gilt dem Stapel. Und das Formular
+  // meldet, wann ein neues Rezept noch leer dasteht.
   const [menueOffen, setMenueOffen] = useState(false);
   const [headerVisible, setHeaderVisible] = useState(true);
   const rezeptOffen = nav.selectedRecipe && !nav.isSettingsOpen && !nav.profil && !nav.formularOffen && !rezepte.ablaufWeg.weg;
   const einkaufslisteOffen = useGemeldet('einkaufsliste');
   const tagesmenueOffen = useGemeldet('tagesmenue');
+  const formularLeer = useGemeldet('rezeptformular');
   const offeneSeite = [
     ['einkaufsliste', einkaufslisteOffen],
     ['menue', menueOffen],
+    ['rezeptformular', formularLeer && daten.recipesLoaded],
     ['rezeptansicht', rezeptOffen && headerVisible],
     ['kochmodus', rezeptOffen && !headerVisible],
     ['menueansicht', nav.selectedMenu && !nav.selectedRecipe && !nav.isSettingsOpen && !nav.profil && !nav.formularOffen && daten.recipesLoaded],
@@ -270,6 +273,7 @@ export default function Hauptapp({ anmeldung, startlinks, weiterImKochbuch, onSt
                 currentUser={currentUser}
                 listen={daten.assignableLists}
                 menues={daten.menus}
+                rezepte={daten.recipes}
                 onEnde={einfuehrung.beende}
               />
             </Suspense>

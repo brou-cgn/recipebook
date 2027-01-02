@@ -14,13 +14,17 @@ import useKategorieBilder from '../hooks/useKategorieBilder';
 /**
  * RecipeTypeahead component for selecting recipes with fuzzy search
  * Appears when user types "#" in an ingredient field
+ *
+ * `ohneTastatur`: Das Suchfeld bekommt beim Öffnen keinen Fokus, am Handy bleibt die Tastatur unten. So zeigt die Einführung die Suche
+ * (rezeptformular/Beispielzeile.js): Gewählt wird dort aus der Liste.
  */
 function RecipeTypeahead({ 
   recipes, 
   onSelect, 
   onCancel, 
   inputValue, 
-  position 
+  position,
+  ohneTastatur = false
 }) {
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedIndex, setSelectedIndex] = useState(0);
@@ -113,7 +117,7 @@ function RecipeTypeahead({
           onChange={(e) => setSearchQuery(e.target.value)}
           onKeyDown={handleKeyDown}
           placeholder={t('rezeptSuchen')}
-          autoFocus
+          autoFocus={!ohneTastatur}
         />
         <RowIconButton label={tAllgemein('schliessen')} onClick={onCancel}>
           <CloseThinIcon />
