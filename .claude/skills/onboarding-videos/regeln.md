@@ -812,7 +812,7 @@ ihn übermittelt hat; nachprüfen lässt er sich von hier aus nicht.
 - **Umgesetzt**: Festtafel: der Schritt `festtafelAlleOhne` in `src/components/einfuehrung/festtafel.js`; ob eines
   der Menüs ein Favorit ist, sagt die Seite am Favoriten-Knopf (`data-favoriten` in `src/components/MenuList.js`).
   Einkaufsliste: eine Regel in `src/components/VorratFach.css`, die nur gilt, solange eine Einführung das Fenster
-  zeigt. Stand und Prüfung: Tracker, „Ablaufplan 12“.
+  zeigt. Stand und Prüfung: Tracker, „Ablaufplan 12“ (PR #4115).
 - **Prüfen**: Mit einem neuen Konto (keine Favoriten, nie nach dem Vorrat gefragt), auch bei 320 px Breite. Auf
   der Festtafel steht nach dem ersten Tipp der Satz für die leere Seite; mit einem Favoriten der bisherige. Im
   Schritt der Einkaufsliste steht im Fenster die Liste und keine Abfrage; nach der Einführung stellt das erste
