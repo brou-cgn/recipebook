@@ -76,7 +76,7 @@ Am 02.01.2027 hat er gewählt, zuerst die zwei Prüfpunkte des Fahrplans an der 
 Beide sind bestätigt, der Befund steht im „Fahrplan“, „Die zwei Prüfpunkte, an der App angesehen“. Was daraus folgt,
 hat er am selben Tag gewählt (Fragen 45 bis 48; `regeln.md`, R15; „Einführung in der App“, „Ablaufplan 12“).
 Ablaufplan 12 ist am 02.01.2027 gebaut und an der laufenden App geprüft (PR #4115).
-Ablaufplan 13 (Kochmodus, dazu der Multikochmodus) liegt ihm seit dem 02.01.2027 zur Freigabe vor; gebaut ist nichts.
+Ablaufplan 13 (Kochmodus, dazu der Multikochmodus) hat er am 02.01.2027 nicht freigegeben: Es fehlt der Wechsel zwischen zwei Rezepten. Die Stellen des Multikochmodus liegen ihm zur Auswahl vor (Frage 52); gebaut ist nichts.
 Daneben stehen Technik und Skill für aufgenommene Filme, es gibt zwei, Kochbuch und Kochmodus, beide nicht
 abgenommen; ob sie weiterlaufen, ist offen, Frage 9).
 
@@ -1025,7 +1025,7 @@ selben Tag: „Eigener Satz ohne Favorit“ und „Abfrage im Schritt weglassen�
   - Nicht prüfbar: iPhone und Safari. Nicht geprüft: die Rolle Kommentieren; Englisch und Französisch am Fenster
     der Einkaufsliste (dessen Satz ist unverändert); das Fenster in der dunklen Ansicht bei 320 px.
 
-**Ablaufplan 13: Einführung des Kochmodus, dazu der Multikochmodus (zur Freigabe vorgelegt am 02.01.2027).**
+**Ablaufplan 13: Einführung des Kochmodus, dazu der Multikochmodus (vorgelegt am 02.01.2027, von ihm am selben Tag nicht freigegeben: Der Multikochmodus mit dem Wechsel zwischen zwei Rezepten fehlt; wird ergänzt).**
 Seine Wahl vom selben Tag: womit weiter, „Kochmodus“; als Stellen „Schrittkarte wischen“, „Timer „20 Min.““, „Lasche
 „Kochmodus““ und, als eigene Antwort, „Multikochmodus“; keine weiteren (Fragen 49 und 50). Gelesen am Code und an der
 laufenden App angesehen („Fahrplan“, „1 · Kochmodus“; der Multikochmodus unten).
@@ -1076,6 +1076,10 @@ laufenden App angesehen („Fahrplan“, „1 · Kochmodus“; der Multikochmodu
   Dazu, in der Frage nach der Freigabe: ob ein Satz das Querformat nennt. Empfohlen: nein, die Sätze bleiben kurz.
   Mit Satz hieße Schritt 1: „Jede Karte ist ein Schritt. Wische nach links, und der nächste kommt. Drehst du das
   Handy quer, stehen die Schritte untereinander.“
+- **Entschieden** (seine Antworten im Auswahl-Dialog am 02.01.2027): zum Timer „Tipp zählt nur“; zum Rezept ohne
+  Zeitangabe „Schritt entfällt dort“. Zur Freigabe kein Ja, sondern: „Es fehlt noch der Multikochmodus und Wechsel
+  zwischen zwei Rezepten im Kochmodus“; zum Multikochmodus „Mehr zeigen“. Der eine Schritt am Knopf genügt ihm also
+  nicht. Als Nächstes: die Stellen des Multikochmodus zur Auswahl (Frage 52), dann der ergänzte Plan.
 - **Was es nach sich zieht:** vier neue Sätze in drei Sprachen, einrichtbar (R6); zwei neue Namen am Profil. Die
   Folge des Multikochmodus sieht niemand, solange der Schalter für keine Rolle an ist (wie er im echten Projekt
   steht, ist von hier nicht geprüft). Das Startbudget hat 2 kB Luft (Tech-Check P88); reicht es nicht, steht das vor
@@ -2200,7 +2204,12 @@ kämen dann aus dem Fahrplan.
 51. **Ablaufplan 13 (Kochmodus, dazu der Multikochmodus) freigeben?** Vorgelegt am 02.01.2027 als Auswahlfragen:
     die Freigabe (mit oder ohne Satz zum Querformat), der Tipp auf den Timer (zählt nur oder echt), das Rezept ohne
     Zeitangabe (Schritt entfällt oder eigene Folge) und der Multikochmodus (eigene Folge mit einem Schritt, derselbe
-    Schritt in der Folge des Kochmodus, oder mehr zeigen). Offen.
+    Schritt in der Folge des Kochmodus, oder mehr zeigen). Beantwortet am selben Tag: statt der Freigabe die eigene
+    Antwort „Es fehlt noch der Multikochmodus und Wechsel zwischen zwei Rezepten im Kochmodus“; zum Timer „Tipp
+    zählt nur“; zum Rezept ohne Zeitangabe „Schritt entfällt dort“; zum Multikochmodus „Mehr zeigen“. Der Plan ist
+    damit nicht freigegeben: Er wird um den Multikochmodus mit dem Wechsel ergänzt und neu vorgelegt.
+52. **Welche Stellen des Multikochmodus soll die Einführung erklären, und wie kommt sie an das zweite Rezept?**
+    Vorgelegt am 02.01.2027 als Auswahlfragen. Offen.
 
 ## Nebenbefunde
 

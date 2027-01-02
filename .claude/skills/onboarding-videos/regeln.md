@@ -143,6 +143,12 @@ ihn übermittelt hat; nachprüfen lässt er sich von hier aus nicht.
   selben Tag im Auswahl-Dialog (Mehrfachauswahl): „Schrittkarte wischen“, „Timer „20 Min.““, „Lasche „Kochmodus““ und
   als eigene Antwort dazu: „Multikochmodus“. Zu den weiteren Stellen (die Balken oben, „Heute gekocht“, die Zutaten
   unten): „Keine weiteren“.
+  Zum Ablaufplan 13 dazu (drei Schritte: Schrittkarte, Timer, Lasche; der Multikochmodus als eigene Folge mit einem
+  Schritt am Knopf „Rezept dazunehmen“) am selben Tag im Auswahl-Dialog, statt der Freigabe als eigene Antwort: „Es
+  fehlt noch der Multikochmodus und Wechsel zwischen zwei Rezepten im Kochmodus“. Zur Frage, wie die Einführung den
+  Multikochmodus erklären soll: „Mehr zeigen“ (nicht gewählt: „Eigene Folge, ein Schritt“, „Ein Schritt in derselben
+  Folge“). Zum Tipp auf den Timer: „Tipp zählt nur“ (nicht gewählt: „Echt: starten und stoppen“). Zum Rezept ohne
+  Zeitangabe: „Schritt entfällt dort“ (nicht gewählt: „Eigene Folge für den Timer“).
 - **Heißt**: Ein Video erklärt genau eine Seite der App und nur das, was dort zu sehen und zu tun ist. Es führt
   nicht über mehrere Seiten (kein Weg „vom Rezept in den Kochmodus“), und es ist kurz. Für das Kochbuch hat er die
   vier Punkte selbst genannt; sie sind der Inhalt von `kochbuch`. Nennt er für eine Seite nur einen Punkt (im Menü
@@ -214,8 +220,11 @@ ihn übermittelt hat; nachprüfen lässt er sich von hier aus nicht.
     (`docs/vorhaben/parallel-kochen.md`; so heißen dort auch seine Entwürfe). Am Handy hochkant sind das die
     Titelzeile mit dem Knopf „Rezept dazunehmen“, das Fenster „Was kochst du dazu?“ und die Leiste der Rezepte im
     Hintergrund. Claude hatte es nicht vorgeschlagen, weil es nur hat, wessen Rolle der Schalter `parallelKochen`
-    freigibt (Vorgabe: für alle Rollen aus). Welche Stellen davon er meint, hat er nicht gesagt; ob es in der Folge
-    des Kochmodus steht oder eine eigene bekommt (R8, wie „Mein Netzwerk“), steht ihm im Ablaufplan zur Wahl.
+    freigibt (Vorgabe: für alle Rollen aus). Welche Stellen davon er meint, hatte er zuerst nicht gesagt. Ein Schritt
+    am Knopf allein war ihm zu wenig: Er will auch den Wechsel zwischen zwei Rezepten erklärt haben („Es fehlt noch
+    der Multikochmodus und Wechsel zwischen zwei Rezepten im Kochmodus“, „Mehr zeigen“). Gelesen: Dazu gehören der
+    Knopf, das Fenster „Was kochst du dazu?“ und die Leiste, auf der ein Tipp das Rezept nach vorn holt. Die Leiste
+    steht erst da, wenn ein zweites Rezept kocht; wie die Einführung dorthin kommt, steht ihm zur Wahl.
   - „Links-Swipe“: In der App wischt man die Kachel nach rechts, das Symbol erscheint dann links (`RecipeCard.js`).
     Das Video zeigt, was die App tut, und die Einblendung sagt „nach rechts“.
   - Das Hinzufügen selbst zeigt `kochbuch` nicht, nur den Wisch und das Symbol: Die Wahl der Liste ist ein
