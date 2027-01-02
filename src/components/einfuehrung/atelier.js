@@ -1,16 +1,19 @@
 import { GEUEBT } from './uebung';
 
 /**
- * Einführung des Kochateliers: die oberste Karte des Stapels dreimal wischen, je Richtung einmal, „Meine Auswahl“ öffnen und wieder
- * schließen, den Filter öffnen. Die drei Wische hat der Eigentümer am 01.01.2027 verlangt (.claude/skills/onboarding-videos/regeln.md,
- * R12; docs/vorhaben/onboarding-videos.md, „Ablaufplan 9“), die übrigen Schritte sind ein Vorschlag. Aufbau eines Schritts:
- * SeitenEinfuehrung.js.
+ * Einführung des Kochateliers: die oberste Karte des Stapels dreimal wischen, je Richtung einmal, den Knopf „Zum Tagesmenü“ antippen,
+ * „Meine Auswahl“ öffnen und wieder schließen, den Filter öffnen. Die drei Wische und den Knopf „Zum Tagesmenü“ hat der Eigentümer
+ * am 01.01.2027 verlangt (.claude/skills/onboarding-videos/regeln.md, R12 und R14; docs/vorhaben/onboarding-videos.md, „Ablaufplan
+ * 9“ und „Ablaufplan 11“), die übrigen Schritte sind ein Vorschlag. Aufbau eines Schritts: SeitenEinfuehrung.js.
  *
  * Die Wische sind eine Übung: Die Karte fliegt hinaus und liegt danach wieder oben, abgestimmt wird nicht (Stapel.js, uebung.js).
  * Nach der Einführung stimmt jeder Wisch wieder ab.
  *
+ * „Zum Tagesmenü“ hat die Seite erst mit einem gemeinsamen Kandidaten, ein neues Mitglied also nie. Für den Schritt zeigt sie den
+ * Knopf trotzdem, so wie er später dasteht (nachbau.js); sein Tipp zählt nur und öffnet nichts.
+ *
  * Die Stellen setzt die Seite: `data-einfuehrung="stapel"` und `data-einfuehrung="stapel-karte"` (Stapel.js),
- * `data-einfuehrung="atelier-auswahl"` und `"atelier-filter"` an den runden Knöpfen (AtelierKnopf.js),
+ * `data-einfuehrung="atelier-tagesmenue"`, `"atelier-auswahl"` und `"atelier-filter"` an den runden Knöpfen (AtelierKnopf.js),
  * `data-einfuehrung="atelier-auswahl-offen"` an der offenen Auswahl (Tagesmenu.js).
  */
 
@@ -64,6 +67,19 @@ const SCHRITTE = [
   uebt('atelierParken', 'rechts'),
   uebt('atelierArchivieren', 'links', KARTE_LIEGT_DA),
   uebt('atelierKochen', 'hoch', KARTE_LIEGT_DA),
+  {
+    text: 'atelierTagesmenue',
+    // Die Seite zeigt den Knopf für diesen Schritt, auch wenn es noch keinen Kandidaten gibt; nur über dem Stapel (Tagesmenu.js)
+    nachbau: 'atelier-tagesmenue',
+    ziel: () => finde('[data-einfuehrung="atelier-tagesmenue"]'),
+    ereignis: 'click',
+    // Der Tipp zählt nur: Auch der echte Knopf öffnet das Tagesmenü in der Einführung nicht (regeln.md R14)
+    ohneWirkung: true,
+    rund: true,
+    rand: KNOPF_RAND,
+    // Die Seite zeichnet ihn im nächsten Augenblick. Steht kein Stapel da, kommt er nicht
+    geduld: 600,
+  },
   {
     text: 'atelierAuswahl',
     wenn: mitAuswahl,

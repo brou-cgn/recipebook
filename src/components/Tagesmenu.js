@@ -2,6 +2,7 @@ import React, { useMemo, useRef, useState } from 'react';
 import './Tagesmenu.css';
 import Scrollbalken from './Scrollbalken';
 import TagesmenuFilterOverlay from './TagesmenuFilterOverlay';
+import { useNachbau } from './einfuehrung/nachbau';
 import AtelierKnopf from './kochatelier/AtelierKnopf';
 import EigeneGruppen from './kochatelier/EigeneGruppen';
 import Kachelgruppe from './kochatelier/Kachelgruppe';
@@ -106,6 +107,9 @@ export default function Tagesmenu({
     || ansicht.darueber
     || (ergebnisseDran ? 'ergebnisse' : 'stapel');
   const mitKacheln = ['alle', 'auswahl', 'ergebnisse'].includes(zeigt) || (zeigt === 'laedt' && ansicht.mitgenommen);
+  // „Zum Tagesmenü“ gibt es erst mit einem gemeinsamen Kandidaten. Die Einführung des Ateliers zeigt den Knopf für ihren Schritt
+  // trotzdem, über dem Stapel, wo er später steht; er öffnet dann nichts (einfuehrung/nachbau.js, regeln.md R14)
+  const nachbau = useNachbau('atelier-tagesmenue') && zeigt === 'stapel';
 
   const autorName = (authorId) => (authorId && allUsers.find(({ id }) => id === authorId)?.vorname) || '';
   const gefolgteHinter = (recipeId) => (describeActors(gefolgte[recipeId], autorName) ? gefolgte[recipeId] : null);
@@ -194,8 +198,14 @@ export default function Tagesmenu({
       {bereit && !alleOffen && rezepte.length > 0 && mitAuswahl && (
         <AtelierKnopf className="tagesmenu-meine-auswahl-btn" icon={icon('tagesmenuMeineAuswahl')} text={t('meineAuswahl')} onClick={ansicht.wechsleAuswahl} stelle="atelier-auswahl" />
       )}
-      {bereit && !alleOffen && !ergebnisseDran && gemeinsame.length > 0 && (
-        <AtelierKnopf className="tagesmenu-zum-tagesMenu-btn" icon={icon('tagesmenuZumTagesMenu')} text={t('zumTagesmenue')} onClick={ansicht.zeigeErgebnisse} />
+      {bereit && !alleOffen && !ergebnisseDran && (gemeinsame.length > 0 || nachbau) && (
+        <AtelierKnopf
+          className="tagesmenu-zum-tagesMenu-btn"
+          icon={icon('tagesmenuZumTagesMenu')}
+          text={t('zumTagesmenue')}
+          onClick={gemeinsame.length > 0 ? ansicht.zeigeErgebnisse : undefined}
+          stelle="atelier-tagesmenue"
+        />
       )}
       {zeigt === 'ergebnisse' && !stapelZuEnde && (
         <AtelierKnopf className="tagesmenu-zurueck-zum-stapel-btn" icon={icon('tagesmenuZurueckZumStapel')} text={t('zurueckZumStapel')} onClick={ansicht.zeigeStapel} />

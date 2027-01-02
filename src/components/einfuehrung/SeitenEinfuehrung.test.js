@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { act, fireEvent, screen } from '@testing-library/react';
 import SeitenEinfuehrung from './SeitenEinfuehrung';
+import { useNachbau } from './nachbau';
 import { GEUEBT, istUebung, meldeUebung } from './uebung';
 import { renderWithProviders } from '../../test-utils';
 
@@ -1484,5 +1485,92 @@ describe('eine Übung: Die Seite führt den Handgriff aus, speichert aber nichts
     vor(300);
     expect(wurzel()).not.toHaveAttribute('hidden');
     expect(kachel()).toHaveAttribute(UEBUNG);
+  });
+});
+
+describe('eine nachgebaute Stelle: Die Seite zeigt sie nur, solange ihr Schritt dran ist (regeln.md R14)', () => {
+  const geoeffnet = jest.fn();
+
+  // Den Knopf hat die Seite erst mit Daten; fragt die Einführung nach ihm, zeichnet sie ihn trotzdem
+  function SeiteMitNachbau() {
+    const gefragt = useNachbau('atelier-tagesmenue');
+    return gefragt ? <button id="nachbau" onClick={geoeffnet}>Zum Tagesmenü</button> : null;
+  }
+
+  const NACHBAU = {
+    text: 'atelierTagesmenue',
+    nachbau: 'atelier-tagesmenue',
+    ziel: () => document.getElementById('nachbau'),
+    ereignis: 'click',
+    ohneWirkung: true,
+    geduld: 600,
+  };
+  const nachbau = () => document.getElementById('nachbau');
+
+  // Die App nimmt die Einführung vom Bildschirm, sobald sie zu Ende ist (app/Hauptapp.js); die Seite bleibt stehen
+  const MitSeite = ({ schritte, einfuehrung = true }) => (
+    <>
+      <Seite />
+      <SeiteMitNachbau />
+      {einfuehrung ? <SeitenEinfuehrung schritte={schritte} onEnde={onEnde} /> : null}
+    </>
+  );
+
+  function oeffneMitNachbau(schritte) {
+    const ansicht = renderWithProviders(<MitSeite schritte={schritte} />);
+    vor(50);
+    return ansicht;
+  }
+
+  test('vor ihrem Schritt gibt es die Stelle nicht; im Schritt steht sie da, und der Satz erklärt sie', () => {
+    oeffneMitNachbau([TIPPEN, NACHBAU]);
+    expect(nachbau()).toBeNull();
+
+    fireEvent.click(document.getElementById('pille'));
+    vor(1000);
+    expect(karte()).toHaveTextContent('Schritt 2 von 2');
+    expect(nachbau()).toBeInTheDocument();
+    expect(karte()).toHaveTextContent('Gibt es in einer gemeinsamen Liste Kandidaten, führt dieser Knopf zu ihnen');
+  });
+
+  test('der Tipp zählt, öffnet aber nichts; mit dem nächsten Schritt ist die Stelle wieder weg', () => {
+    oeffneMitNachbau([NACHBAU, WISCHEN]);
+    fireEvent.click(nachbau());
+    expect(geoeffnet).not.toHaveBeenCalled();
+    vor(300);
+    expect(karte()).toHaveTextContent('Schritt 2 von 2');
+    expect(nachbau()).toBeNull();
+  });
+
+  test('ist es der letzte Schritt, ist die Einführung mit dem Tipp zu Ende, und die Stelle geht mit ihr', () => {
+    const { rerender } = oeffneMitNachbau([NACHBAU]);
+    fireEvent.click(nachbau());
+    vor(300);
+    expect(geoeffnet).not.toHaveBeenCalled();
+    expect(onEnde).toHaveBeenCalledWith('fertig');
+    rerender(<MitSeite schritte={[NACHBAU]} einfuehrung={false} />);
+    expect(nachbau()).toBeNull();
+  });
+
+  test('nach „Überspringen“ steht die Stelle nicht mehr da, die Seite schon', () => {
+    const { rerender } = oeffneMitNachbau([NACHBAU]);
+    expect(nachbau()).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Überspringen' }));
+    expect(onEnde).toHaveBeenCalledWith('uebersprungen');
+    rerender(<MitSeite schritte={[NACHBAU]} einfuehrung={false} />);
+    expect(nachbau()).toBeNull();
+    expect(document.getElementById('pille')).toBeInTheDocument();
+  });
+
+  test('zeichnet die Seite die Stelle nicht (kein Stapel), entfällt der Schritt', () => {
+    renderWithProviders(
+      <>
+        <Seite />
+        <SeitenEinfuehrung schritte={[NACHBAU, TIPPEN]} onEnde={onEnde} />
+      </>
+    );
+    vor(50);
+    vor(700);
+    expect(karte()).toHaveTextContent('Schritt 2 von 2');
   });
 });

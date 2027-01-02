@@ -6,6 +6,7 @@ import { updateRecipe } from '../utils/recipeFirestore';
 import { addRecipeToGroup, removeRecipeFromGroup } from '../utils/groupFirestore';
 import { setzeFavorit } from '../utils/userFavorites';
 import { aktuellerHinweis } from '../utils/hinweis';
+import { verbergeNachbau, zeigeNachbau } from './einfuehrung/nachbau';
 import { GEUEBT, beendeUebung, beginneUebung } from './einfuehrung/uebung';
 
 let mockActiveFlagsValue = {};
@@ -3245,6 +3246,67 @@ describe('Tagesmenu – Zusammenspiel von Stapel, Kacheln und Listen (Tech-Check
     fireEvent.click(knopf('Zum Tagesmenü'));
     expect(document.querySelector('.tagesmenu-meine-auswahl')).toBeNull();
     expect(kacheln()).toHaveLength(5);
+  });
+
+  describe('„Zum Tagesmenü“ in der Einführung der Seite (einfuehrung/nachbau.js, Ablaufplan 11)', () => {
+    const STELLE = 'atelier-tagesmenue';
+    const tagesmenue = () => screen.queryByRole('button', { name: 'Zum Tagesmenü' });
+    const frage = () => act(() => zeigeNachbau(STELLE));
+
+    afterEach(() => act(() => verbergeNachbau(STELLE)));
+
+    test('ohne Kandidaten gibt es den Knopf nicht; für ihren Schritt zeigt die Seite ihn trotzdem, so wie er später dasteht', async () => {
+      await zeige();
+      expect(tagesmenue()).toBeNull();
+
+      frage();
+      expect(tagesmenue()).toHaveClass('tagesmenu-fab', 'tagesmenu-zum-tagesMenu-btn');
+      expect(tagesmenue()).toHaveAttribute('data-einfuehrung', STELLE);
+
+      act(() => verbergeNachbau(STELLE));
+      expect(tagesmenue()).toBeNull();
+    });
+
+    test('der nachgebaute Knopf öffnet nichts: Der Stapel bleibt stehen', async () => {
+      await zeige();
+      frage();
+      fireEvent.click(tagesmenue());
+      expect(karten().length).toBeGreaterThan(0);
+      expect(kacheln()).toHaveLength(0);
+      expect(document.querySelector('.tagesmenu-results')).toBeNull();
+    });
+
+    test('„Meine Auswahl“ liegt direkt vor ihm und rückt deshalb wie später im Betrieb (Tagesmenu.css)', async () => {
+      await zeige();
+      frage();
+      expect(knopf('Meine Auswahl').nextElementSibling).toBe(tagesmenue());
+    });
+
+    test('nur über dem Stapel: nicht, solange „Meine Auswahl“ offen ist', async () => {
+      await zeige();
+      frage();
+      fireEvent.click(knopf('Meine Auswahl'));
+      expect(tagesmenue()).toBeNull();
+      fireEvent.click(knopf('Meine Auswahl'));
+      expect(tagesmenue()).toBeInTheDocument();
+    });
+
+    test('in einer leeren Liste gibt es ihn auch für die Einführung nicht', async () => {
+      await zeige({ recipes: [] });
+      frage();
+      expect(tagesmenue()).toBeNull();
+    });
+
+    test('gibt es Kandidaten, trägt der echte Knopf die Stelle, und er öffnet das Tagesmenü wie immer', async () => {
+      beideWollenAlles();
+      mockActiveFlagsValue = { r1: 'kandidat', r2: 'kandidat' };
+      await zeige();
+      frage();
+      expect(screen.getAllByRole('button', { name: 'Zum Tagesmenü' })).toHaveLength(1);
+      expect(tagesmenue()).toHaveAttribute('data-einfuehrung', STELLE);
+      fireEvent.click(tagesmenue());
+      expect(kacheln()).toHaveLength(5);
+    });
   });
 
   test('ein eigener Swipe, der nicht gespeichert wurde, legt die Karte zurück', async () => {
