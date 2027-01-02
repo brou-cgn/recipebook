@@ -1774,6 +1774,34 @@ geöffnet ist.
 | Handy quer drehen | Öffnet und beendet den Kochmodus, die Schritte stehen dann untereinander | | kein Schritt möglich; in einen Satz |
 | „Weiteres Rezept dazunehmen“, Leiste der Rezepte | Schalter `parallelKochen` | | bei Freigabe, eigene Folge |
 
+**An der laufenden App angesehen** (02.01.2027, Emulatoren, Chromium im Handyformat, Rolle Bearbeiten ohne den
+Schalter `parallelKochen`, Rezept mit vier Schritten, einer davon mit Zeitangabe; 393 × 793 und 320 × 568 px):
+
+- Hochkant von oben nach unten: die Balken der Schritte (in der Tabelle „Punkte“; ein Tipp springt zum Schritt),
+  die Schrittkarte mit „Schritt 1 von 4“, darunter das Blatt der Zutaten mit „Zutaten für − 4 Portionen +“. Am
+  rechten Rand steht die grüne Lasche „Kochmodus“ mit dem Symbol zum Beenden. Eine Titelzeile gibt es ohne den
+  Schalter nicht. Bei 320 px steht dasselbe da, die Karte ist 330 px hoch.
+- Wischen nach links bringt den nächsten Schritt. Hat das Rezept nur einen Schritt, gibt es nichts zu wischen.
+- Am Schritt mit Zeitangabe steht oben rechts die Pille „20 Min.“. Der Tipp startet den Timer wirklich: Die Pille
+  zeigt die Restzeit und ein rotes Quadrat zum Stoppen, unten an der Karte läuft ein Balken. Steht ein anderer
+  Schritt vorn, steht die Restzeit als Marke über den Balken („Schritt 3 19:58“). Am Ende gibt die App Alarm (Ton
+  und Fenster). Am Code gelesen: Der erste Start fragt das Gerät, ob die App Mitteilungen senden darf, wo der
+  Browser das kennt (in der Probe war es abgelehnt, die Frage kam nicht). Ohne den Schalter `parallelKochen` merkt
+  sich das Gerät den Timer nicht über einen Neustart; gespeichert wird am Konto nichts.
+- Die letzte Karte trägt „Heute gekocht“. Der Tipp öffnet das Fenster „Kochtagebuch“ mit dem heutigen Datum;
+  gespeichert wird erst mit „Speichern“.
+- Der Tipp auf das Symbol der Lasche beendet den Kochmodus, die Rezeptansicht steht wieder da.
+- Quer gedreht öffnet sich der Kochmodus von selbst (Zutaten links, Schritte rechts, keine Lasche), zurückgedreht
+  endet er.
+- Nicht angesehen: ein Rezept ohne Zeitangabe, eines mit nur einem Schritt, ein langer Schritt, der in der Karte
+  rollt, das Ende eines Timers (Alarm), die Rolle Lesen.
+
+Die Stellen sind ihm am 02.01.2027 als Mehrfachauswahl vorgelegt (Frage 50). Empfohlen: die Schrittkarte (wischen),
+der Timer, die Lasche. Zur Wahl gestellt: die Balken oben, „Heute gekocht“, die Zutaten unten. Nicht vorgeschlagen:
+die Marke eines laufenden Timers (sie steht nur da, während ein Timer läuft und ein anderer Schritt vorn ist), das
+Drehen ins Querformat (keine Stelle zum Antippen; ob ein Satz es nennt, steht im Ablaufplan zur Wahl) und
+„Weiteres Rezept dazunehmen“ (nur mit dem Schalter; später eine eigene Folge).
+
 **3 · Einkaufsliste.** Ein Fenster, keine Seite: Die Einführung begänne wie die am Menü oben rechts, wenn das
 Fenster zum ersten Mal außerhalb einer anderen Einführung offen ist. Die Folgen von Rezeptansicht und Menüansicht
 öffnen es schon, erklären darin aber nichts.
@@ -2092,6 +2120,8 @@ kämen dann aus dem Fahrplan.
 49. **Womit geht es nach Ablaufplan 12 weiter?** Beantwortet am 02.01.2027 im Auswahl-Dialog: „Kochmodus“ (nicht
     gewählt: „Einkaufsliste“, „Nichts, ich nehme erst ab“). Das ist Rang 1 des Fahrplans („Neue Einführungen“).
     Als Nächstes: die Stellen des Kochmodus zur Auswahl, danach der Ablaufplan zur Freigabe.
+50. **Welche Stellen des Kochmodus soll die Einführung erklären?** Vorgelegt am 02.01.2027 als Mehrfachauswahl
+    (Fahrplan, „1 · Kochmodus“). Offen.
 
 ## Nebenbefunde
 
