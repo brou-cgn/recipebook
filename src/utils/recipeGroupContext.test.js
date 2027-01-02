@@ -2,6 +2,19 @@ import { privateListeDerVorlage, resolveImportGroupContext } from './recipeGroup
 
 const GRUPPEN = [{ id: 'oeffentlich', type: 'public' }, { id: 'familie', type: 'private' }];
 
+describe('Rezept, das aus einer privaten Liste heraus angelegt wird', () => {
+  const ausDerListe = { groups: GRUPPEN, publicGroupId: 'oeffentlich', activeGroupId: 'familie' };
+
+  test('kommt ohne eigene Wahl in diese Liste', () => {
+    expect(resolveImportGroupContext(ausDerListe)).toEqual({ groupId: 'familie', groupType: 'private' });
+  });
+
+  test('steht mit „Keine (öffentlich)“ für alle im Kochbuch', () => {
+    expect(resolveImportGroupContext({ ...ausDerListe, selectedGroupId: '' }))
+      .toEqual({ groupId: 'oeffentlich', groupType: 'public', publishedToPublic: true });
+  });
+});
+
 describe('Liste für ein Rezept, das aus einem eigenen entsteht', () => {
   test('aus einer privaten Liste heraus dieselbe Liste, solange man sie noch sieht', () => {
     const vorlage = { id: 'r1', groupId: 'familie', groupType: 'private' };

@@ -118,7 +118,7 @@ export default function useRezeptformular(currentUser, daten, nav, { links, erle
     const version = neueVersion && Boolean(felder.parentRecipeId);
     const listeDerVorlage = neueVersion && !version ? privateListeDerVorlage(vorlage, groups) : undefined;
     const liste = resolveImportGroupContext({
-      selectedGroupId: selectedGroupId || listeDerVorlage, activeGroupId: groupId, groups, publicGroupId, isCreatingVersion: version,
+      selectedGroupId: selectedGroupId ?? listeDerVorlage, activeGroupId: groupId, groups, publicGroupId, isCreatingVersion: version,
     });
     const angelegt = await addRecipe({ ...felder, ...liste }, currentUser.id);
     return { selectedRecipe: angelegt?.id ? { ...angelegt, ...await macheBekannt(angelegt.id, liste) } : angelegt };

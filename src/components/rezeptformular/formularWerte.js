@@ -95,7 +95,8 @@ const mitEigenerZuordnung = (bisherige) => (zeile) => {
  * @param {boolean} [umgebung.eigenstaendig] - aus der Vorlage wird keine Version, sondern ein Rezept für sich
  * @param {object} [umgebung.currentUser]
  * @param {Array} umgebung.referenzen - Nährwertreferenz, für die IDs der Zutaten
- * @param {string} umgebung.listeId - private Liste für ein neues Rezept, '' für keine
+ * @param {string} [umgebung.listeId] - private Liste für ein neues Rezept, '' für keine (öffentlich). Fehlt sie, entscheidet der Ort, an
+ *   dem es angelegt wird (resolveRecipeGroupContext)
  */
 export function rezeptAus(werte, { recipe, neueVersion, eigenstaendig = false, currentUser, referenzen, listeId }) {
   const jetzt = new Date().toISOString();
@@ -137,7 +138,7 @@ export function rezeptAus(werte, { recipe, neueVersion, eigenstaendig = false, c
     ...(werte.sourceUrl ? { sourceUrl: werte.sourceUrl } : {}),
     // Leer: Beim Bearbeiten löscht geleerteFelderZumLoeschen (recipeFirestore.js) das Feld
     notizen: werte.notizen.trim() || undefined,
-    ...((!recipe || recipe.isTemp) && listeId ? { selectedGroupId: listeId } : {}),
+    ...((!recipe || recipe.isTemp) && listeId !== undefined ? { selectedGroupId: listeId } : {}),
   };
 }
 

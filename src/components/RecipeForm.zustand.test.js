@@ -44,6 +44,12 @@ jest.mock('../utils/cuisineProposalsFirestore', () => ({ addCuisineProposal: jes
 
 jest.mock('../contexts/NutritionReferenceContext', () => ({ useNutritionReference: () => ({ rows: [], loading: false }) }));
 
+const mockImporte = []; // was im Hintergrund importiert werden soll
+jest.mock('../contexts/RecipeImportQueueContext', () => {
+  const { useRecipeImportQueue } = jest.requireActual('../contexts/RecipeImportQueueContext');
+  return { useRecipeImportQueue: () => ({ ...useRecipeImportQueue(), enqueueImportJob: (auftrag) => mockImporte.push(auftrag) }) };
+});
+
 const ICH = { id: 'ich', vorname: 'Ada', nachname: 'Muster', email: 'ada@example.com', role: 'edit' };
 const MITGLIEDER = [ICH, { id: 'leo', vorname: 'Leo', nachname: 'Probe', email: 'leo@example.com', role: 'edit' }];
 
@@ -379,6 +385,47 @@ describe('Felder', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Peruanische Küche' }));
     await waitFor(() => expect(addCuisineProposal).toHaveBeenCalled());
     expect(updateDoc.mock.calls.map(([, felder]) => felder)).toEqual([{ cuisineTypes: { arrayUnion: ['Peruanische Küche'] } }]);
+  });
+});
+
+describe('Private Liste eines neuen Rezepts', () => {
+  const LISTEN = [{ id: 'l1', name: 'Familie', type: 'private' }, { id: 'l2', name: 'Büro', type: 'private' }];
+  const speichereNeues = async () => {
+    fireEvent.click(screen.getAllByRole('button', { name: 'Rezept speichern' })[0]);
+    await waitFor(() => expect(onSave).toHaveBeenCalledTimes(1));
+    return onSave.mock.calls[0][0];
+  };
+  const waehle = (id) => schreibe(screen.getByLabelText('Private Liste:'), id);
+
+  beforeEach(() => {
+    vorhin = { werte: { title: 'Suppe', speisekategorie: ['Suppen'], ingredients: [{ type: 'ingredient', text: 'Linsen' }], steps: [{ type: 'step', text: 'Kochen' }] } };
+  });
+
+  test('vorgewählt ist die, aus der heraus es angelegt wird', async () => {
+    await zeige({ ...NEU, groupId: 'l1' }, { listen: LISTEN });
+    expect((await speichereNeues()).selectedGroupId).toBe('l1');
+  });
+
+  test('„Keine (öffentlich)“ ist auch eine Wahl: Das Rezept sagt es beim Speichern dazu', async () => {
+    await zeige({ ...NEU, groupId: 'l1' }, { listen: LISTEN });
+    waehle('');
+    expect((await speichereNeues()).selectedGroupId).toBe('');
+  });
+
+  test('steht es nur da, weil nichts vorgewählt ist, entscheidet der Ort, an dem das Rezept entsteht', async () => {
+    await zeige({ ...NEU, groupId: 'eine-andere' }, { listen: LISTEN });
+    expect(screen.getByLabelText('Private Liste:')).toHaveValue('');
+    expect(await speichereNeues()).not.toHaveProperty('selectedGroupId');
+  });
+
+  test('gilt auch für einen Webimport aus dem Formular heraus', async () => {
+    vorhin = undefined;
+    await zeige({ ...NEU, groupId: 'l1' }, { listen: [{ id: 'offen', type: 'public' }, ...LISTEN], currentUser: { ...ICH, webimport: true } });
+    waehle('');
+    fireEvent.click(screen.getByRole('button', { name: 'Webimport' }));
+    schreibe(screen.getByLabelText('Website-URL:'), 'https://rezepte.example/suppe');
+    fireEvent.click(screen.getByRole('button', { name: 'Import starten' }));
+    expect(mockImporte.at(-1).context).toEqual({ groupId: 'offen', groupType: 'public', publishedToPublic: true });
   });
 });
 

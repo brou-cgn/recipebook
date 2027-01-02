@@ -111,6 +111,8 @@ export default function RecipeForm({
   const [auswahl, setAuswahl] = useState(vorhin?.auswahl ?? null);
   const vorausgewaehlt = vorausgewaehlteListe({ recipe, webimportUrl: initialWebImportUrl, activeGroupId, privateLists, currentUser });
   const listeId = auswahl ?? vorausgewaehlt;
+  // Auch „Keine (öffentlich)“ ist eine Wahl. Steht es nur da, weil es keine andere gibt, entscheidet der Ort, an dem das Rezept entsteht
+  const gewaehlteListe = auswahl ?? (vorausgewaehlt || undefined);
   const [fenster, setFenster] = useState(!recipe && initialWebImportUrl && !vorhin ? { art: 'web' } : null);
 
   // Ein „#“ in einer Zutat sucht nach dem Rezept, das sie verlinken soll. Was davor steht, ist die Menge
@@ -152,7 +154,7 @@ export default function RecipeForm({
     setSpeichert(true);
     try {
       const rezept = rezeptAus(werte, {
-        recipe, neueVersion: isCreatingVersion, eigenstaendig: art === 'rezept', currentUser, referenzen, listeId,
+        recipe, neueVersion: isCreatingVersion, eigenstaendig: art === 'rezept', currentUser, referenzen, listeId: gewaehlteListe,
       });
       undo.commitAll();
       // Auch wenn das Speichern erst später ankommt (offline), bleiben die Fotos
@@ -261,7 +263,7 @@ export default function RecipeForm({
         onVerlassen={onCancel}
         onBulkImport={onBulkImport}
         kategorien={listen.mealCategories}
-        ziel={{ selectedGroupId: listeId, activeGroupId, groups, publicGroupId }}
+        ziel={{ selectedGroupId: gewaehlteListe, activeGroupId, groups, publicGroupId }}
         userId={userId}
         webimportUrl={initialWebImportUrl}
         webimportAutorId={initialWebImportAuthorId}

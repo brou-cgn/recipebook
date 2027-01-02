@@ -6,6 +6,9 @@
  *
  * Shared between the normal save path (app/useRezeptformular.js) and
  * background-import call sites, so both apply identical group/publish rules.
+ *
+ * `selectedGroupId` ist die Wahl im Formular: eine private Liste oder '' für „Keine (öffentlich)“. Auch das ist eine Wahl, sie geht der
+ * Liste vor, aus der heraus das Rezept angelegt wird (`activeGroupId`). undefined heißt: nichts gewählt, dann gilt diese.
  */
 export function resolveRecipeGroupContext({
   selectedGroupId,
@@ -23,10 +26,11 @@ export function resolveRecipeGroupContext({
     groupId = selectedGroupId;
     autoPublish = false;
   } else {
-    groupId = activeGroupId
-      ? (typeof activeGroupId === 'string' ? activeGroupId : activeGroupId.id ?? String(activeGroupId))
+    const aktiv = selectedGroupId === '' ? null : activeGroupId;
+    groupId = aktiv
+      ? (typeof aktiv === 'string' ? aktiv : aktiv.id ?? String(aktiv))
       : resolvedPublicGroupId;
-    autoPublish = !activeGroupId && !isCreatingVersion;
+    autoPublish = !aktiv && !isCreatingVersion;
   }
 
   const activeGroup = groups.find(g => g.id === groupId);
