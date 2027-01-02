@@ -845,7 +845,7 @@ const SEITEN_EINFUEHRUNGEN = {
       (page) => page.locator('.toolbar-private-list').click(),
       tippeStelle('formular-webimport'),
       (page) => wischeStelle(page, -120),
-      (page) => page.locator('.form-list-item.beispiel input').click(),
+      (page) => page.locator('.form-list-item.beispiel input').first().click(),
       (page) => page.locator('.recipe-typeahead-item').first().click(),
     ],
   },

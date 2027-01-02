@@ -20,8 +20,9 @@ function Beispiel({ mitRaute, rezepte }) {
   const [sucht, setSucht] = useState(false);
   const [verlinkt, setVerlinkt] = useState(null);
   const text = verlinkt ?? (mitRaute ? MIT_RAUTE : t('beispielZutat'));
-  // Dieselbe Zeile, solange derselbe Text darin steht: Daran erkennt die Liste, welche ihren Löschknopf zeigt (ZeilenListe.js)
-  const zeilen = useMemo(() => [{ type: 'ingredient', text }], [text]);
+  // Dieselbe Zeile, solange derselbe Text darin steht: Daran erkennt die Liste, welche ihren Löschknopf zeigt (ZeilenListe.js). Darunter
+  // steht eine leere, wie nach einem Tipp auf das Plus: Der runde Knopf ragt in die letzte Zeile und stünde sonst halb im Rahmen
+  const zeilen = useMemo(() => [{ type: 'ingredient', text }, { type: 'ingredient', text: '' }], [text]);
 
   return (
     <>

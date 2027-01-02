@@ -190,7 +190,8 @@ describe('das Beispiel in den Zutaten', () => {
     expect(zutaten()).toEqual(['']);
 
     await uebe(ZEILE);
-    expect(zutaten()).toEqual(['200 g Mehl']);
+    // Darunter steht eine leere Zeile: Sonst ragte das runde Plus in den Rahmen
+    expect(zutaten()).toEqual(['200 g Mehl', '']);
     const { ziel, bedienbar, erledigt } = schritt('formularZeile');
     expect(bedienbar(ziel())).toBe(felder()[0]);
     expect(erledigt(ziel())).toBe(false);
@@ -199,11 +200,11 @@ describe('das Beispiel in den Zutaten', () => {
     expect(erledigt(ziel())).toBe(true);
     // Auch wer den roten Knopf erwischt, löscht nichts
     fireEvent.click(roterKnopf());
-    expect(zutaten()).toEqual(['200 g Mehl']);
+    expect(zutaten()).toEqual(['200 g Mehl', '']);
     swipeNachLinks(felder()[0]);
 
     await uebe(RAUTE);
-    expect(zutaten()).toEqual(['250 ml #']);
+    expect(zutaten()).toEqual(['250 ml #', '']);
     expect(roterKnopf()).toBeNull(); // Die Zeile liegt wieder zu
     expect(gerollt).not.toHaveBeenCalled();
     expect(schritt('formularRaute').erledigt()).toBe(false);
@@ -220,7 +221,7 @@ describe('das Beispiel in den Zutaten', () => {
     expect(verlinken.trifft(verlinken.bedienbar(suche()))).toBe(false);
     fireEvent.click(rezept);
     expect(suche()).toBeNull();
-    expect(zutaten()).toEqual(['250 ml Linsensuppe']);
+    expect(zutaten()).toEqual(['250 ml Linsensuppe', '']);
     expect(verlinken.danach()).toContainElement(felder()[0]);
 
     await uebe(null);
