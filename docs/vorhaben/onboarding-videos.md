@@ -86,7 +86,8 @@ der laufenden App geprüft („Gebaut, Teil 2“, „Geprüft, Teil 2“). In `m
 auf sein „Ja, öffnen und mergen“ vom selben Tag (Frage 57); am iPhone nicht abgenommen (Frage 58).
 Beim Prüfen fiel ein Fehler der Kochsitzung auf, der mit der Einführung nichts zu tun hat: Er steht auf seinen Wunsch
 als Befund P89 im Tech-Check-Dashboard (Frage 59, „Nebenbefunde“), behoben ist er nicht.
-Als Nächstes hat er die Einkaufsliste gewählt (Frage 60): Zuerst bekommt er ihre Stellen zur Auswahl.
+Als Nächstes hat er die Einkaufsliste gewählt (Frage 60): Ihre Stellen liegen ihm seit dem 02.01.2027 zur Auswahl vor
+(Frage 61), gebaut ist davon nichts.
 Daneben stehen Technik und Skill für aufgenommene Filme, es gibt zwei, Kochbuch und Kochmodus, beide nicht
 abgenommen; ob sie weiterlaufen, ist offen, Frage 9).
 
@@ -1347,6 +1348,41 @@ eigene Folge mit einem Schritt“) gilt nicht mehr; an seine Stelle tritt diese 
     im Test: Was es schreibt, nimmt dieses Gerät in der Übung nicht an). Nicht geprüft: die Rollen Lesen und
     Kommentieren; ein Timer, der während der Übung abläuft; ein echtes Tablet.
 
+**Die Stellen der Einkaufsliste, zur Auswahl vorgelegt am 02.01.2027 (Frage 61).** Gewählt hat er die Einkaufsliste
+als nächste Einführung (Frage 60). Ein Ablaufplan entsteht erst aus seiner Auswahl; gebaut ist nichts.
+
+- **Am Code gelesen** (`ShoppingListModal.js`, `VorratFach.js`, `VorratAuswahl.js`, `useGemerkteListe.js`,
+  `public/FAQ.md`): Die Liste ist ein Fenster und geht an vier Stellen auf: am Rezept, am Menü, an einer privaten
+  Liste und am Event. Am Menü, an der Liste und bei verlinkten Rezepten steht davor das Fenster „Portionen für
+  Einkaufsliste“. Ein Haken und ein zurückgeholter Eintrag werden je Person am Konto gemerkt, auf allen Geräten, bis
+  alles abgehakt ist, „Zurücksetzen“ getippt wird oder sich die Liste ändert. Der Stift ändert eine Zeile nur,
+  solange die Liste offen ist. „Bring!“ übergibt alles nicht Abgehakte, verlässt die App und legt beim ersten Mal
+  einen Freigabe-Link für Rezept oder Menü an; an privaten Listen fehlt der Knopf. Am Event gibt es den Abschnitt
+  „Habe ich immer da“ nicht.
+- **An der laufenden App angesehen** (Chromium im Handyformat 393 × 793 und 320 × 568, Rolle Bearbeiten, ohne
+  Einführung; am Rezept und am Menü, nicht an privater Liste und Event):
+  - Beim allerersten Öffnen steht unten die Abfrage „Was hast du immer da?“. Solange sie dasteht, fehlen der
+    Abschnitt „Habe ich immer da“, der Zähler, „Zurücksetzen“ und „Bring!“. Bei 393 px sind vier von fünf Zeilen zu
+    sehen, bei 320 px keine: Die Abfrage füllt das Fenster (483 von 568 px). „Nicht jetzt“ speichert einen leeren
+    Vorrat, „übernehmen“ den gewählten; danach steht das Fach da.
+  - Ein Haken steht sofort am Konto (`users/{uid}/einkaufslisten/…`), „Zurücksetzen“ löscht ihn dort wieder. Nach
+    dem Schließen und erneuten Öffnen ist der Haken noch da.
+  - Das Fach klappt auf einen Tipp auf. Steht nichts aus dem Vorrat auf der Liste, zeigt es nur „Nichts davon steht
+    auf dieser Liste“ oder „Noch nichts ausgewählt“ und „Auswahl ändern“.
+  - In den Testdaten trägt keine Zutat eine Kennung (`ingredientID`): Dort steht im Fach nie etwas, auch mit
+    gewähltem Vorrat. Ein Eintrag im Fach, das Zurückholen und die Marke „diesmal kaufen“ sind deshalb nur am Code
+    gelesen. Für den Bau brauchen die Testdaten ein Rezept mit Kennungen.
+- **Empfohlen:** eine Zutat abhaken, der Abschnitt „Habe ich immer da“, der Knopf „Bring!“.
+- **Weitere, nicht empfohlen:** die Abfrage „Was hast du immer da?“ (sie erklärt sich in zwei Zeilen selbst, und bei
+  320 px ist neben ihr kein Platz für den Satz der Einführung; ohne eigenen Schritt begänne die Einführung, sobald
+  sie beantwortet ist), der Stift „Zutat bearbeiten“, „Zurücksetzen“.
+- **Nicht vorgeschlagen:** das Fenster „Portionen für Einkaufsliste“ (am Menü zeigt es schon die Einführung der
+  Menüansicht), „Auswahl ändern“ im aufgeklappten Fach, die Marken „diesmal kaufen“ und „große Menge“, der Zähler
+  und „Haken vom …“ (Anzeigen).
+- **Dazu gefragt:** wie die Einführung mit „Bring!“ umgeht, dessen echter Tipp die App verlässt: Der Tipp zählt nur,
+  mit einem Satz (empfohlen), oder mit seinen Bildschirmfotos der Bring!-App wie beim Kurzbefehl (R11). Der echte
+  Tipp steht nicht zur Wahl: Er gäbe die Liste heraus und legte einen Freigabe-Link an (R12).
+
 
 **Ablaufplan 2: Einführung am Menü mit seinen Bildschirmfotos (freigegeben und gebaut am 01.01.2027).**
 Plan 1 vom selben Tag (ein Schritt auf dem Eintrag, die Bilder nur als Wissen für den Satz) hat er nicht freigegeben:
@@ -2490,6 +2526,8 @@ kämen dann aus dem Fahrplan.
     Empfehlung, erst am iPhone abzunehmen (13 Folgen gebaut, keine abgenommen). Beantwortet am selben Tag:
     „Einkaufsliste“ (nicht gewählt: „Erst am iPhone abnehmen“, „App auf den Home-Bildschirm“). Als Nächstes
     bekommt er die Stellen der Einkaufsliste zur Auswahl.
+61. **Welche Stellen der Einkaufsliste soll die Einführung erklären, und wie geht sie mit „Bring!“ um?** Vorgelegt
+    am 02.01.2027 als Mehrfachauswahl („Einführung in der App“, „Die Stellen der Einkaufsliste“). Offen.
 
 ## Nebenbefunde
 
