@@ -206,6 +206,10 @@ ihn übermittelt hat; nachprüfen lässt er sich von hier aus nicht.
   beginnt: „Nur beim neuen Rezept“ (nicht gewählt: „Bei jedem ersten Öffnen“). Wie sie den Swipe an der leeren Zeile
   „Zutat 1“ zeigt: „Mit einer Beispielzeile“ (nicht gewählt: „An der leeren Zeile“, das war Claudes Empfehlung,
   „Tipp zählt nur“; was daraus folgt, steht bei R14).
+  Ablaufplan 16 dazu hat er am selben Tag im Auswahl-Dialog freigegeben: „Ja, so bauen“ (nicht gewählt: „Erst
+  ändern“). Wie die Einführung das „#“ zeigt: „Übung mit echter Suche“ (nicht gewählt: „Beispiel in der Zeile“, das
+  war Claudes Empfehlung; steht bei R12). Was Claude zusammen mit der Einführung an der App behebt (Mehrfachauswahl):
+  „„Keine (öffentlich)“ wirkt nicht“ und „Alte Knopfnamen in der Hilfe“ (nicht gewählt: „Keins davon“).
 - **Heißt**: Ein Video erklärt genau eine Seite der App und nur das, was dort zu sehen und zu tun ist. Es führt
   nicht über mehrere Seiten (kein Weg „vom Rezept in den Kochmodus“), und es ist kurz. Für das Kochbuch hat er die
   vier Punkte selbst genannt; sie sind der Inhalt von `kochbuch`. Nennt er für eine Seite nur einen Punkt (im Menü
@@ -646,6 +650,11 @@ ihn übermittelt hat; nachprüfen lässt er sich von hier aus nicht.
   gespeichert“ (nicht gewählt: „Tipp zählt nur“); zur Frage, ob auch der Schritt „Favorit“ an der Rezeptansicht
   nichts mehr speichern soll: „Tipp zählt nur“ (nicht gewählt: „So lassen“). Den Favoriten hatte er am selben Tag
   mit Ablaufplan 3 als echten Tipp freigegeben; das gilt seither nicht mehr.
+  Zum Rezeptformular (02.01.2027, im Auswahl-Dialog zu Ablaufplan 16), auf die Frage, wie die Einführung das „#“ in
+  einer Zutat zeigen soll: „Übung mit echter Suche“. Die Antwort war so beschrieben: „Der Tipp öffnet die echte
+  Rezeptsuche, man wählt ein Rezept, danach ist es wieder weg. Ein Schritt mehr. Am iPhone geht dabei voraussichtlich
+  die Tastatur auf und verdeckt einen Teil der Suche, das kann ich hier nicht prüfen.“ Nicht gewählt: „Beispiel in der
+  Zeile“ (Claudes Empfehlung).
 - **Heißt**:
   - Öffnet ein Knopf ein Fenster der App, öffnet es sich in der Einführung wirklich. Der nächste Schritt zeigt das
     Fenster: Es steht hell und scharf im Rahmen, und der Satz steht darüber oder darunter, nicht darauf. Antippen
@@ -669,6 +678,9 @@ ihn übermittelt hat; nachprüfen lässt er sich von hier aus nicht.
   - Auch die Auswahl „Erzähl, wie war es?“ an einer Kachel des Tagesmenüs ist in der Einführung eine Übung (seine
     Antwort vom 02.01.2027: „Übung, nichts gespeichert“): Die Auswahl des Handys öffnet sich, die Antwort wird nicht
     gespeichert, die Kachel bleibt.
+  - Im Rezeptformular ist das „#“ in einer Zutat eine Übung (seine Antwort vom 02.01.2027): Der Tipp auf die
+    Beispielzeile mit „250 ml #“ öffnet die Rezeptsuche der App, das Mitglied wählt ein Rezept, es steht kurz als
+    Zutat da und ist danach wieder weg. Ins Rezept und in die gemerkten Eingaben kommt davon nichts.
   - Spielt eine ganze Einführung in einem Fenster (die der Einkaufsliste), steht in jedem ihrer Schritte das ganze
     Fenster hell und scharf im Rahmen, der Satz darunter, und ein Ring liegt um die Stelle zum Tippen (eine Zeile,
     der Kopf eines Abschnitts, ein Knopf). So hatte Claude es gebaut, obwohl Ablaufplan 14 „im Rahmen“ nur die

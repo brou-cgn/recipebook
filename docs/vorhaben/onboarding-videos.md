@@ -103,7 +103,9 @@ sieben Sätze stehen im neuen Stil (nächster Absatz; „Ablaufplan 15“, „Di
 und mergen“ vom selben Tag (Frage 74); am iPhone nicht abgenommen (Frage 75).
 Als Nächstes hat er „Rezept erstellen“ gewählt (Frage 77) und am 02.01.2027 fünf Stellen dazu („Die Stellen des
 Rezeptformulars“, Frage 80): „Private Liste“, „Webimport“ und „Fotoscan“, die Zeile einer Zutat, „#“ in einer Zutat
-und den runden Knopf „Speichern“. Ablaufplan 16 dazu liegt ihm zur Freigabe vor (Frage 81); gebaut ist davon nichts.
+und den runden Knopf „Speichern“. Ablaufplan 16 dazu hat er am selben Tag freigegeben (Frage 81), das „#“ als Übung
+mit der echten Rezeptsuche; der Bau ist begonnen, ohne Pull Request. Mit ihm behebt Claude zwei Dinge an der App, die
+dabei auffielen: die Wahl „Keine (öffentlich)“ ohne Wirkung und die alten Knopfnamen in der Hilfe.
 Daneben stehen Technik und Skill für aufgenommene Filme, es gibt zwei, Kochbuch und Kochmodus, beide nicht
 abgenommen; ob sie weiterlaufen, ist offen, Frage 9).
 
@@ -1879,11 +1881,12 @@ nichts.
   - Die Hilfe (`public/FAQ.md`, „Website importieren“ und „Rezept scannen“) nennt die beiden Knöpfe noch „Rezept von
     Website importieren“ und „Rezept mit Kamera scannen“. Auf dem Formular stehen seit dem 01.01.2027 „Webimport“
     und „Fotoscan“.
-  Was mit beidem geschieht, ist Teil von Frage 81.
+  Beides behebt Claude zusammen mit der Einführung (seine Antwort auf Frage 81).
 
 
-**Ablaufplan 16: Einführung des Rezeptformulars (zur Freigabe vorgelegt am 02.01.2027, Frage 81).** Aus seiner
-Auswahl der Stellen (Frage 80). Gebaut ist nichts.
+**Ablaufplan 16: Einführung des Rezeptformulars (vorgelegt und freigegeben am 02.01.2027, Frage 81).** Aus seiner
+Auswahl der Stellen (Frage 80). Freigegeben mit „Ja, so bauen“, das „#“ als „Übung mit echter Suche“: sechs Schritte
+statt der fünf, die Claude empfohlen hatte.
 
 - **Beginn:** wenn ein Mitglied zum ersten Mal ein neues Rezept anlegt und das leere Formular frei dasteht: vom
   runden Knopf im Kochbuch, vom Plus in der Küche oder aus einer Liste. Nicht beim Bearbeiten, nicht bei der eigenen
@@ -1906,28 +1909,28 @@ Auswahl der Stellen (Frage 80). Gebaut ist nichts.
   einrichten.
 - **Schritt 4 · „#“ in einer Zutat.** In derselben Zeile steht jetzt „250 ml #“. Im Rahmen: die Zeile. Satz: „Ein # in
   der Zeile öffnet die Rezeptsuche. Damit verlinkst du ein anderes Rezept als Zutat, zum Beispiel eine Soße.“ Der
-  Tipp zählt nur, die Suche öffnet sich nicht (Fassung 1 unter „Zur Entscheidung“). Mehr als das „#“ zeigt das
-  Beispiel nicht, weil es mehr in der App nicht gibt: Mit dem „#“ geht die Suche auf, was man danach tippt, steht im
-  Suchfeld, und nach der Wahl steht der Name des Rezepts ohne „#“ da (an der laufenden App ausprobiert).
-- **Schritt 5 · „Speichern“.** Im Rahmen: der runde Knopf unten rechts. Satz: „Dieser Knopf speichert dein Rezept, der
+  Tipp auf die Zeile öffnet die Rezeptsuche der App. Mehr als das „#“ zeigt das Beispiel nicht, weil es mehr in der
+  App nicht gibt: Mit dem „#“ geht die Suche auf, was man danach tippt, steht im Suchfeld, und nach der Wahl steht der
+  Name des Rezepts ohne „#“ da (an der laufenden App ausprobiert).
+- **Schritt 5 · Die Rezeptsuche.** Im Rahmen: das Fenster mit den Rezepten des Kochbuchs, hell und scharf, der Satz
+  darunter. Das Mitglied tippt ein Rezept an, es steht kurz als Zutat in der Zeile und ist danach wieder weg. Den Satz
+  hat er im Plan nicht gelesen, nur, was hier geschieht; er bekommt ihn mit den Bildern.
+- **Schritt 6 · „Speichern“.** Im Rahmen: der runde Knopf unten rechts. Satz: „Dieser Knopf speichert dein Rezept, der
   linke bricht ab. Viel Spaß!“ Der Tipp zählt nur, gespeichert wird nichts.
 - **Ende:** Das Formular ist leer wie zu Beginn und steht wieder oben, damit es mit dem Titel losgeht: Die Zutaten
   liegen gut 1000 px tiefer, dort bliebe das Mitglied sonst stehen. „Überspringen“ endet ebenso. Von den Beispielen
   ist nichts im Rezept und nichts in den gemerkten Eingaben (`regeln.md`, R14).
-- **Zur Entscheidung:** wie die Einführung „#“ zeigt.
-  1. Beispiel in der Zeile, der Tipp zählt nur (oben, empfohlen): fünf Schritte, nichts öffnet sich, keine Tastatur.
-  2. Übung mit der echten Suche: Der Tipp öffnet die Rezeptsuche der App, das Mitglied wählt ein Rezept, es steht
-     kurz als Zutat da und ist danach wieder weg. Sechs Schritte. In das Suchfeld springt von selbst die
-     Schreibmarke, am iPhone geht dabei voraussichtlich die Tastatur auf und verdeckt einen Teil der Suche; das lässt
-     sich hier nicht prüfen.
+- **Entschieden (Frage 81):** wie die Einführung „#“ zeigt: „Übung mit echter Suche“. Empfohlen war „Beispiel in der
+  Zeile“ (der Tipp zählt nur, nichts öffnet sich). Dazu gesagt war ihm: ein Schritt mehr, und am iPhone geht
+  voraussichtlich die Tastatur auf und verdeckt einen Teil der Suche, weil die Schreibmarke von selbst in das Suchfeld
+  springt.
 - **Was es nach sich zieht:** Das Formular meldet der App, wann es leer dasteht (wie Einkaufsliste und Tagesmenü); am
   Start kommt damit voraussichtlich 0,1 bis 0,2 kB dazu, bei 0,8 kB Luft (P88). Gemessen wird beim Bau; reicht es
   nicht, erfährt er es, bevor an der Grenze etwas geändert wird. Das Formular zeichnet die Beispiele nur, solange ihr
-  Schritt läuft; außerhalb der Einführung ändert sich nichts. Sieben Sätze in drei Sprachen (die zwei zusätzlichen
+  Schritt läuft; außerhalb der Einführung ändert sich nichts. Acht Sätze in drei Sprachen (die zwei zusätzlichen
   für Rollen mit nur einem Import), einrichtbar wie alle. Die Sichtprüfung bekommt die Bildschirme der Schritte.
-- **Satz 1 und der Fehler der App:** Wird der Fehler nicht behoben („Nachgetragen“ oben), stimmt Satz 1 auf einem Weg
-  nicht: Wer vom Plus in der Küche kommt und auf „Keine“ stellt, liest „für alle im Kochbuch“, und das Rezept bleibt
-  privat.
+- **Mit behoben (Frage 81):** die Wahl „Keine (öffentlich)“, die vom Plus in der Küche und aus einer Liste ohne Wirkung
+  blieb („Nachgetragen“ oben; sonst stimmte Satz 1 auf diesem Weg nicht), und die alten Knopfnamen in der Hilfe.
 - **Hier nicht prüfbar:** iPhone und Safari, vor allem der Swipe in einem Eingabefeld (ob Safari dabei Text markiert
   oder die Tastatur öffnet).
 - **Beim Bau zu klären:** dass ein kurzer Tipp auf die Beispielzeile in Schritt 3 die Tastatur nicht holt, und dass
@@ -2766,8 +2769,8 @@ Vorschlag von davor. Als Nächstes hat er am 02.01.2027 „Rezept erstellen“ g
 **6 · Rezept erstellen (Formular).** Beginnt beim ersten Öffnen des Formulars (neu, bearbeiten oder eigene Version).
 Wer es öffnet, will schreiben: kurz halten. An der App angesehen und ihm zur Auswahl vorgelegt am 02.01.2027 (oben,
 „Die Stellen des Rezeptformulars“, Frage 80). Gewählt hat er fünf Stellen und den Beginn nur beim neuen Rezept;
-Ablaufplan 16 liegt ihm vor (Frage 81). Die Tabelle darunter ist der Vorschlag von davor, am Code gelesen. Die beiden
-Import-Knöpfe heißen auf dem Formular „Webimport“ und „Fotoscan“.
+Ablaufplan 16 hat er am selben Tag freigegeben (Frage 81). Die Tabelle darunter ist der Vorschlag von davor, am Code
+gelesen. Die beiden Import-Knöpfe heißen auf dem Formular „Webimport“ und „Fotoscan“.
 
 | Stelle | Was der Handgriff tut | Art | Empfehlung |
 |---|---|---|---|
@@ -3178,7 +3181,10 @@ kämen dann aus dem Fahrplan.
 81. **Ablaufplan 16 freigeben** (Einführung des Rezeptformulars: „Private Liste“, „Webimport“ und „Fotoscan“, die Zeile
     einer Zutat mit Beispiel, „#“, „Speichern“). Vorgelegt am 02.01.2027 als Auswahlfrage, dazu: wie sie „#“ zeigt
     (Beispiel in der Zeile oder Übung mit der echten Suche), ob der Fehler „„Keine (öffentlich)“ bleibt ohne Wirkung“
-    mit behoben wird, und ob die Hilfe die Import-Knöpfe beim heutigen Namen nennen soll. Offen.
+    mit behoben wird, und ob die Hilfe die Import-Knöpfe beim heutigen Namen nennen soll. Beantwortet am selben Tag:
+    „Ja, so bauen“ (nicht gewählt: „Erst ändern“); zum „#“: „Übung mit echter Suche“ (nicht gewählt: „Beispiel in der
+    Zeile“); mit behoben werden „„Keine (öffentlich)“ wirkt nicht“ und „Alte Knopfnamen in der Hilfe“ (nicht gewählt:
+    „Keins davon“).
 
 ## Nebenbefunde
 
