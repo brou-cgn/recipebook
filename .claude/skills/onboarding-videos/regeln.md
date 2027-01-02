@@ -156,6 +156,10 @@ ihn übermittelt hat; nachprüfen lässt er sich von hier aus nicht.
   zweitem Rezept“ (nicht gewählt: „Leiste nachbauen, Tipp zählt nur“, „Erst beim echten zweiten Rezept“). Zur Frage,
   wann die Einführung des Multikochmodus kommt: „Eigene Folge, nächstes Rezept“ (nicht gewählt: „Eigene Folge,
   gleich danach“, „In der Folge des Kochmodus“).
+  Zum ergänzten Ablaufplan 13 am selben Tag im Auswahl-Dialog: „Ja, so bauen“. Woher in der Übung das zweite Rezept
+  kommt, wenn das Fenster keine Vorschläge hat: „Drei Rezepte zum Antippen“ (nicht gewählt: „Mitglied sucht
+  selbst“). Zur Reihenfolge: „Zwei Teile, Kochmodus zuerst“ (nicht gewählt: „Alles in einem Stück“, „Nur Kochmodus,
+  Übung später“).
 - **Heißt**: Ein Video erklärt genau eine Seite der App und nur das, was dort zu sehen und zu tun ist. Es führt
   nicht über mehrere Seiten (kein Weg „vom Rezept in den Kochmodus“), und es ist kurz. Für das Kochbuch hat er die
   vier Punkte selbst genannt; sie sind der Inhalt von `kochbuch`. Nennt er für eine Seite nur einen Punkt (im Menü

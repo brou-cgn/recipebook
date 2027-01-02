@@ -76,7 +76,7 @@ Am 02.01.2027 hat er gewählt, zuerst die zwei Prüfpunkte des Fahrplans an der 
 Beide sind bestätigt, der Befund steht im „Fahrplan“, „Die zwei Prüfpunkte, an der App angesehen“. Was daraus folgt,
 hat er am selben Tag gewählt (Fragen 45 bis 48; `regeln.md`, R15; „Einführung in der App“, „Ablaufplan 12“).
 Ablaufplan 12 ist am 02.01.2027 gebaut und an der laufenden App geprüft (PR #4115).
-Ablaufplan 13 (Kochmodus, dazu der Multikochmodus als Übung mit zweitem Rezept) liegt ihm seit dem 02.01.2027 ergänzt zur Freigabe vor (Frage 53); gebaut ist nichts.
+Ablaufplan 13 (Kochmodus, dazu der Multikochmodus als Übung mit zweitem Rezept) ist am 02.01.2027 freigegeben, in zwei Teilen: zuerst die Folge des Kochmodus, dann die Übung. Gebaut ist noch nichts.
 Daneben stehen Technik und Skill für aufgenommene Filme, es gibt zwei, Kochbuch und Kochmodus, beide nicht
 abgenommen; ob sie weiterlaufen, ist offen, Frage 9).
 
@@ -1124,7 +1124,7 @@ Rezepte.
 - **Gewählt** (seine Antworten im Auswahl-Dialog am 02.01.2027): die drei empfohlenen Stellen, „Keine weiteren“,
   „Übung mit zweitem Rezept“, „Eigene Folge, nächstes Rezept“.
 
-**Ablaufplan 13, ergänzt um den Multikochmodus als Übung (erneut zur Freigabe vorgelegt am 02.01.2027).**
+**Ablaufplan 13, ergänzt um den Multikochmodus als Übung (erneut vorgelegt und freigegeben am 02.01.2027).**
 Die Folge des Kochmodus bleibt, wie oben vorgelegt, mit seinen zwei Entscheidungen: Der Tipp auf den Timer zählt nur,
 und an einem Rezept ohne Zeitangabe entfällt der Schritt. Der Schritt am Knopf allein (oben: „Multikochmodus, eine
 eigene Folge mit einem Schritt“) gilt nicht mehr; an seine Stelle tritt diese Folge.
@@ -1165,6 +1165,9 @@ eigene Folge mit einem Schritt“) gilt nicht mehr; an seine Stelle tritt diese 
   wird beim Bau, reicht es nicht, steht das vorher bei ihm). Die Folge sieht niemand, solange der Schalter für
   keine Rolle an ist; wie er im echten Projekt steht, ist von hier nicht geprüft.
 - **Hier nicht prüfbar:** iPhone und Safari; ein zweites Gerät, das während der Übung dieselbe Kochsitzung offen hat.
+- **Entschieden** (seine Antworten im Auswahl-Dialog am 02.01.2027): „Ja, so bauen“; zum zweiten Rezept der Übung
+  „Drei Rezepte zum Antippen“; zur Reihenfolge „Zwei Teile, Kochmodus zuerst“. Teil 1 ist die Folge des Kochmodus,
+  Teil 2 die Übung des Multikochmodus.
 
 
 **Ablaufplan 2: Einführung am Menü mit seinen Bildschirmfotos (freigegeben und gebaut am 01.01.2027).**
@@ -2283,7 +2286,8 @@ kämen dann aus dem Fahrplan.
     zweitem Rezept“, „Eigene Folge, nächstes Rezept“.
 53. **Ablaufplan 13, ergänzt um den Multikochmodus als Übung, freigeben?** Vorgelegt am 02.01.2027 als
     Auswahlfragen: die Freigabe, woher in der Übung das zweite Rezept kommt (drei Rezepte zum Antippen oder selbst
-    suchen) und ob in zwei Teilen gebaut wird. Offen.
+    suchen) und ob in zwei Teilen gebaut wird. Beantwortet am selben Tag: „Ja, so bauen“, „Drei Rezepte zum
+    Antippen“, „Zwei Teile, Kochmodus zuerst“.
 
 ## Nebenbefunde
 
