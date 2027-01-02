@@ -79,8 +79,9 @@ Ablaufplan 12 ist am 02.01.2027 gebaut und an der laufenden App geprüft (PR #41
 Ablaufplan 13 (Kochmodus, dazu der Multikochmodus als Übung mit zweitem Rezept) ist am 02.01.2027 freigegeben, in zwei
 Teilen: zuerst die Folge des Kochmodus, dann die Übung. Teil 1, die Folge des Kochmodus mit drei Schritten, ist am
 selben Tag gebaut und an der laufenden App geprüft: Abschnitt „Einführung in der App“, „Ablaufplan 13, ergänzt“
-(„Gebaut, Teil 1“, „Geprüft, Teil 1“). Stand: Branch claude/youthful-babbage-2ubqjl, noch kein PR (Frage 54); am iPhone
-nicht abgenommen (Frage 55). Teil 2, die Übung des Multikochmodus, ist nicht begonnen.
+(„Gebaut, Teil 1“, „Geprüft, Teil 1“). In `main` mit PR #4116 vom 02.01.2027, geöffnet auf sein „Ja, öffnen und
+mergen“ vom selben Tag (Frage 54); am iPhone nicht abgenommen (Frage 55). Teil 2, die Übung des Multikochmodus, ist
+nicht begonnen.
 Daneben stehen Technik und Skill für aufgenommene Filme, es gibt zwei, Kochbuch und Kochmodus, beide nicht
 abgenommen; ob sie weiterlaufen, ist offen, Frage 9).
 
@@ -1198,7 +1199,8 @@ eigene Folge mit einem Schritt“) gilt nicht mehr; an seine Stelle tritt diese 
   - Einstellungen › Allgemein zeigt für die Sätze einen Abschnitt „Kochmodus“ mit drei Sätzen je Sprache (R6).
   - Sichtprüfung: Bildschirme `kochmodus-einfuehrung-karte`, `-timer` und `-lasche`; `kochmodus` steht in
     `EINFUEHRUNG_SEITEN`.
-- **Von Claude beim Bauen entschieden, Teil 1** (von ihm nicht bestätigt):
+- **Von Claude beim Bauen entschieden, Teil 1** (die zwei Folgen am ersten Rezept und die Lasche hat er am
+  02.01.2027 im Auswahl-Dialog bestätigt, beide mit „So lassen“, Frage 56; das Übrige nicht):
   - Welcher Timer: der an der Karte vorn oder an der nächsten danach, die eine Zeit nennt; gibt es danach keine,
     der erste davor. Die Einführung holt dessen Karte nach vorn (R13).
   - Am ersten Rezept folgen damit zwei Folgen aufeinander: die fünf Schritte der Rezeptansicht, deren letzter Tipp
@@ -2369,9 +2371,15 @@ kämen dann aus dem Fahrplan.
     suchen) und ob in zwei Teilen gebaut wird. Beantwortet am selben Tag: „Ja, so bauen“, „Drei Rezepte zum
     Antippen“, „Zwei Teile, Kochmodus zuerst“.
 54. **Pull Request für Teil 1 von Ablaufplan 13 (die Folge des Kochmodus)?** Vorgelegt am 02.01.2027 als
-    Auswahlfrage, mit den Bildern der drei Schritte. Offen.
+    Auswahlfrage, mit den Bildern der drei Schritte. Beantwortet am selben Tag: „Ja, öffnen und mergen“ (nicht
+    gewählt: „Erst mit Teil 2 zusammen“, „Nein, noch nicht“). PR #4116.
 55. **Abnahme am iPhone: die Folge des Kochmodus.** Offen, wie bei allen gebauten Einführungen. Zu achten ist auf
     den Wisch an der Schrittkarte und auf den Tipp auf „20 Min.“ (beides hier nur in Chromium geprüft).
+56. **Folge des Kochmodus: zwei Folgen am ersten Rezept, und die Lasche im Schritt?** Vorgelegt am 02.01.2027 als
+    Auswahlfragen. Dass am ersten Rezept die fünf Schritte der Rezeptansicht und gleich danach im Kochmodus die drei
+    neuen laufen: „So lassen“ (nicht gewählt: „Kochmodus erst am nächsten Rezept“). Dass der Satz an der Lasche das
+    Schieben nennt, sie sich im Schritt aber nicht schieben lässt: „So lassen“ (nicht gewählt: „Satz ohne das
+    Schieben“, „Im Schritt schiebbar machen“).
 
 ## Nebenbefunde
 

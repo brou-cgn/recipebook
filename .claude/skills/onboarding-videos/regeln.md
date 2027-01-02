@@ -160,6 +160,12 @@ ihn übermittelt hat; nachprüfen lässt er sich von hier aus nicht.
   kommt, wenn das Fenster keine Vorschläge hat: „Drei Rezepte zum Antippen“ (nicht gewählt: „Mitglied sucht
   selbst“). Zur Reihenfolge: „Zwei Teile, Kochmodus zuerst“ (nicht gewählt: „Alles in einem Stück“, „Nur Kochmodus,
   Übung später“).
+  Nach dem Bau von Teil 1 (Folge des Kochmodus) am selben Tag im Auswahl-Dialog: zum Pull Request „Ja, öffnen und
+  mergen“ (nicht gewählt: „Erst mit Teil 2 zusammen“, „Nein, noch nicht“). Dass am ersten Rezept zwei Folgen direkt
+  nacheinander laufen, die fünf Schritte der Rezeptansicht und dann im Kochmodus die drei neuen: „So lassen“ (nicht
+  gewählt: „Kochmodus erst am nächsten Rezept“). Dass der Satz an der Lasche das Schieben nennt, sie sich im Schritt
+  selbst aber nicht schieben lässt: „So lassen“ (nicht gewählt: „Satz ohne das Schieben“, „Im Schritt schiebbar
+  machen“).
 - **Heißt**: Ein Video erklärt genau eine Seite der App und nur das, was dort zu sehen und zu tun ist. Es führt
   nicht über mehrere Seiten (kein Weg „vom Rezept in den Kochmodus“), und es ist kurz. Für das Kochbuch hat er die
   vier Punkte selbst genannt; sie sind der Inhalt von `kochbuch`. Nennt er für eine Seite nur einen Punkt (im Menü
@@ -427,7 +433,8 @@ ihn übermittelt hat; nachprüfen lässt er sich von hier aus nicht.
   - Seit dem 02.01.2027 ist der Kochmodus für die Einführungen eine eigene Seite (Ablaufplan 13, von ihm freigegeben:
     Beginn „beim ersten Öffnen des Kochmodus“). Am selben geöffneten Rezept folgt deshalb auf die erste Folge der
     Rezeptansicht, deren letzter Tipp den Kochmodus öffnet, gleich die des Kochmodus. „Höchstens eine Folge“ gilt je
-    Seite: Zurück in der Rezeptansicht kommt an diesem Rezept keine weitere.
+    Seite: Zurück in der Rezeptansicht kommt an diesem Rezept keine weitere. Danach gefragt, hat er es am selben Tag
+    im Auswahl-Dialog bestätigt („So lassen“).
   - Findet eine Folge am geöffneten Rezept oder Menü keine ihrer Stellen (das Schloss am veröffentlichten Rezept),
     gilt sie nicht als gesehen und versucht es am nächsten geöffneten wieder. Auf den übrigen Seiten versucht sie es
     wie bisher erst nach dem nächsten Start der App.
