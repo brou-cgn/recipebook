@@ -90,6 +90,14 @@ describe('stumm: Die Seite sieht das Ereignis nicht, der Browser behält es', ()
     expect(gehoert).toEqual([]);
   });
 
+  test('bewegt sich der Finger dabei, scrollt nichts: Was unter der Stelle rollt, bleibt stehen', () => {
+    expect(fireEvent.touchStart(stelle, { touches: [{ clientX: 10, clientY: 10 }] })).toBe(true);
+    // Verworfen: Der Browser scrollt nicht. Die Scroll-Sperre der Dialoge sieht die stumme Berührung nicht
+    expect(fireEvent.touchMove(stelle, { touches: [{ clientX: 40, clientY: 10 }] })).toBe(false);
+    expect(fireEvent.touchEnd(stelle, { touches: [] })).toBe(true);
+    expect(gehoert).toEqual([]);
+  });
+
   test('ebenso Zeiger, Maus und Tasten: Ein gehaltener Knopf merkt nichts davon', () => {
     expect(fireEvent.pointerDown(stelle)).toBe(true);
     expect(fireEvent.mouseDown(stelle)).toBe(true);

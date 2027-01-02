@@ -108,13 +108,16 @@ export default function Hauptapp({ anmeldung, startlinks, weiterImKochbuch, onSt
   // Welche Seite mit einer Einführung gerade offen dasteht (components/einfuehrung/seiten.js). Jede beginnt erst, wenn ihre Seite geladen
   // ist. Die des Kochbuchs gilt dem Kochbuch selbst, nicht einer Liste oder den saisonalen Rezepten in derselben Ansicht. Das Menü
   // oben rechts hat seine eigene: Solange es offen ist, steht die Seite darunter nicht frei da. Die Rezeptansicht steht nicht da,
-  // solange sie den Kochmodus zeigt (dann fehlt die Kopfzeile der App) oder aus dem Ablauf eines Menüs geöffnet ist. Die Menüansicht
-  // liegt unter einem daraus geöffneten Rezept; an welchen Menüs ihre Einführung etwas zeigt, liest sie an der Seite ab.
+  // solange sie den Kochmodus zeigt (dann fehlt die Kopfzeile der App) oder aus dem Ablauf eines Menüs geöffnet ist. Der Kochmodus hat
+  // seine eigene; ob er hochkant dasteht, liest sie an der Seite ab. Die Menüansicht liegt unter einem daraus geöffneten Rezept; an
+  // welchen Menüs ihre Einführung etwas zeigt, liest sie an der Seite ab.
   const [menueOffen, setMenueOffen] = useState(false);
   const [headerVisible, setHeaderVisible] = useState(true);
+  const rezeptOffen = nav.selectedRecipe && !nav.isSettingsOpen && !nav.profil && !nav.formularOffen && !rezepte.ablaufWeg.weg;
   const offeneSeite = [
     ['menue', menueOffen],
-    ['rezeptansicht', nav.selectedRecipe && !nav.isSettingsOpen && !nav.profil && !nav.formularOffen && headerVisible && !rezepte.ablaufWeg.weg],
+    ['rezeptansicht', rezeptOffen && headerVisible],
+    ['kochmodus', rezeptOffen && !headerVisible],
     ['menueansicht', nav.selectedMenu && !nav.selectedRecipe && !nav.isSettingsOpen && !nav.profil && !nav.formularOffen && daten.recipesLoaded],
     ['kueche', aufStartseite && startBereit],
     ['kochbuch', nav.kochbuchSichtbar && currentView === 'recipes' && !filter.activePrivateListId && daten.recipesLoaded],

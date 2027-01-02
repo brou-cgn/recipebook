@@ -299,6 +299,11 @@ An der laufenden App im Handyformat gegen die Emulatoren, nicht am Film.
   `<seite>-einfuehrung-<schritt>` mit `scripts/screenshots/run.sh` fotografieren und ansehen
   (`SEITEN_EINFUEHRUNGEN` in `scripts/screenshots/capture.js`). Ein Probe-Tipp gehört nicht knapp neben
   „Überspringen“: Der Browser zieht einen Finger-Tipp auf den nächsten Knopf.
+- Gesten gehst du mit einer echten Berührung (`Input.dispatchTouchEvent`), der Test der Schritte genügt dafür nicht.
+  Unter der Einführung hält die Scroll-Sperre der Dialoge jeden Wisch an, der nicht zur Stelle gehört: Rollt die
+  Stelle in einer Spur, nennt der Schritt die Spur als `bedienbar`. Zieh auch an jeder Stelle, deren Tipp nur zählt,
+  mit dem Finger: Darunter darf nichts wegrollen, sonst steht die Stelle danach nicht mehr im Bild. Am Kochmodus
+  fiel beides erst an der laufenden App auf (02.01.2027).
 - Am Bild jedes Schritts (R12, R13): Die Stelle steht im mittleren Feld des Bildschirms, der Rahmen ist an allen
   vier Seiten zu sehen, kein runder Knopf liegt darauf, und die Karte mit dem Satz verdeckt weder die Stelle noch
   das Kreuz eines Fensters.

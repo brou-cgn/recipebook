@@ -490,10 +490,11 @@ const EINFUEHRUNG_ITALIENISCH = 'rezept-aglio-olio';
 // die Einführung der Küche, käme kein Bildschirm an ihr vorbei zu seiner eigenen Seite. Bekommt eine Seite eine weitere
 // Folge (folgen.js, regeln.md R8), gehört ihr Name dazu: Sonst begänne sie in jedem Bildschirm, der über die Seite führt.
 // Ebenso das Menü oben rechts: Seine Einführung läge sonst über dem Eintrag, den ein Bildschirm darin antippen will.
-// Die Rezeptansicht hat drei Folgen, je geöffnetem Rezept läuft eine; „Chefkoch & mehr“ hat eine für „Mein Netzwerk“.
+// Die Rezeptansicht hat drei Folgen, je geöffnetem Rezept läuft eine; „Chefkoch & mehr“ hat eine für „Mein Netzwerk“. Der Kochmodus
+// hat seine eigene: Sonst läge sie über jedem Bildschirm, der ihn öffnet.
 const EINFUEHRUNG_SEITEN = [
   'kueche', 'kochbuch', 'festtafel', 'atelier', 'chefkoch', 'chefkoch-netzwerk', 'menue',
-  'rezeptansicht', 'rezeptansicht-danach', 'rezeptansicht-veroeffentlichen', 'menueansicht',
+  'rezeptansicht', 'rezeptansicht-danach', 'rezeptansicht-veroeffentlichen', 'kochmodus', 'menueansicht',
 ];
 /** Testmodus an, und nur diese eine Folge steht noch aus: die Einführung einer Seite oder eine ihrer weiteren Folgen */
 async function nurEinfuehrungVon(seite) {
@@ -554,6 +555,10 @@ async function wischeStelle(page, dx, dy = 0, von = 0.5) {
 // Die Rezeptansicht in ihren Einführungen: die Linsensuppe des Testkontos
 const EINFUEHRUNG_REZEPT = { id: 'rezept-linsensuppe', titel: 'Linsensuppe mit Kreuzkümmel' };
 const tippeStelle = (name) => (page) => page.locator(`[data-einfuehrung="${name}"]`).click();
+const oeffneKochmodus = (titel) => async (page) => {
+  await openRecipe(page, titel);
+  await page.locator('[aria-label="Kochmodus aktivieren"]').first().click();
+};
 const tippeKreuz = (kopf) => (page) => page.locator(`${kopf} .row-icon-button`).click();
 // Nach dem Kochen: zwei Fenster öffnen sich echt und schließen über ihr Kreuz, der Tipp auf „Teilen“ zählt nur
 const NACH_DEM_KOCHEN = [
@@ -659,6 +664,13 @@ const SEITEN_EINFUEHRUNGEN = {
       tippeStelle('rezept-einkaufsliste'),
       tippeKreuz('.shopping-list-header'),
     ],
+  },
+  // Kochmodus am Handy hochkant („Ablaufplan 13“): Der Wisch ist echt, die Tipps auf Timer und Lasche zählen nur. Die Linsensuppe
+  // nennt erst im dritten Schritt eine Zeit: Die Einführung holt dessen Karte nach vorn
+  kochmodus: {
+    oeffne: oeffneKochmodus(EINFUEHRUNG_REZEPT.titel),
+    schritte: ['karte', 'timer', 'lasche'],
+    weiter: [(page) => wischeStelle(page, -240), (page) => page.locator('.step-timer-start-btn[data-zum-dialog]').click()],
   },
   // Rezeptansicht, nach dem Kochen, am eigenen Rezept: Der letzte Tipp auf „Bearbeiten“ zählt nur, wie der auf „Teilen“
   'rezeptansicht-danach': {

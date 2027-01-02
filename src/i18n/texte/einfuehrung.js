@@ -1,7 +1,7 @@
 /**
  * Texte der Einführung einer Seite (src/components/einfuehrung/SeitenEinfuehrung.js): der Rahmen aller Einführungen und je Seite ein Satz
  * je Schritt (kueche.js, kochbuch.js, festtafel.js, atelier.js, chefkoch.js, menue.js, rezeptansicht.js,
- * menueansicht.js). Aufbau und Regeln: src/i18n/texte.js.
+ * kochmodus.js, menueansicht.js). Aufbau und Regeln: src/i18n/texte.js.
  *
  * Ein Satz sagt, was zu tun ist und was dann geschieht, in höchstens zwei Zeilen. `{name}` ist die Beschriftung der hervorgehobenen Stelle,
  * wie die Seite sie gerade zeigt („Neue Rezepte“, „Italienische Küche“).
@@ -92,6 +92,10 @@ export default {
     rezeptEigeneVersion: 'Hier machst du aus dem Rezept deine eigene Version, das Original bleibt, wie es ist. Tippe darauf, und die Einführung ist zu Ende.',
     // Rezeptansicht, am eigenen Rezept, das noch nicht alle sehen (Folge `rezeptansicht-veroeffentlichen`)
     rezeptVeroeffentlichen: 'Dieses Rezept sehen noch nicht alle. Hier veröffentlichst du es, die App fragt vorher nach. Tippe darauf, und die Einführung ist zu Ende.',
+    // Kochmodus am Handy im Hochformat (kochmodus.js); die Tipps auf Timer und Lasche zählen nur
+    kochmodusKarte: 'Jede Karte ist ein Schritt des Rezepts. Wische nach links, und der nächste Schritt kommt.',
+    kochmodusTimer: 'Nennt ein Schritt eine Zeit, startest du hier den Timer dafür. Am Ende meldet er sich mit einem Ton. Tippe darauf, und es geht weiter.',
+    kochmodusLasche: 'Über diese Lasche beendest du den Kochmodus. Du kannst sie hoch und runter schieben. Tippe darauf, und die Einführung ist zu Ende.',
     // Menüansicht, ein geöffnetes Menü der Festtafel (menueansicht.js)
     menueansichtEinkauf: 'Tippe hier, und aus allen Rezepten des Menüs wird eine Einkaufsliste.',
     menueansichtEinkaufZu: 'Hier wählst du die Portionen je Rezept, daraus entsteht die Liste. Tippe auf das Kreuz, und das Fenster schließt sich wieder.',
@@ -157,6 +161,9 @@ export default {
     rezeptBearbeiten: 'Here you change the recipe. Tap it and the introduction is over.',
     rezeptEigeneVersion: 'Here you turn the recipe into your own version; the original stays as it is. Tap it and the introduction is over.',
     rezeptVeroeffentlichen: 'Not everyone can see this recipe yet. Here you publish it; the app asks first. Tap it and the introduction is over.',
+    kochmodusKarte: 'Each card is one step of the recipe. Swipe left and the next step appears.',
+    kochmodusTimer: 'When a step names a time, you start its timer here. It sounds when the time is up. Tap it and we move on.',
+    kochmodusLasche: 'This tab ends cooking mode. You can slide it up and down. Tap it and the introduction is over.',
     menueansichtEinkauf: 'Tap here and all recipes of the menu become one shopping list.',
     menueansichtEinkaufZu: 'Here you choose the servings for each recipe, and the list is made from them. Tap the cross and the window closes again.',
     menueansichtTeilen: 'Here you pass the menu on as a link, even to guests without an account. Tap it and we move on.',
@@ -221,6 +228,9 @@ export default {
     rezeptBearbeiten: 'Ici, tu modifies la recette. Touche-le, et l’introduction est terminée.',
     rezeptEigeneVersion: `Ici, tu fais de la recette ta propre version${NBSP}; l’original reste tel quel. Touche-le, et l’introduction est terminée.`,
     rezeptVeroeffentlichen: `Tout le monde ne voit pas encore cette recette. Ici, tu la publies${NBSP}; l’app te demande d’abord confirmation. Touche-le, et l’introduction est terminée.`,
+    kochmodusKarte: 'Chaque carte est une étape de la recette. Balaie vers la gauche, et l’étape suivante arrive.',
+    kochmodusTimer: 'Quand une étape indique une durée, tu lances ici son minuteur. À la fin, il sonne. Touche-le, et on continue.',
+    kochmodusLasche: 'Cette languette termine le mode cuisine. Tu peux la faire glisser vers le haut ou le bas. Touche-la, et l’introduction est terminée.',
     menueansichtEinkauf: 'Touche ici, et toutes les recettes du menu deviennent une seule liste de courses.',
     menueansichtEinkaufZu: 'Ici, tu choisis les portions de chaque recette, et la liste en découle. Touche la croix, et la fenêtre se referme.',
     menueansichtTeilen: 'Ici, tu transmets le menu par un lien, même à des invités sans compte. Touche-le, et on continue.',

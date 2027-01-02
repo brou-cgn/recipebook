@@ -26,7 +26,9 @@ function halte(ereignis, antwort) {
  * gesperrt, die Seite soll unter der Einführung nicht wegscrollen.
  *
  * Mit der Antwort STUMM sieht die Seite das Ereignis nicht, aber der Browser behält es: Eine Berührung, die so beginnt, endet
- * trotzdem in einem Klick. Den kann `darf` dann zählen und anhalten (ein Tipp, der nur zählt, SeitenEinfuehrung.js).
+ * trotzdem in einem Klick. Den kann `darf` dann zählen und anhalten (ein Tipp, der nur zählt, SeitenEinfuehrung.js). Bewegt sich
+ * der Finger dabei, scrollt nichts: Die Scroll-Sperre der Dialoge (hooks/useModalScrollLock.js) sieht eine stumme Berührung nicht,
+ * und unter einem Timer im Kochmodus rollte sonst die Schrittkarte weg, an der er steht.
  *
  * Mit der Antwort NUR_GEHALTEN auf den Anfang einer Berührung bekommt die Seite sie, aber nicht als Tipp: Endet sie zu früh, sieht die
  * Seite statt des Endes einen Abbruch (`touchcancel`) und lässt den Knopf los, ohne etwas zu tun. Bewegt sich der Finger dabei, scrollt
@@ -48,7 +50,7 @@ export default function sperreSeite(darf) {
       beginn = performance.now();
     }
     if (beruehrung !== NUR_GEHALTEN) {
-      entscheide(ereignis, beruehrung);
+      entscheide(ereignis, beruehrung === STUMM && ereignis.type === 'touchmove' ? false : beruehrung);
       return;
     }
     const zuKurz = ereignis.type === 'touchend' && performance.now() - beginn < HALTEN_MS;

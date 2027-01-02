@@ -1483,7 +1483,7 @@ describe('App authentication view handling', () => {
       expect(await screen.findByTestId('einfuehrung')).toHaveAttribute('data-folge', 'kochbuch');
     });
 
-    test('die Rezeptansicht hat mehrere Folgen, je geöffnetem Rezept läuft eine; im Kochmodus steht die Ansicht nicht da', async () => {
+    test('die Rezeptansicht hat mehrere Folgen, je geöffnetem Rezept läuft eine; der Kochmodus hat seine eigene', async () => {
       mockWeitereFolgen = { rezeptansicht: ['rezeptansicht-danach'] };
       const rezept = () => mockRecipeDetailProps.mock.lastCall[0];
       const kochmodus = (an) => act(() => rezept().onHeaderVisibilityChange(!an));
@@ -1491,19 +1491,28 @@ describe('App authentication view handling', () => {
       fireEvent.click(screen.getByRole('button', { name: 'open-recipe' }));
       expect(await screen.findByTestId('einfuehrung')).toHaveAttribute('data-folge', 'rezeptansicht');
 
-      // Im Kochmodus blendet die Rezeptansicht die Kopfzeile der App aus: Daran erkennt die App ihn
+      // Im Kochmodus blendet die Rezeptansicht die Kopfzeile der App aus: Daran erkennt die App ihn. Dort steht die Rezeptansicht
+      // nicht da, der Kochmodus ist eine eigene Seite („Ablaufplan 13“)
       kochmodus(true);
-      expect(screen.queryByTestId('einfuehrung')).not.toBeInTheDocument();
+      expect(screen.getByTestId('einfuehrung')).toHaveAttribute('data-folge', 'kochmodus');
       kochmodus(false);
       expect(screen.getByTestId('einfuehrung')).toHaveAttribute('data-folge', 'rezeptansicht');
 
       fireEvent.click(screen.getByRole('button', { name: 'einfuehrung-fertig' }));
       expect(mockMerkeEinfuehrungGesehen).toHaveBeenLastCalledWith('user-einfuehrung', ['rezeptansicht']);
-      // Am selben Rezept folgt keine weitere, auch nicht nach dem Kochmodus, in den die erste führt
       expect(screen.queryByTestId('einfuehrung')).not.toBeInTheDocument();
+      // Der letzte Tipp der ersten Folge öffnet den Kochmodus: Dort beginnt am selben Rezept dessen Einführung
       kochmodus(true);
+      expect(screen.getByTestId('einfuehrung')).toHaveAttribute('data-folge', 'kochmodus');
+      fireEvent.click(screen.getByRole('button', { name: 'einfuehrung-fertig' }));
+      expect(mockMerkeEinfuehrungGesehen).toHaveBeenLastCalledWith('user-einfuehrung', ['kochmodus']);
+      expect(screen.queryByTestId('einfuehrung')).not.toBeInTheDocument();
+      // Zurück in der Rezeptansicht folgt am selben Rezept keine weitere
       kochmodus(false);
       expect(screen.queryByTestId('einfuehrung')).not.toBeInTheDocument();
+      kochmodus(true);
+      expect(screen.queryByTestId('einfuehrung')).not.toBeInTheDocument();
+      kochmodus(false);
 
       // Das nächste geöffnete Rezept
       fireEvent.click(screen.getByRole('button', { name: 'back-from-recipe' }));

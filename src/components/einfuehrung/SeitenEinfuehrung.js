@@ -242,13 +242,16 @@ function lageImBild({ breite, hoehe, stelle }) {
  *   (`change` einer Auswahl, `click` auf einen Knopf); `trifft(element, ereignis)` grenzt ein, wo in der Stelle es zählt (ein Reiter
  *   der Leiste, nicht der Rand dazwischen) oder welches (die Richtung eines Wischs). Ein Ereignis zählt auch, wenn es die Stelle
  *   selbst wegnimmt (das Kreuz eines Fensters, das sofort schließt); der Rahmen blendet dann gleich aus.
+ * - `danach(ziel)`: die Stelle, um die der Rahmen nach dem Handgriff liegt, wenn es eine andere ist (die nächste Schrittkarte im
+ *   Kochmodus: Die gewischte steht dann nicht mehr im Bild). Nur mit `erledigt`.
  * - `verlaesst`: Der Handgriff führt von der Seite weg oder öffnet ein Fenster über ihr (nur mit `ereignis`). Mit ihm ist die
  *   Einführung zu Ende, sofort: Die Seite, auf der sie weiterginge, steht danach nicht mehr da. Nur als letzter Schritt sinnvoll.
  * - `geste`: 'tippen' (Standard), 'wischen' oder 'halten' (langes Drücken). Bei beiden zeigt ein Punkt, was der Finger tut, und ein
  *   kurzer Tipp löst nichts aus.
  *   `richtung` des Punkts: 'rechts' (Standard), 'links' oder 'hoch'.
  * - `bedienbar(ziel)`: das Element, das die Berührung bekommt, wenn es nicht das hervorgehobene ist (ein Symbol unter einer Auswahl),
- *   oder null, solange es fehlt. Mit `ring` trägt es einen eigenen Ring: Dann zeigt der Rahmen, worum es geht (ein Fenster der App,
+ *   oder null, solange es fehlt. Rollt die Stelle beim Wischen in einer Spur (die Schrittkarte im Kochmodus), ist es die Spur: Nur
+ *   was zur Stelle gehört, lässt die Scroll-Sperre der Dialoge rollen (hooks/useModalScrollLock.js). Mit `ring` trägt es einen eigenen Ring: Dann zeigt der Rahmen, worum es geht (ein Fenster der App,
  *   hell und scharf), und der Ring, wo der Tipp hingehört (sein Kreuz). Ein Fenster mit `DialogHuelle` macht der Karte mit dem Satz
  *   Platz: Es rückt nach oben und wird, wenn nötig, niedriger, und die Karte steht darunter. Wo das nicht geht, steht sie neben
  *   der Stelle oder am Rand des Bildschirms, der dem Ring gegenüberliegt (regeln.md R12).
@@ -584,6 +587,7 @@ export default function SeitenEinfuehrung({ schritte: anfangs, eigeneTexte, onEn
       // Fenster unten als fremd gilt. Sonst träte die Einführung zurück und wartete verdeckt hinter der offenen Suche.
       // Ein Ereignis zählt auch, wenn die Stelle mit ihm verschwunden ist: Sonst wartete der Schritt auf ein Kreuz, das es nicht mehr gibt
       if (!tritt && (ereignisKam || (l.ziel?.isConnected && schritt.erledigt?.(l.ziel)))) {
+        if (schritt.danach && l.ziel?.isConnected) l.ziel = schritt.danach(l.ziel) || l.ziel;
         stelleWeg = !l.ziel?.isConnected;
         if (!stelleWeg) zeige(schritt, jetzt);
         fertigAm = jetzt;

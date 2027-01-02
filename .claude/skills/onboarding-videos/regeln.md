@@ -139,6 +139,33 @@ ihn übermittelt hat; nachprüfen lässt er sich von hier aus nicht.
   zur Wahl standen eine eigene Folge, sobald er dasteht, und zwei Schritte in der bestehenden), am selben Abend im
   Auswahl-Dialog als eigene Antwort: „Baue für die Folge einen 100% identischen FAB Button nach, der aber nichts
   öffnen“ (daraus wurde R14). Zur Zahl im Satz: „„Nach 7 Tagen“ fest“.
+  Am 02.01.2027, gefragt, womit es nach den zwei Prüfpunkten weitergeht: „Kochmodus“. Zu den Stellen des Kochmodus am
+  selben Tag im Auswahl-Dialog (Mehrfachauswahl): „Schrittkarte wischen“, „Timer „20 Min.““, „Lasche „Kochmodus““ und
+  als eigene Antwort dazu: „Multikochmodus“. Zu den weiteren Stellen (die Balken oben, „Heute gekocht“, die Zutaten
+  unten): „Keine weiteren“.
+  Zum Ablaufplan 13 dazu (drei Schritte: Schrittkarte, Timer, Lasche; der Multikochmodus als eigene Folge mit einem
+  Schritt am Knopf „Rezept dazunehmen“) am selben Tag im Auswahl-Dialog, statt der Freigabe als eigene Antwort: „Es
+  fehlt noch der Multikochmodus und Wechsel zwischen zwei Rezepten im Kochmodus“. Zur Frage, wie die Einführung den
+  Multikochmodus erklären soll: „Mehr zeigen“ (nicht gewählt: „Eigene Folge, ein Schritt“, „Ein Schritt in derselben
+  Folge“). Zum Tipp auf den Timer: „Tipp zählt nur“ (nicht gewählt: „Echt: starten und stoppen“). Zum Rezept ohne
+  Zeitangabe: „Schritt entfällt dort“ (nicht gewählt: „Eigene Folge für den Timer“).
+  Zu den Stellen des Multikochmodus am selben Tag im Auswahl-Dialog (Mehrfachauswahl): „Knopf „Rezept dazunehmen““,
+  „Fenster „Was kochst du dazu?““, „Leiste: Rezept wechseln“; zu den weiteren Stellen: „Keine weiteren“ (nicht
+  gewählt: „Lasche bei zwei Rezepten“, „Rezept aus der Leiste wischen“, „Leiste außerhalb des Kochmodus“). Zur
+  Frage, wie die Einführung den Wechsel zeigt, wenn es die Leiste erst mit einem zweiten Rezept gibt: „Übung mit
+  zweitem Rezept“ (nicht gewählt: „Leiste nachbauen, Tipp zählt nur“, „Erst beim echten zweiten Rezept“). Zur Frage,
+  wann die Einführung des Multikochmodus kommt: „Eigene Folge, nächstes Rezept“ (nicht gewählt: „Eigene Folge,
+  gleich danach“, „In der Folge des Kochmodus“).
+  Zum ergänzten Ablaufplan 13 am selben Tag im Auswahl-Dialog: „Ja, so bauen“. Woher in der Übung das zweite Rezept
+  kommt, wenn das Fenster keine Vorschläge hat: „Drei Rezepte zum Antippen“ (nicht gewählt: „Mitglied sucht
+  selbst“). Zur Reihenfolge: „Zwei Teile, Kochmodus zuerst“ (nicht gewählt: „Alles in einem Stück“, „Nur Kochmodus,
+  Übung später“).
+  Nach dem Bau von Teil 1 (Folge des Kochmodus) am selben Tag im Auswahl-Dialog: zum Pull Request „Ja, öffnen und
+  mergen“ (nicht gewählt: „Erst mit Teil 2 zusammen“, „Nein, noch nicht“). Dass am ersten Rezept zwei Folgen direkt
+  nacheinander laufen, die fünf Schritte der Rezeptansicht und dann im Kochmodus die drei neuen: „So lassen“ (nicht
+  gewählt: „Kochmodus erst am nächsten Rezept“). Dass der Satz an der Lasche das Schieben nennt, sie sich im Schritt
+  selbst aber nicht schieben lässt: „So lassen“ (nicht gewählt: „Satz ohne das Schieben“, „Im Schritt schiebbar
+  machen“).
 - **Heißt**: Ein Video erklärt genau eine Seite der App und nur das, was dort zu sehen und zu tun ist. Es führt
   nicht über mehrere Seiten (kein Weg „vom Rezept in den Kochmodus“), und es ist kurz. Für das Kochbuch hat er die
   vier Punkte selbst genannt; sie sind der Inhalt von `kochbuch`. Nennt er für eine Seite nur einen Punkt (im Menü
@@ -206,6 +233,15 @@ ihn übermittelt hat; nachprüfen lässt er sich von hier aus nicht.
     Seine „7 Tage“ sind die Gültigkeit eines Kandidaten aus den Einstellungen (Kochatelier, „Status-Gültigkeitsdauer“);
     der Code hat dafür keine Vorgabe, die Zahl steht nur in den Einstellungen des echten Projekts. Sein Foto trägt
     seinen Vornamen und kommt nicht ins Repo.
+  - „Multikochmodus“ (02.01.2027): gelesen als das parallele Kochen, also mehrere Rezepte zugleich im Kochmodus
+    (`docs/vorhaben/parallel-kochen.md`; so heißen dort auch seine Entwürfe). Am Handy hochkant sind das die
+    Titelzeile mit dem Knopf „Rezept dazunehmen“, das Fenster „Was kochst du dazu?“ und die Leiste der Rezepte im
+    Hintergrund. Claude hatte es nicht vorgeschlagen, weil es nur hat, wessen Rolle der Schalter `parallelKochen`
+    freigibt (Vorgabe: für alle Rollen aus). Welche Stellen davon er meint, hatte er zuerst nicht gesagt. Ein Schritt
+    am Knopf allein war ihm zu wenig: Er will auch den Wechsel zwischen zwei Rezepten erklärt haben („Es fehlt noch
+    der Multikochmodus und Wechsel zwischen zwei Rezepten im Kochmodus“, „Mehr zeigen“). Gelesen: Dazu gehören der
+    Knopf, das Fenster „Was kochst du dazu?“ und die Leiste, auf der ein Tipp das Rezept nach vorn holt. Die Leiste
+    steht erst da, wenn ein zweites Rezept kocht; wie die Einführung dorthin kommt, steht ihm zur Wahl.
   - „Links-Swipe“: In der App wischt man die Kachel nach rechts, das Symbol erscheint dann links (`RecipeCard.js`).
     Das Video zeigt, was die App tut, und die Einblendung sagt „nach rechts“.
   - Das Hinzufügen selbst zeigt `kochbuch` nicht, nur den Wisch und das Symbol: Die Wahl der Liste ist ein
@@ -394,6 +430,11 @@ ihn übermittelt hat; nachprüfen lässt er sich von hier aus nicht.
     endet auf dem Rezept; das Schloss kommt trotzdem erst am nächsten geöffneten eigenen Rezept, das nicht
     veröffentlicht ist. Dasselbe Rezept noch einmal zu öffnen zählt als nächstes. Dass das Schloss erst dann kommt,
     hat er am 01.01.2027 im Auswahl-Dialog bestätigt („Alle vier so lassen“).
+  - Seit dem 02.01.2027 ist der Kochmodus für die Einführungen eine eigene Seite (Ablaufplan 13, von ihm freigegeben:
+    Beginn „beim ersten Öffnen des Kochmodus“). Am selben geöffneten Rezept folgt deshalb auf die erste Folge der
+    Rezeptansicht, deren letzter Tipp den Kochmodus öffnet, gleich die des Kochmodus. „Höchstens eine Folge“ gilt je
+    Seite: Zurück in der Rezeptansicht kommt an diesem Rezept keine weitere. Danach gefragt, hat er es am selben Tag
+    im Auswahl-Dialog bestätigt („So lassen“).
   - Findet eine Folge am geöffneten Rezept oder Menü keine ihrer Stellen (das Schloss am veröffentlichten Rezept),
     gilt sie nicht als gesehen und versucht es am nächsten geöffneten wieder. Auf den übrigen Seiten versucht sie es
     wie bisher erst nach dem nächsten Start der App.
