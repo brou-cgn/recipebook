@@ -97,9 +97,11 @@ Liste verdrängt, auch ohne Einführung: Er steht auf seinen Wunsch als Befund M
 Als Nächstes hat er „Kochatelier: Tagesmenü“ gewählt (Frage 67) und am 02.01.2027 fünf Stellen dazu („Die Stellen
 des Tagesmenüs“, Frage 72): die Kacheln, „…“ an der Kachel, „Zurück zum Swipestapel“ und den Filter für eine andere
 Liste und für alle Listen. Ablaufplan 15 dazu hat er am 02.01.2027 freigegeben (Frage 73), mit einem Schritt am
-Filter. Gebaut und an der laufenden App geprüft ist er am selben Tag („Ablaufplan 15“, „Gebaut“, „Geprüft“):
-Branch `claude/youthful-babbage-2ubqjl` (Commits 2135aac und 34f4c7e, noch kein PR). Ob ein Pull Request geöffnet wird,
-ist ihm als Auswahlfrage gestellt (Frage 74); am iPhone nicht abgenommen (Frage 75).
+Filter. Gebaut und an der laufenden App geprüft ist er am selben Tag („Ablaufplan 15“, „Gebaut“, „Geprüft“). Seine
+sieben Sätze stehen im neuen Stil (nächster Absatz; „Ablaufplan 15“, „Die Sätze im neuen Stil“), von ihm so bestätigt
+(Fragen 78 und 79). In `main` mit PR #4120 vom 02.01.2027, geöffnet auf sein „Ja, öffnen und mergen“ vom selben Tag
+(Frage 74); am iPhone nicht abgenommen (Frage 75). Als Nächstes hat er „Rezept erstellen“ gewählt (Frage 77): Er
+bekommt zuerst die Stellen des Formulars zur Auswahl, gebaut ist davon nichts.
 Daneben stehen Technik und Skill für aufgenommene Filme, es gibt zwei, Kochbuch und Kochmodus, beide nicht
 abgenommen; ob sie weiterlaufen, ist offen, Frage 9).
 
@@ -260,7 +262,8 @@ Fassung untereinander, dazu Englisch und Französisch.
     da hast. Viel Spaß!“
 - **Dazugekommen am selben Tag:** die sieben Sätze des Tagesmenüs im Kochatelier (Ablaufplan 15). Er hatte sie im
   alten Stil freigegeben, während PR #4119 offen war; Claude hat sie nach denselben Punkten umgeschrieben, bevor sie
-  nach `main` kamen. Ihr Wortlaut steht unten bei „Ablaufplan 15“, „Die Sätze im neuen Stil“. Damit sind es 72 Sätze
+  nach `main` kamen, und er hat sie am selben Tag so bestätigt (Fragen 78 und 79). Ihr Wortlaut steht unten bei
+  „Ablaufplan 15“, „Die Sätze im neuen Stil“. Damit sind es 72 Sätze
   je Sprache.
 - **Die Ablaufpläne unten** nennen jeden Satz im Wortlaut vom Tag ihrer Freigabe. Es gilt, was in `einfuehrung.js`
   steht.
@@ -377,7 +380,7 @@ Blende weich ein- und ausblendet oder springen lässt.
 | Menüansicht (ein geöffnetes Menü der Festtafel) | Auftrag des Eigentümers vom 01.01.2027 („Menüdetailansicht“). Von ihm gewählt am 01.01.2027 (unten, „Stellen zur Auswahl“): Einkaufsliste, „Uhrzeiten festlegen“, „Ablauf planen“, Teilen. Ablaufplan 4 (unten): eine Folge am eigenen Menü, von ihm freigegeben am 01.01.2027 | gebaut am 01.01.2027 nach dem freigegebenen Ablaufplan 4 (PR #4106); das Fenster der Portionen steht seit der Korrektur vom selben Tag scharf da, der Satz darunter (PR #4107; `regeln.md`, R12); nicht abgenommen |
 | Kochmodus | Von ihm gewählt am 02.01.2027 (unten, „Ablaufplan 13, ergänzt“): die Schrittkarte wischen (echt), der Timer und die Lasche „Kochmodus“ (der Tipp zählt nur). Der Multikochmodus als eigene Folge am nächsten Rezept, nur mit dem Schalter „parallel kochen“: „Rezept dazunehmen“, das Fenster „Was kochst du dazu?“, die Leiste zum Wechseln, als Übung, gespeichert wird nichts | gebaut am 02.01.2027 nach dem freigegebenen Ablaufplan 13 (PR #4116, #4117); nicht abgenommen |
 | Einkaufsliste (ein Fenster, an Rezept und Menü) | Von ihm gewählt am 02.01.2027 (unten, „Die Stellen der Einkaufsliste“): eine Zutat abhaken (Übung, am Konto wird nichts gemerkt), „Habe ich immer da“ aufklappen (echt), „Bring!“ (der Tipp zählt nur). Ablaufplan 14 (unten), von ihm freigegeben am 02.01.2027. Sie beginnt nur an einer Liste, die das Mitglied selbst öffnet und an der alle drei Stellen stehen | gebaut am 02.01.2027 nach dem freigegebenen Ablaufplan 14 (PR #4118); das ganze Fenster im Rahmen mit einem Ring an der Stelle hat er am selben Tag bestätigt (Frage 66); nicht abgenommen |
-| Kochatelier: Tagesmenü (die Kacheln einer gemeinsamen Liste) | Von ihm gewählt am 02.01.2027 (unten, „Die Stellen des Tagesmenüs“): die Kacheln (der Tipp zählt nur), „Erzähl, wie war es?“ an der Kachel (Übung, gespeichert wird nichts), „Zurück zum Swipestapel“ (der Tipp zählt nur), der Filter (öffnet sich echt, Ende). Ablaufplan 15 (unten), von ihm freigegeben am 02.01.2027. Sie beginnt, wenn das Tagesmenü einer gemeinsamen Liste mit mindestens einer Kachel dasteht; wer seine Listen allein nutzt, bekommt sie nie | gebaut am 02.01.2027 nach dem freigegebenen Ablaufplan 15 (Branch `claude/youthful-babbage-2ubqjl`, noch kein PR); nicht abgenommen |
+| Kochatelier: Tagesmenü (die Kacheln einer gemeinsamen Liste) | Von ihm gewählt am 02.01.2027 (unten, „Die Stellen des Tagesmenüs“): die Kacheln (der Tipp zählt nur), „Erzähl, wie war es?“ an der Kachel (Übung, gespeichert wird nichts), „Zurück zum Swipestapel“ (der Tipp zählt nur), der Filter (öffnet sich echt, Ende). Ablaufplan 15 (unten), von ihm freigegeben am 02.01.2027. Sie beginnt, wenn das Tagesmenü einer gemeinsamen Liste mit mindestens einer Kachel dasteht; wer seine Listen allein nutzt, bekommt sie nie | gebaut am 02.01.2027 nach dem freigegebenen Ablaufplan 15 (PR #4120); die Sätze im neuen Stil und den Rahmen um höchstens zwei Reihen hat er am selben Tag bestätigt (Fragen 76, 78, 79); nicht abgenommen |
 
 **Stellen zur Auswahl: Rezeptansicht und Menüansicht (vorgelegt und von ihm gewählt am 01.01.2027).**
 Sein Auftrag: erst die Stellen per Auswahl, er bestätigt, was zählt, dann der Ablaufplan („Entschieden“). Angesehen
@@ -1724,7 +1727,7 @@ seiner Auswahl der Stellen (Frage 72). Freigegeben mit „Ja, so bauen“; zum F
   braucht er eine gemeinsame Liste mit mindestens einem Kandidaten und „Intro erneut anzeigen“.
 - **Beim Bau zu klären:** dass die Einführung des Ateliers (die Wische am Stapel) nicht dazwischenkommt, wenn ein
   Mitglied das Atelier zum ersten Mal öffnet und gleich im Tagesmenü steht (Stapel zu Ende).
-- **Gebaut (02.01.2027, Commits 2135aac und 34f4c7e auf dem Branch `claude/youthful-babbage-2ubqjl`):**
+- **Gebaut (02.01.2027, PR #4120):**
   - Schritte in `src/components/einfuehrung/tagesmenue.js`, als eigene Seite `tagesmenue` in `seiten.js`. Keine
     weitere Folge von `atelier`: Eine Folge, deren Seite nach zehn Sekunden nicht bereitsteht, setzt für die Sitzung
     aus, und das Tagesmenü steht oft erst viel später da. Sieben Sätze in Deutsch, Englisch und Französisch
@@ -1768,6 +1771,12 @@ seiner Auswahl der Stellen (Frage 72). Freigegeben mit „Ja, so bauen“; zum F
     Satz „Ziel-Sammlung“ (Englisch „target collection“, Französisch „collection cible“), weil die Listen in den
     Sätzen seit R16 „Sammlung“ heißen; im Formular der App steht weiter „Ziel-Liste“. Jeder der sieben Sätze bleibt
     unter 160 Zeichen wie die übrigen.
+  - Von ihm am 02.01.2027 im Auswahl-Dialog bestätigt, mit den Bildern der Schritte: „Ja, so mergen“ (Frage 78) und
+    „Ziel-Sammlung“ (Frage 79). Englisch und Französisch hat Claude übersetzt; vorgelegt waren ihm die deutschen.
+  - Neu geprüft mit diesen Sätzen (02.01.2027): `npm run test:ci` (502 Suites, 9053 Tests), Lint, knip, Build;
+    Startbudget unverändert 351,2 von 352 kB. Die vier Bildschirme der Schritte hell und dunkel; an der laufenden
+    App fünf Fälle wiederholt (320 px mit zwei und mit fünf Kacheln, Französisch bei 320 px, Englisch, Ende des
+    Stapels mit „Viel Spaß!“ im zweiten Schritt): Karte und Rahmen im Bild, an den Daten nichts verändert.
 - **Von Claude beim Bau entschieden, von ihm nicht bestätigt:**
   1. (Überholt durch die Sätze im neuen Stil, oben: „Ziel-Sammlung“.) „Ziel-Liste“ statt „Zielliste“ im Satz von
      Schritt 2: So schreibt die App das Wort im Formular der Liste (Englisch „target list“, Französisch „liste
@@ -3021,13 +3030,24 @@ kämen dann aus dem Fahrplan.
     Tag: „Ja, so bauen“ (nicht gewählt: „Erst ändern“); zum Filter: „Ein Schritt, Filter öffnet sich“ (nicht
     gewählt: „Bis zu allen Listen“, „Hin und zurück“).
 74. **Pull Request für die Einführung des Tagesmenüs öffnen und mergen?** Vorgelegt am 02.01.2027 als Auswahlfrage,
-    mit den Bildern der Schritte. Offen.
+    mit den Bildern der Schritte. Beantwortet am selben Tag: „Ja, öffnen und mergen“ (nicht gewählt: „Nein, noch
+    nicht“). PR #4120.
 75. **Abnahme am iPhone: die Einführung des Tagesmenüs.** Offen. Er braucht dafür eine gemeinsame Liste mit
     mindestens einem gemeinsamen Kandidaten und „Intro erneut anzeigen“. Zu achten ist auf das Auswahlfenster des
     iPhones in Schritt 2 (geht es auf, bleibt die Kachel nach der Antwort stehen?) und auf den Filter am Ende.
 76. **Schritt 1 des Tagesmenüs: bei mehr als zwei Reihen Kacheln nur die ersten zwei im Rahmen?** Der Plan sagte
-    „im Rahmen: die Kacheln“. Vorgelegt am 02.01.2027 als Auswahlfrage, mit dem Bild. Offen.
-77. **Womit geht es nach dem Tagesmenü weiter?** Vorgelegt am 02.01.2027 als Auswahlfrage. Offen.
+    „im Rahmen: die Kacheln“. Vorgelegt am 02.01.2027 als Auswahlfrage, mit dem Bild. Beantwortet am selben Tag:
+    „So lassen“ (nicht gewählt: „Immer alle Kacheln“, „Nur die erste Kachel“).
+77. **Womit geht es nach dem Tagesmenü weiter?** Vorgelegt am 02.01.2027 als Auswahlfrage, mit dem Hinweis auf das
+    Startbudget (noch 0,8 kB). Beantwortet am selben Tag: „Rezept erstellen“ (nicht gewählt: „Listen (Meine Mise en
+    Place)“, „App auf den Home-Bildschirm“, „Nichts, ich nehme erst ab“). Als Nächstes bekommt er die Stellen des
+    Formulars zur Auswahl.
+78. **Die sieben Sätze des Tagesmenüs im neuen Stil (R16): so nach `main`?** Er hatte sie im alten Stil freigegeben,
+    bevor PR #4119 in `main` war. Vorgelegt am 02.01.2027 als Auswahlfrage, mit dem Wortlaut und den Bildern.
+    Beantwortet am selben Tag: „Ja, so mergen“ (nicht gewählt: „Erst ändern“). `regeln.md`, R16.
+79. **„Ziel-Sammlung“ oder „Ziel-Liste“ im Satz an der Kachel des Tagesmenüs?** Das Formular der App sagt
+    „Ziel-Liste“, die Sätze sagen seit R16 „Sammlung“. Vorgelegt am 02.01.2027 als Auswahlfrage. Beantwortet am
+    selben Tag: „Ziel-Sammlung“ (nicht gewählt: „Ziel-Liste“). `regeln.md`, R16.
 
 ## Nebenbefunde
 
