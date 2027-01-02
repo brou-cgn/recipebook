@@ -221,7 +221,7 @@ function lageImBild({ breite, hoehe, stelle }) {
 
 /**
  * Führt durch eine Seite der App (Vorhaben Onboarding, docs/vorhaben/onboarding-videos.md): Schritt für Schritt ist eine Stelle der echten
- * Seite hervorgehoben, der Rest ist abgedunkelt und unscharf, und ein Satz sagt, was dort zu tun ist. Weiter geht es erst, wenn der Anwender
+ * Seite hervorgehoben, der Rest ist abgedunkelt und unscharf, und ein Satz sagt, wozu sie da ist. Weiter geht es erst, wenn der Anwender
  * es selbst getan hat. Bedienen lässt sich nur die hervorgehobene Stelle und „Überspringen“ (und die Meldungsleiste der App, falls
  * gerade eine Meldung steht).
  *

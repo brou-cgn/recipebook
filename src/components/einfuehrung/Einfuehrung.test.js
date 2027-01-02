@@ -68,7 +68,7 @@ test('führt durch das Kochbuch: nur die Schritte, die es für die Rolle gibt', 
   const karte = await oeffne(onEnde, oeffneSuche);
 
   expect(karte).toHaveTextContent('Schritt 1 von 4');
-  expect(karte).toHaveTextContent('Tippe auf das Such-Symbol, um zu suchen und zu filtern.');
+  expect(karte).toHaveTextContent('Hier kannst du in allen Rezepten suchen und filtern.');
   fireEvent.click(screen.getByRole('button', { name: 'Suche' }));
   expect(oeffneSuche).toHaveBeenCalledTimes(1);
   expect(onEnde).not.toHaveBeenCalled();
@@ -79,7 +79,7 @@ test('steht in den Einstellungen ein eigener Satz, zeigt der Schritt ihn statt d
   const karte = await oeffne();
 
   expect(karte).toHaveTextContent('Hier findest du jedes Rezept.');
-  expect(karte).not.toHaveTextContent('Such-Symbol');
+  expect(karte).not.toHaveTextContent('suchen und filtern');
 });
 
 test('beginnt erst, wenn die eigenen Sätze geladen sind: Vorher steht nichts da, auch nicht die Vorgabe', async () => {
@@ -97,7 +97,7 @@ test('beginnt erst, wenn die eigenen Sätze geladen sind: Vorher steht nichts da
 
   await act(async () => { liefere({}); });
   act(() => { jest.advanceTimersByTime(50); });
-  expect(screen.getByRole('dialog', { name: 'Einführung' })).toHaveTextContent('Such-Symbol');
+  expect(screen.getByRole('dialog', { name: 'Einführung' })).toHaveTextContent('suchen und filtern');
 });
 
 describe('eine Seite mit mehreren Folgen (regeln.md R8)', () => {
@@ -116,7 +116,7 @@ describe('eine Seite mit mehreren Folgen (regeln.md R8)', () => {
     await act(async () => {});
     act(() => { jest.advanceTimersByTime(50); });
     expect(karte()).toHaveTextContent('Schritt 1 von 1');
-    expect(karte()).toHaveTextContent('Wische nach links, um mehr Rezepte zu sehen.');
+    expect(karte()).toHaveTextContent('Swipe nach links für weitere Rezepte.');
 
     fireEvent.click(screen.getByRole('button', { name: 'Alt' }));
     act(() => { jest.advanceTimersByTime(600); });
@@ -126,7 +126,7 @@ describe('eine Seite mit mehreren Folgen (regeln.md R8)', () => {
     rerender(kueche('kueche-neu', onEnde));
     act(() => { jest.advanceTimersByTime(50); });
     expect(karte()).toHaveTextContent('Schritt 1 von 1');
-    expect(karte()).toHaveTextContent('Unten wechselst du zwischen den Bereichen. Tippe auf einen davon.');
+    expect(karte()).toHaveTextContent('Hier wechselst du in die anderen Appbereiche.');
     expect(getEinfuehrungTexte).toHaveBeenCalledTimes(1);
 
     fireEvent.click(screen.getByRole('button', { name: 'Neu' }));

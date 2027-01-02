@@ -794,7 +794,7 @@ const SEITEN_EINFUEHRUNGEN = {
     },
   },
   // Dieselbe Folge für ein Mitglied, das nur lesen darf, an einem Rezept mit Freigabe-Link: Es hat keinen runden Knopf, der Knopf
-  // zum Link ist sein letzter Schritt, und der Satz sagt das („… und die Einführung ist zu Ende.“)
+  // zum Link ist sein letzter Schritt, und der Satz endet dort mit „Viel Spaß!“ (regeln.md R16)
   'rezeptansicht-lesen': {
     folge: 'rezeptansicht-danach',
     nur: ['teilen'],

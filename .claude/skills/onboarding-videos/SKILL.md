@@ -55,6 +55,10 @@ sie prüfst, steht in „Eine Einführung bauen“.
 | Modal | ein Fenster der App |
 | Longpress | langes Drücken |
 | Select-Antwort | eine Auswahlfrage zum Antippen (Werkzeug AskUserQuestion) |
+| Texte der Onboarding-Videos | die Sätze der Einführungen (`src/i18n/texte/einfuehrung.js`) |
+| Swipe | ein Wisch; in den Sätzen heißt er so (R16) |
+| Sammlung | eine Liste der App; in den Sätzen heißt sie so, die App selbst sagt „Liste“ (R16) |
+| Appbereiche | die Bereiche der unteren Leiste |
 
 Nennt er eine Stelle an einer Seite, die sie nicht hat, such, wo es sie gibt, und lies seinen Satz dafür. Am
 01.01.2027 schrieb er „Suchfilterbutton in Rezeptdetailansicht“; einen Such-Knopf hat nur das Kochbuch. Im
@@ -217,15 +221,16 @@ Für jede Stelle steht im Plan, was ihr Tipp in der Einführung tut. Es gibt vie
   scharf im Rahmen, der Ring am Kreuz, der Satz darunter.
 - **Der Tipp zählt nur** (`ohneWirkung`): wo der echte Tipp etwas veröffentlichte, einen Vorgang begänne (planen,
   ein Formular), etwas aus der App herausgäbe (Teilen) oder mitten in der Folge von der Seite wegführte. Der Satz
-  sagt, was der Knopf sonst tut, und endet mit „Tippe darauf, und es geht weiter.“, im letzten Schritt mit „Tippe
-  darauf, und die Einführung ist zu Ende.“ Führt der Tipp aus der App hinaus, zeigt die Einführung davor an seinen
+  sagt, was der Knopf sonst tut, ohne Schlussformel; im letzten Schritt einer Folge endet er mit „Viel Spaß!“
+  („Sätze“, R16). Führt der Tipp aus der App hinaus, zeigt die Einführung davor an seinen
   Bildschirmfotos, was dort kommt (R11, unten).
 - **Eine Übung** (`uebung`): Der Handgriff läuft wie immer, die Seite speichert aber nichts. So die drei Wische im
   Kochatelier (01.01.2027: „Im Atelier sollen die Swipes das Ergebnis nicht speichern“): Die Karte fliegt hinaus
   und liegt danach wieder oben. Das ist die Art für einen Handgriff, den man üben muss, um ihn zu verstehen, und
   dessen Ergebnis am Konto oder an geteilten Daten hängen bliebe (eine Stimme, ein Rezept in einer Liste; ein
   einfacher Knopf wie der Favorit braucht keine Übung, dort zählt der Tipp nur). Der Satz
-  sagt, dass nichts gespeichert wird, und was der Handgriff sonst bedeutet. Nicht zu speichern ist Sache der Seite:
+  sagt, was der Handgriff sonst bedeutet, und einmal je Übung „Jetzt nur zum Üben.“ („Sätze“, R16). Nicht zu
+  speichern ist Sache der Seite:
   Sie fragt beim Beginn des Handgriffs `istUebung` und meldet mit `meldeUebung`, was geübt wurde
   (`src/components/einfuehrung/uebung.js`; Vorbilder `src/components/kochatelier/Stapel.js` und die Wahl der Liste
   in `src/components/RecipeCard.js`). Der Schritt wartet auf diese Meldung (`ereignis: GEUEBT`), nie auf das
@@ -267,15 +272,39 @@ es sich nicht prüfen.
 
 ### Sätze
 
-- Ein Satz sagt, was zu tun ist und was dann geschieht, in höchstens zwei Zeilen, in der Du-Form.
-- Er nennt kein Symbol, wo sich die Symbole der Knöpfe einrichten lassen („Tippe hier“), und nutzt `{name}`, wo die
-  Beschriftung der Stelle wechselt.
-- Ist ein Schritt je nach Rolle oder Rezept einmal der letzte und einmal nicht, hat er für beide Fälle einen Satz
-  (R12; so „Teilen“ an der Rezeptansicht).
-- Legt ein Knopf gleich in einer bestimmten Liste an, nennt der Satz die Liste, in der das Rezept wirklich landet:
-  am Plus von „Meine Kochideen“ die Inspirationssammlung (seine Wahl vom 01.01.2027).
-- Jede Vorgabe steht in allen drei Sprachen. Einen eigenen Satz trägt er selbst ein (R6); eine andere Vorgabe oder
-  eine andere Folge von Stellen ist eine Änderung am Code.
+Den Stil hat der Eigentümer am 02.01.2027 an acht eigenen Beispielen vorgegeben und danach alle Sätze freigegeben
+(`regeln.md`, R16). Ein neuer Satz klingt wie die bestehenden: Lies in `src/i18n/texte/einfuehrung.js` die Sätze der
+Seite, bevor du einen schreibst, und lies die Sätze einer Folge hintereinander, bevor du sie vorlegst.
+
+- **Beschreiben, nicht auffordern.** Der Satz sagt in der Du-Form, wozu die Stelle da ist oder was dort geschieht.
+  Die Stelle ist hervorgehoben, das genügt: kein „Tippe auf …“, kein „Tippe hier“. Statt „Tippe hier, und du siehst
+  nur deine Favoriten.“ heißt es „Dieser Knopf zeigt nur deine Favoriten.“
+- **Die Geste nur, wo sie sich nicht von selbst versteht:** ein Swipe („Swipe“, nicht „Wische“), langes Halten, ein
+  zweiter Tipp auf dieselbe Stelle („Ein zweiter Tipp zeigt wieder alle Menüs.“), ein Tipp neben etwas, das Kreuz
+  eines Fensters („Du schließt es über das Kreuz.“). Muss das Mitglied etwas wählen, bleibt die Aufforderung („Wähle
+  ein Rezept, das du dazunimmst.“).
+- **Keine Schlussformel**, auch wo der Tipp nur zählt: Der Satz endet mit dem, was der Knopf tut.
+- **„Viel Spaß!“** beendet den letzten Satz einer Folge, wenn ihr letzter Tipp nichts öffnet (er zählt nur oder
+  beendet eine Übung). Führt der letzte Tipp weiter, in den Kochmodus oder in ein Menü, steht es nicht da. Ist ein
+  Schritt je nach Rolle oder Rezept einmal der letzte und einmal nicht, hat er für beide Fälle einen Satz, einen mit
+  „Viel Spaß!“ und einen ohne (R12; so „Teilen“ an der Rezeptansicht).
+- **„Jetzt nur zum Üben.“** steht einmal je Übung, nicht in jedem ihrer Schritte.
+- **„Sammlung“** heißen in den Sätzen die Listen der App, die selbst „Liste“ sagt. Die Einkaufsliste bleibt „Liste“.
+- **Satzanfänge wechseln.** „Hier“ nur vereinzelt und nie am Anfang zweier Schritte hintereinander: An der ersten
+  Fassung hat er genau das bemängelt („Du verwendest zu häufig "Hier"“).
+- **Kurz:** ein Satz, höchstens zwei.
+- Er nennt kein Symbol, wo sich die Symbole der Knöpfe einrichten lassen („Dieser Knopf …“, „So …“), und nutzt
+  `{name}`, wo die Beschriftung der Stelle wechselt. Gefüllt wird `{name}` nur, wo es in der deutschen Vorgabe steht.
+- „Sie“ am Satzanfang lässt `src/i18n/texte.test.js` nicht zu, auch nicht als Mehrzahl: umstellen („Bis du sie
+  veröffentlichst, bleiben sie privat.“).
+- Jede Vorgabe steht in allen drei Sprachen, im selben Stil: Englisch „Have fun!“, „Just practice for now.“ und
+  „collection“, Französisch „Amuse-toi bien !“, „Pour l’instant, c’est juste un exercice.“ und „collection“. Einen
+  eigenen Satz trägt er selbst ein (R6); eine andere Vorgabe oder eine andere Folge von Stellen ist eine Änderung
+  am Code.
+- Was sich am Wortlaut festmachen lässt, prüft `src/i18n/texte/einfuehrung.test.js`: Ein Satz mit „Tippe“, „Wische“
+  oder einer Schlussformel lässt die CI scheitern.
+- Sag ihm im Ablaufplan, was der Stil nach sich zieht, wo es zählt: Kein Satz sagt mehr, dass ein Tipp in der
+  Einführung nur zählt. Wer dort tippt, sieht den nächsten Schritt und nicht, was der Satz beschreibt.
 
 ### Was sonst gilt
 
@@ -336,7 +365,7 @@ An der laufenden App im Handyformat gegen die Emulatoren, nicht am Film.
   Einführung des Ateliers über dem offenen Filter gestartet (02.01.2027).
 - Geh sie auch in den Rollen, die Mitglieder wirklich haben, und an einem fremden Rezept oder Menü, nicht nur als
   Admin am eigenen der Testdaten: Dort fehlen Knöpfe, eine Folge endet an einem anderen Schritt (dessen Satz dann
-  das Ende ansagen muss, R12), und ein echter Handgriff kann an den Rechten scheitern. An der Rezeptansicht fiel so
+  mit „Viel Spaß!“ enden muss, R12 und R16), und ein echter Handgriff kann an den Rechten scheitern. An der Rezeptansicht fiel so
   erst beim Prüfen auf, dass für die Rolle „Lesen“ der Schritt „Teilen“ der letzte ist.
 - Geh sie auch mit einem Konto, das so neu ist wie das Mitglied: ohne Favoriten, ohne Vorrat, ohne eigene Listen.
   Das Testkonto hat manches schon, und eine Seite zeigt beim ersten Mal anderes: Das Fenster der Einkaufsliste
