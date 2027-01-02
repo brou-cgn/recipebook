@@ -1099,6 +1099,29 @@ an (das Rezept vorn, die Kennung des Geräts); mit dem zweiten Rezept stehen dor
 angesehen: Vorschläge im Fenster („Zuletzt gekocht“, verknüpfte Rezepte), mehr als zwei Rezepte, das Wischen in der
 Leiste, die Leiste außerhalb des Kochmodus.
 
+**Die Stellen des Multikochmodus, zur Auswahl vorgelegt am 02.01.2027 (Frage 52).** Dazu am Code gelesen
+(`CookingAddRecipeSheet.js`, `CookingSessionDock.js`, `CookingModeTitleBar.js`): Das Fenster schlägt vor, was zum
+Rezept gehört (Rezepte der Festtafel, aus der es geöffnet ist, verknüpfte Rezepte, bis zu fünf zuletzt gekochte);
+ein neues Mitglied ohne Kochtagebuch sieht nur die Suche. In der Leiste holt ein Tipp das Rezept nach vorn, ein
+Wisch nach links nimmt es aus der Sitzung (mit „Rückgängig“). Außerhalb des Kochmodus steht die Leiste unter der
+Kopfzeile der App. Die Chips in der Titelzeile sind die Timer anderer Schritte desselben Rezepts, nicht die anderen
+Rezepte.
+
+- Empfohlen: der Knopf „Rezept dazunehmen“, das Fenster „Was kochst du dazu?“, die Leiste (Rezept wechseln).
+- Weitere, nicht empfohlen: die Lasche bei zwei Rezepten (beendet nur das Rezept vorn), ein Rezept aus der Leiste
+  wischen, die Leiste außerhalb des Kochmodus (die letzten zwei nur am Code gelesen).
+- Nicht vorgeschlagen: die Timer-Chips der Titelzeile (gehören zum Timer, den es auch ohne Schalter gibt), die
+  Grenze von sechs Rezepten, das Karussell am Tablet und die Schiene im Querformat (Einführungen gibt es nur am
+  Handy hochkant).
+- Die Leiste gibt es erst mit einem zweiten Rezept. Drei Wege dorthin stehen ihm zur Wahl: eine Übung (das Mitglied
+  nimmt wirklich ein Rezept dazu und wechselt, gespeichert wird nichts, am Ende kocht nur das erste; empfohlen,
+  weil er den Wechsel gezeigt haben will und eine Einführung nichts am Konto hinterlässt, R12); die Leiste
+  nachbauen mit einem Rezept des Kochbuchs als Beispiel, der Tipp zählt nur (R14, aber mit geliehenen Daten); oder
+  eine eigene kurze Folge, sobald das Mitglied selbst ein zweites Rezept dazugenommen hat. Echt dazunehmen und
+  stehen lassen steht nicht zur Wahl: Das Rezept bliebe in der Kochsitzung am Konto.
+- Dazu gefragt: wann die Einführung des Multikochmodus kommt (eigene Folge beim nächsten Rezept, eigene Folge gleich
+  danach, oder in der Folge des Kochmodus).
+
 **Ablaufplan 2: Einführung am Menü mit seinen Bildschirmfotos (freigegeben und gebaut am 01.01.2027).**
 Plan 1 vom selben Tag (ein Schritt auf dem Eintrag, die Bilder nur als Wissen für den Satz) hat er nicht freigegeben:
 „Erst ändern“, und zu den Bildern: „Baue die Screenshots in das Onboarding Video für Kurzbefehl installieren ein“. Aus
@@ -2209,7 +2232,9 @@ kämen dann aus dem Fahrplan.
     zählt nur“; zum Rezept ohne Zeitangabe „Schritt entfällt dort“; zum Multikochmodus „Mehr zeigen“. Der Plan ist
     damit nicht freigegeben: Er wird um den Multikochmodus mit dem Wechsel ergänzt und neu vorgelegt.
 52. **Welche Stellen des Multikochmodus soll die Einführung erklären, und wie kommt sie an das zweite Rezept?**
-    Vorgelegt am 02.01.2027 als Auswahlfragen. Offen.
+    Vorgelegt am 02.01.2027 als Auswahlfragen: die drei empfohlenen Stellen, die weiteren, der Weg zum zweiten
+    Rezept (Übung, Nachbau der Leiste oder eigene Folge beim echten zweiten Rezept) und wann die Einführung kommt.
+    Offen.
 
 ## Nebenbefunde
 
