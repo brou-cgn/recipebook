@@ -304,10 +304,16 @@ ihn übermittelt hat; nachprüfen lässt er sich von hier aus nicht.
   der Seite temporär abdunkeln oder blurred darstellen etc“
   Nach den Vorschlägen, am selben Tag: „Baue in die Blurred Variante den Rahmen aus Variante B ein“
   Gewählt, am selben Tag: „Ich möchte die abgedunkelte blurred Variante mit Rahmen“
+- **Wunsch** (02.01.2027, mit einem Bildschirmfoto der Küche an seinem iPhone): „Während der Onboarding Videos ist das
+  dunkelgraue blurred Overlay oben abgeschnitten.“
 - **Heißt**: Wer zusieht oder sich durchklickt, soll sehen, welcher Bereich der Seite gemeint ist. Gewählt ist aus
   drei Vorschlägen der dritte: Der Rest der Seite ist abgedunkelt und unscharf, das Ziel bleibt hell und scharf und
-  trägt einen Rahmen.
+  trägt einen Rahmen. Abgedunkelt ist der ganze Bildschirm, am iPhone auch der Streifen mit Uhrzeit und Akku.
 - **Deutung**:
+  - „Oben abgeschnitten“: Als App auf dem Home-Bildschirm beginnt die Seite erst unter der Statusleiste, den Streifen
+    darüber malt iOS im Grund der Seite. Er blieb hell. Solange die Einführung zu sehen ist, trägt er jetzt den
+    abgedunkelten Ton, ohne Weichzeichner: Es steht nichts darin, was weichzuzeichnen wäre. Für die Fenster der App
+    gilt seit dem 02.01.2027 dasselbe, wo sie abdunkeln (im Auswahl-Dialog gewählt: „Gleich mit umsetzen“).
   - Die Wahl gilt für das Onboarding in der App (R5); ein aufgenommener Film zeigt sie, weil er die App zeigt.
   - Maße und Farbe sind die Vorgaben des Entwurfs, auf den er sich bezieht: Rahmen in der Akzentfarbe, Grund zur
     Hälfte abgedunkelt und leicht weichgezeichnet. Die Vergrößerung war dort ausgeschaltet und ist nicht gewählt.
@@ -323,10 +329,13 @@ ihn übermittelt hat; nachprüfen lässt er sich von hier aus nicht.
   - Die App zeichnet den Grund hinter jedem Fenster ebenfalls weich (`src/components/DialogGrund.css`). Der Rahmen
     unterscheidet die Einführung davon; den Einwand hat Claude genannt, gewählt hat er trotzdem so.
 - **Umgesetzt**: `src/components/einfuehrung/SeitenEinfuehrung.css` (Farben in `src/tokens.css`:
-  `--color-einfuehrung-grund`, `--shadow-einfuehrung-schein`). Die Filme `kochbuch` und `kochmodus` zeigen sie nicht.
+  `--color-einfuehrung-grund`, `--shadow-einfuehrung-schein`), der Streifen der Statusleiste in `src/index.css`
+  (`--color-einfuehrung-streifen`). Die Filme `kochbuch` und `kochmodus` zeigen sie nicht.
 - **Prüfen**: Vor jedem Handgriff ist zu erkennen, welche Stelle gemeint ist: Sie ist hell und scharf und trägt den
   Rahmen, alles andere ist abgedunkelt und unscharf, und der Text spricht von genau dieser Stelle. Am Bild: die
-  Bildschirme `kochbuch-einfuehrung-…` der Sichtprüfung (`scripts/screenshots/capture.js`), hell und dunkel.
+  Bildschirme `kochbuch-einfuehrung-…` der Sichtprüfung (`scripts/screenshots/capture.js`), hell und dunkel. Der
+  Streifen der Statusleiste ist nur am iPhone zu sehen, in der App vom Home-Bildschirm: Er ist so dunkel wie die Seite
+  darunter und nach der Einführung wieder wie vorher.
 
 ### R5 · Das Onboarding läuft in der App, und der Anwender klickt sich selbst durch
 
@@ -543,13 +552,23 @@ ihn übermittelt hat; nachprüfen lässt er sich von hier aus nicht.
 
 - **Wunsch** (01.01.2027): „Der Übergang zwischen den einzelnen Schritten eines Videos ist zu hart, hier soll leicht
   gefadet werden“
-- **Heißt**: Geht eine Einführung zum nächsten Schritt, springt nichts: Die hervorgehobene Stelle schließt sich
-  weich, Rahmen und Satz blenden aus, und an der nächsten Stelle blendet alles wieder ein.
+- **Geändert am 02.01.2027** (mit einer Aufnahme der Menüansicht an seinem iPhone): „Die orangenen Rahmen dauern bis in
+  die nächste Szene rein, das ist unsauber“
+- **Heißt**: Geht eine Einführung zum nächsten Schritt, springt nichts: Rahmen und Satz gehen mit dem Handgriff, die
+  hervorgehobene Stelle schließt sich weich, und an der nächsten Stelle blendet alles wieder ein. In dem, was der
+  Handgriff öffnet oder zeigt, steht kein Rahmen mehr.
 - **Deutung**:
   - „Video“ ist die Einführung in der App (R5), „Schritte“ sind ihre Schritte („Schritt 1 von 5“). Die aufgenommenen
     Filme sind nicht gemeint.
   - „Leicht“: kurz, und die Einführung wird dadurch nicht langsamer. Das Ausblenden liegt in der Zeit, in der die
     erledigte Stelle ohnehin noch stehen bleibt.
+  - „Szene“ ist, was nach dem Handgriff dasteht. In seiner Aufnahme ging das Fenster der Portionen auf, und Rahmen und
+    Satz des Einkaufslisten-Knopfs standen noch fast eine halbe Sekunde darüber. Rahmen und Satz blenden deshalb
+    sofort aus, in gut einer Zehntelsekunde, in allen Einführungen und auch im letzten Schritt.
+  - Die Stelle selbst bleibt weiter kurz hell, wo man in ihr sieht, was der Handgriff bewirkt hat (die Portionen, die
+    Sortierung). Öffnet er ein Fenster, schließt auch sie sich sofort: Sonst stünde ein Ausschnitt davon scharf darin.
+  - Wechselt die Stelle mit dem Handgriff (die nächste Schrittkarte im Kochmodus), taucht der alte Rahmen an der neuen
+    gar nicht erst auf.
   - Der abgedunkelte, unscharfe Grund (R4) bleibt dabei stehen. Es blenden nur die Stelle, ihr Rahmen und die Karte
     mit dem Satz.
   - Bis dahin wanderte der Rahmen in einer Viertelsekunde von einer Stelle zur nächsten, und der Satz wechselte
@@ -557,12 +576,13 @@ ihn übermittelt hat; nachprüfen lässt er sich von hier aus nicht.
   - Nicht geändert sind der erste Auftritt einer Einführung und ihr Ende: Beides schneidet weiter. Das gilt auch
     für den Wechsel zwischen zwei Folgen einer Seite (R8), den es noch auf keiner Seite gibt.
   - Wer am Gerät „Bewegung reduzieren“ eingestellt hat, bekommt wie bisher den Wechsel ohne Blende.
-- **Umgesetzt**: `src/components/einfuehrung/SeitenEinfuehrung.js` (Zustand `data-blende`; `AUSBLENDEN_MS`, 0,2 s)
-  und `SeitenEinfuehrung.css` (`__blende` schließt die Stelle, `__rahmen`; dort steht auch die Dauer des
-  Einblendens, gut 0,25 s).
+- **Umgesetzt**: `src/components/einfuehrung/SeitenEinfuehrung.js` (`klingeAus`; Zustand `data-blende`: auf, getan, zu;
+  `AUSBLENDEN_MS`, 0,2 s) und `SeitenEinfuehrung.css` (`__blende` schließt die Stelle, `__rahmen`; dort stehen auch
+  die Dauer für Rahmen und Karte, 0,12 s, und die des Einblendens, gut 0,25 s).
 - **Prüfen**: In der laufenden App am Handy einen Schritt tun und zusehen: Die Stelle schließt sich weich, Rahmen
   und Karte verschwinden und erscheinen an der nächsten Stelle weich. Der Grund flackert dabei nicht und wird weder
-  heller noch dunkler. Am Bild: Einzelbilder eines Übergangs im Abstand von rund 50 ms.
+  heller noch dunkler. Am Bild: Einzelbilder eines Übergangs im Abstand von rund 50 ms. Steht das Fenster, das ein
+  Handgriff öffnet, ganz da, ist vom alten Rahmen nichts mehr zu sehen.
 
 ### R11 · Was außerhalb der App folgt, zeigt die Einführung mit seinen Bildschirmfotos
 

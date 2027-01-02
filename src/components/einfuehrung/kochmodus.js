@@ -122,8 +122,9 @@ const MEHRERE = [
     geduld: 6000,
     // Bedienen lässt sich die Liste der Rezepte, nicht „Abbrechen“ und nicht die Suche
     bedienbar: (fenster) => fenster.querySelector('.add-recipe-sheet-body'),
-    // Erledigt, sobald das gewählte Rezept vorn steht: Das bisherige wartet dann in der Leiste
+    // Erledigt, sobald das gewählte Rezept vorn steht: Das bisherige wartet dann in der Leiste. Das Fenster ist da schon zu
     erledigt: () => Boolean(leiste()),
+    nimmtStelleWeg: true,
     rand: FENSTER_RAND,
   },
   {
